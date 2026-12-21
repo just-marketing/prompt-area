@@ -43,24 +43,12 @@ jobs:
     name: Publish to npm
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout the release tag
-        uses: actions/checkout@v7
-        with:
-          # Publish exactly the tagged commit (release event or manual re-publish).
-          ref: ${{ github.event.release.tag_name || format('v{0}', inputs.version) }}
-
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: pnpm
-          registry-url: https://registry.npmjs.org
-
       - name: Resolve version
         id: v
         env:
           INPUT_VERSION: ${{ inputs.version }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           RAW="${INPUT_VERSION:-$RELEASE_TAG}"
           VER="${RAW#v}"                                       # drop a leading v
@@ -69,8 +57,25 @@ jobs:
             echo "::error::'$RAW' is not a semver version. Tag releases like v0.3.0."
             exit 1
           fi
+          # Release event: check out the tag as published (older tags lack the v).
+          # Manual run: the tag is always v<normalized version>.
+          if [[ "$EVENT_NAME" == "release" ]]; then REF="$RELEASE_TAG"; else REF="v$VER"; fi
           echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "ref=$REF" >> "$GITHUB_OUTPUT"
           echo "Releasing prompt-area@$VER"
+
+      - name: Checkout the release tag
+        uses: actions/checkout@v7
+        with:
+          # Publish exactly the tagged commit (release event or manual re-publish).
+          ref: ${{ steps.v.outputs.ref }}
+
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
 
       - run: pnpm install --frozen-lockfile
 
