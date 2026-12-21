@@ -607,8 +607,13 @@ export function usePromptArea({
   // Trigger detection (extracted so events module can call it)
   // -----------------------------------------------------------------------
 
+  // events.pushUndo, for callbacks defined before usePromptAreaEvents runs
+  // (it needs runTriggerDetection, which needs buildInsertChip).
+  const pushUndoRef = useRef<(segments: Segment[]) => void>(() => {})
+
   // Builds the insertChip handed to callback/launch activations: replaces the
-  // trigger's range with a chip and notifies onChipAdd.
+  // trigger's range with a chip and notifies onChipAdd. It may run well after
+  // activation (an external picker), so the undo snapshot is read at call time.
   const buildInsertChip = useCallback(
     (segments: Segment[], trigger: ActiveTrigger) => (chip: Omit<ChipSegment, 'type'>) => {
       const chipResult = resolveChip(segments, trigger, {
@@ -616,6 +621,7 @@ export function usePromptArea({
         displayText: chip.displayText,
         data: chip.data,
       })
+      pushUndoRef.current(readSegmentsFromDOM())
       onChange(chipResult.segments)
       renderSegmentsToDOM(chipResult.segments)
       onChipAdd?.({
@@ -628,7 +634,7 @@ export function usePromptArea({
       const editor = editorRef.current
       if (editor) setCursorAtOffset(editor, chipResult.cursorOffset)
     },
-    [onChange, renderSegmentsToDOM, onChipAdd],
+    [readSegmentsFromDOM, onChange, renderSegmentsToDOM, onChipAdd],
   )
 
   const runTriggerDetection = useCallback(
@@ -727,6 +733,9 @@ export function usePromptArea({
     onImagePaste,
     takePendingUndoBase,
   })
+  useEffect(() => {
+    pushUndoRef.current = events.pushUndo
+  }, [events.pushUndo])
 
   // -----------------------------------------------------------------------
   // Sync value prop -> DOM on external changes
@@ -1334,6 +1343,7 @@ export function usePromptArea({
       }
       const result = resolveChip(segments, trigger, chipData)
 
+      events.pushUndo(segments)
       onChange(result.segments)
       renderSegmentsToDOM(result.segments)
 
@@ -1351,7 +1361,7 @@ export function usePromptArea({
 
       dismissTrigger()
     },
-    [readSegmentsFromDOM, onChange, renderSegmentsToDOM, dismissTrigger, onChipAdd],
+    [readSegmentsFromDOM, events, onChange, renderSegmentsToDOM, dismissTrigger, onChipAdd],
   )
 
   // -----------------------------------------------------------------------
@@ -1467,6 +1477,7 @@ export function usePromptArea({
 
       const result = resolveChip(segments, activeTrigger, chipData)
 
+      events.pushUndo(segments)
       onChange(result.segments)
       renderSegmentsToDOM(result.segments)
 
@@ -1937,6 +1948,7 @@ export function usePromptArea({
         const segments = readSegmentsFromDOM()
         const newChip: ChipSegment = { type: 'chip', ...chip }
         const newSegments: Segment[] = [...segments, newChip, { type: 'text', text: ' ' }]
+        events.pushUndo(segments)
         onChange(newSegments)
         renderSegmentsToDOM(newSegments)
         onChipAdd?.(newChip)
