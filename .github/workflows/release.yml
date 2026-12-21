@@ -5,8 +5,9 @@ name: Release
 #
 # The release TAG is the source of truth for the version:
 #   tag v0.3.0 (or 0.3.0)  ->  publishes prompt-area@0.3.0
-# After publishing, the bumped version is committed back to main so the repo
-# always reflects what is on npm.
+# `pnpm release` (scripts/release.mjs) commits the version bump to main locally
+# and creates the release on that commit, so this workflow only reads the repo
+# and never pushes to main (main requires CI to pass).
 #
 # ── ONE-TIME AUTH SETUP (required) ─────────────────────────────────────────
 # Add an npm "Automation" access token as the NPM_TOKEN repository secret
@@ -17,8 +18,9 @@ name: Release
 # ignored.)
 #
 # ── HOW TO RELEASE ─────────────────────────────────────────────────────────
-# Publish a GitHub Release with a semver tag (e.g. v0.3.0) — this runs.
-# Or trigger manually: Actions → Release → Run workflow → enter a version.
+# Run `pnpm release 0.3.0` locally (it creates the tag v0.3.0) — this runs.
+# Or trigger manually: Actions → Release → Run workflow → enter a version
+# (re-publishes the existing tag v<version>).
 on:
   release:
     types: [published]
@@ -29,7 +31,7 @@ on:
         required: false
 
 permissions:
-  contents: write # commit the version bump back to main
+  contents: read
   id-token: write # npm OIDC trusted publishing (used only if configured)
 
 concurrency:
@@ -41,11 +43,11 @@ jobs:
     name: Publish to npm
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout main
+      - name: Checkout the release tag
         uses: actions/checkout@v7
         with:
-          ref: main
-          fetch-depth: 0
+          # Publish exactly the tagged commit (release event or manual re-publish).
+          ref: ${{ github.event.release.tag_name || format('v{0}', inputs.version) }}
 
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
@@ -92,17 +94,3 @@ jobs:
         working-directory: packages/prompt-area
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-
-      - name: Sync version back to main
-        run: |
-          if git diff --quiet -- packages/prompt-area/package.json; then
-            echo "package.json already at this version — nothing to commit."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add packages/prompt-area/package.json
-          git commit -m "chore(release): prompt-area@${{ steps.v.outputs.version }} [skip ci]"
-          # Re-sync with main in case it moved while we built, then push.
-          git pull --rebase origin main
-          git push origin HEAD:main

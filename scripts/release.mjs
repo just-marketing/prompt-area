@@ -4,18 +4,21 @@
 //   pnpm release 0.4.0
 //   pnpm release v1.0.0 --yes
 //
-// Creates a GitHub Release whose tag drives the npm version. The Release
-// workflow (.github/workflows/release.yml) then publishes
-// prompt-area@<version> to npm and commits the version back to main.
+// Bumps packages/prompt-area/package.json, commits it to main and pushes
+// (needs admin bypass on main), then creates a GitHub Release whose tag points
+// at that exact commit. The Release workflow (.github/workflows/release.yml)
+// publishes prompt-area@<version> to npm from the tagged commit; it never
+// pushes to main, so main can require CI.
 //
-// This script never touches package.json or npm directly — the tag is the
-// single source of truth, the workflow does the rest.
+// Requires a local checkout on main, clean, and equal to origin/main.
+// This script never publishes to npm — the workflow does that.
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createInterface } from 'node:readline/promises'
 import { stdin, stdout, argv, exit } from 'node:process'
 
 const REPO = 'just-marketing/prompt-area'
+const PKG_DIR = 'packages/prompt-area'
 
 function sh(file, args, opts = {}) {
   // With { stdio: 'inherit' } execFileSync returns null — guard before trimming.
@@ -61,7 +64,7 @@ const existing = sh('git', [
 if (existing) fail(`A tag for ${version} already exists on origin. Pick a higher version.`)
 
 // Context + a basic "must go up" guard against accidental downgrades
-const pkgVersion = JSON.parse(readFileSync('packages/prompt-area/package.json', 'utf8')).version
+const pkgVersion = JSON.parse(readFileSync(`${PKG_DIR}/package.json`, 'utf8')).version
 let npmVersion = null
 try {
   npmVersion = sh('npm', ['view', 'prompt-area', 'version'])
@@ -84,12 +87,21 @@ console.log(`  npm current   ${npmVersion ?? 'unpublished'}`)
 console.log(`  package.json  ${pkgVersion}`)
 console.log(`  target        ${REPO} @ main`)
 console.log(
-  `\n  → creates GitHub release ${tag} → publishes prompt-area@${version} → syncs package.json on main\n`,
+  `\n  → commits package.json ${version} to main → creates GitHub release ${tag} on that commit → workflow publishes prompt-area@${version}\n`,
 )
 
 if (dryRun) {
-  console.log('  (dry run — nothing created)\n')
+  console.log('  (dry run — nothing committed, pushed or created)\n')
   exit(0)
+}
+
+// The version commit goes straight to main, so main must be exactly origin/main.
+const branch = sh('git', ['rev-parse', '--abbrev-ref', 'HEAD'])
+if (branch !== 'main') fail(`Releases are cut from main; you are on '${branch}'.`)
+if (sh('git', ['status', '--porcelain'])) fail('Working tree is not clean. Commit or stash first.')
+sh('git', ['fetch', 'origin', 'main'])
+if (sh('git', ['rev-parse', 'HEAD']) !== sh('git', ['rev-parse', 'origin/main'])) {
+  fail('Local main is not equal to origin/main. Pull (or push) first.')
 }
 
 if (!yes) {
@@ -103,20 +115,17 @@ if (!yes) {
   }
 }
 
+if (pkgVersion !== version) {
+  sh('npm', ['version', version, '--no-git-tag-version'], { cwd: PKG_DIR })
+  sh('git', ['add', `${PKG_DIR}/package.json`])
+  sh('git', ['commit', '-m', `chore(release): prompt-area@${version}`], { stdio: 'inherit' })
+  sh('git', ['push', 'origin', 'HEAD:main'], { stdio: 'inherit' })
+}
+const sha = sh('git', ['rev-parse', 'HEAD'])
+
 sh(
   'gh',
-  [
-    'release',
-    'create',
-    tag,
-    '--repo',
-    REPO,
-    '--target',
-    'main',
-    '--title',
-    tag,
-    '--generate-notes',
-  ],
+  ['release', 'create', tag, '--repo', REPO, '--target', sha, '--title', tag, '--generate-notes'],
   { stdio: 'inherit' },
 )
 console.log(`\n✓ Created release ${tag}. Track the publish:`)

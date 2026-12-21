@@ -39,13 +39,16 @@ The npm version is driven by the GitHub release tag — they stay in sync
 automatically. To cut a release:
 
 ```bash
-pnpm release 0.4.0          # creates the v0.4.0 GitHub release
-pnpm release 0.4.0 --dry-run  # preview without creating anything
+pnpm release 0.4.0          # bumps package.json on main, creates the v0.4.0 release
+pnpm release 0.4.0 --dry-run  # preview without committing or creating anything
 ```
 
-This creates a `v0.4.0` GitHub Release, which triggers
+Run it from a clean local `main` equal to `origin/main`, as a repo admin: it
+commits `chore(release): prompt-area@0.4.0` and pushes it to `main` (main
+requires CI, so only admins can push directly), then creates the `v0.4.0` GitHub
+Release on that commit. That triggers
 [`release.yml`](.github/workflows/release.yml) to publish `prompt-area@0.4.0`
-to npm and commit the version back to `main`. A one-time `NPM_TOKEN` repo
+to npm from the tagged commit; the workflow does not push to `main`. A one-time `NPM_TOKEN` repo
 secret (an npm Automation token) is required for the publish to authenticate.
 
 ## Code Style
