@@ -421,6 +421,14 @@ export function usePromptArea({
   // Debounced undo: groups consecutive keystrokes into a single undo snapshot
   const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const undoBaseState = useRef<Segment[] | null>(null)
+  // Closes the open typing group (cancels its timer) and hands back its base.
+  const takePendingUndoBase = useCallback((): Segment[] | null => {
+    if (undoTimer.current) clearTimeout(undoTimer.current)
+    undoTimer.current = null
+    const base = undoBaseState.current
+    undoBaseState.current = null
+    return base
+  }, [])
   // Undo base for the IME session in flight: the segments as they were when
   // the composition began. Written at compositionstart (from the DOM) and by
   // the value-sync effect when an external value lands mid-composition; read
@@ -717,6 +725,7 @@ export function usePromptArea({
     onRedo,
     onChipAdd,
     onImagePaste,
+    takePendingUndoBase,
   })
 
   // -----------------------------------------------------------------------
@@ -1155,6 +1164,7 @@ export function usePromptArea({
       const segIdx = domChildIndexToSegmentIndex(editor, chipIdx)
       const deletedChip = segments[segIdx]
       const newSegments = removeChipAtIndex(segments, segIdx)
+      events.pushUndo(segments)
       onChange(newSegments)
       renderSegmentsToDOM(newSegments)
 
@@ -1164,7 +1174,7 @@ export function usePromptArea({
 
       return true
     },
-    [readSegmentsFromDOM, onChange, renderSegmentsToDOM, onChipDelete],
+    [readSegmentsFromDOM, events, onChange, renderSegmentsToDOM, onChipDelete],
   )
 
   // -----------------------------------------------------------------------
@@ -1194,6 +1204,7 @@ export function usePromptArea({
       }
       targetOffset += result.revertedText.length
 
+      events.pushUndo(segments)
       onChange(result.segments)
       renderSegmentsToDOM(result.segments)
       setCursorAtOffset(editor, targetOffset)
@@ -1204,7 +1215,7 @@ export function usePromptArea({
 
       return true
     },
-    [readSegmentsFromDOM, onChange, renderSegmentsToDOM, onChipDelete],
+    [readSegmentsFromDOM, events, onChange, renderSegmentsToDOM, onChipDelete],
   )
 
   // -----------------------------------------------------------------------
