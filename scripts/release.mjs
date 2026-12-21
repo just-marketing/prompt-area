@@ -119,7 +119,16 @@ if (pkgVersion !== version) {
   sh('npm', ['version', version, '--no-git-tag-version'], { cwd: PKG_DIR })
   sh('git', ['add', `${PKG_DIR}/package.json`])
   sh('git', ['commit', '-m', `chore(release): prompt-area@${version}`], { stdio: 'inherit' })
-  sh('git', ['push', 'origin', 'HEAD:main'], { stdio: 'inherit' })
+  try {
+    sh('git', ['push', 'origin', 'HEAD:main'], { stdio: 'inherit' })
+  } catch {
+    // Safe: local main was verified equal to origin/main above. Drop the bump
+    // commit so a re-run does not trip the "local main == origin/main" guard.
+    sh('git', ['reset', '--hard', 'origin/main'])
+    fail(
+      'Push to main was rejected. Pushing the version bump needs a repo admin (ruleset bypass on main). Local main was reset to origin/main; ask an admin to run the release.',
+    )
+  }
 }
 const sha = sh('git', ['rev-parse', 'HEAD'])
 
