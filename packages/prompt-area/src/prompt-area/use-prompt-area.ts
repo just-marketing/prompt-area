@@ -1564,6 +1564,17 @@ export function usePromptArea({
         setCursorAtOffset(editor, cursorOffset)
       }
 
+      // A list edit is its own undo step; callers already snapshotting
+      // (newline, selection delete) use applyEditResult directly.
+      const applyListEdit = (
+        editor: HTMLDivElement,
+        before: Segment[],
+        result: { segments: Segment[]; cursorOffset: number },
+      ) => {
+        events.pushUndo(before)
+        applyEditResult(editor, result)
+      }
+
       const tryListContinuation = (editor: HTMLDivElement): boolean => {
         if (!markdownEnabled) return false
         const segments = readSegmentsFromDOM()
@@ -1572,7 +1583,7 @@ export function usePromptArea({
         const plainText = segmentsToPlainText(segments)
         if (!getListContext(plainText, cursorPos)) return false
         const result = insertListContinuation(segments, cursorPos)
-        if (result) applyEditResult(editor, result)
+        if (result) applyListEdit(editor, segments, result)
         return true
       }
 
@@ -1715,7 +1726,7 @@ export function usePromptArea({
               const result = e.shiftKey
                 ? outdentListItem(segments, cursorPos)
                 : indentListItem(segments, cursorPos)
-              if (result) applyEditResult(editor, result)
+              if (result) applyListEdit(editor, segments, result)
               return
             }
           }
@@ -1890,7 +1901,7 @@ export function usePromptArea({
             const result = removeListPrefix(segments, cursorPos)
             if (result) {
               e.preventDefault()
-              applyEditResult(editor, result)
+              applyListEdit(editor, segments, result)
               runTriggerDetection()
               return
             }
