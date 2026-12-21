@@ -111,22 +111,7 @@ describe('PromptArea maxLength prop', () => {
     expect(getCursorOffset(editor)).toBe(3)
   })
 
-  it('enforces the cap when IME composition ends', () => {
-    const { editor, onChangeSpy } = renderWithCap(4)
-
-    fireEvent.compositionStart(editor)
-    act(() => {
-      editor.textContent = 'abcdef'
-      fireEvent.input(editor)
-    })
-    fireEvent.compositionEnd(editor)
-
-    const last = onChangeSpy.mock.calls.at(-1)?.[0] as Segment[]
-    expect(segmentsToPlainText(last)).toBe('abcd')
-    expect(editor.textContent).toBe('abcd')
-  })
-
-  it('never emits an over-cap value mid-composition and leaves the DOM alone', () => {
+  it('never emits an over-cap value mid-composition, leaves the DOM alone, and enforces the cap when composition ends', () => {
     const { editor, onChangeSpy } = renderWithCap(4)
 
     fireEvent.compositionStart(editor)

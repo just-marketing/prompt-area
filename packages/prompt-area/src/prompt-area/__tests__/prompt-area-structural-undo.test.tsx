@@ -1,23 +1,16 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, act, fireEvent } from '@testing-library/react'
+import { render, screen, act } from '@testing-library/react'
 import { createRef, useState } from 'react'
 import { PromptArea } from '../prompt-area'
 import type { PromptAreaHandle, Segment, TriggerConfig } from '../types'
-import { placeCursor, placeCursorAtEnd } from './test-helpers'
-
-// Longer than the typing-group debounce so the group has closed.
-const TYPING_PAUSE_MS = 500
-const undoKey = { ctrlKey: true }
-const redoKey = { ctrlKey: true, shiftKey: true }
+import { placeCursor, undoKey, redoKey, type, press, pause, hasChip } from './test-helpers'
 
 type InsertChip = (chip: { trigger: string; value: string; displayText: string }) => void
 
 type Setup = {
   editor: HTMLDivElement
   handle: PromptAreaHandle
-  /** Latest value the host received through onChange. */
   value: () => Segment[]
-  /** insertChip handed to the most recent callback/launch activation. */
   activated: () => InsertChip
 }
 
@@ -70,24 +63,8 @@ function setup(): Setup {
   }
 }
 
-const type = (editor: HTMLElement, text: string) =>
-  act(() => {
-    editor.textContent = text
-    placeCursorAtEnd(editor)
-    fireEvent.input(editor)
-  })
-
-const press = (editor: HTMLElement, key: string, init: KeyboardEventInit = {}) =>
-  act(() => {
-    fireEvent.keyDown(editor, { key, ...init })
-  })
-
-const hasChip = (editor: HTMLElement) => editor.querySelector('[data-chip-trigger]') !== null
-const pause = () => act(() => void vi.advanceTimersByTime(TYPING_PAUSE_MS))
-
 type Insertion = {
   name: string
-  /** Types the draft and leaves the editor ready for the insertion. */
   draft: (s: Setup) => void
   insert: (s: Setup) => void
   before: string
@@ -185,7 +162,6 @@ describe('undo boundaries for user-intent insertions', () => {
         insert(s)
         expect(s.editor.textContent).toBe(after)
 
-        // Undo restores exactly the state before the insertion, typing intact.
         press(s.editor, 'z', undoKey)
         expect(s.editor.textContent).toBe(before)
         expect(hasChip(s.editor)).toBe(false)
@@ -207,12 +183,10 @@ describe('a typing group with no net change adds no undo entry', () => {
   afterEach(() => vi.useRealTimers())
 
   for (const paused of [false, true]) {
-    it(`type, delete, then a structural edit is one undo step (${paused ? 'after' : 'within'} the typing pause)`, () => {
+    it(`a typing group whose net change is nothing leaves no undo entry before a structural edit (type, delete, then edit; ${paused ? 'after' : 'within'} the typing pause)`, () => {
       const s = setup()
       type(s.editor, 'hello')
       pause()
-      // Net change nothing: the group base is content-equal to the snapshot
-      // the structural edit takes next.
       type(s.editor, 'hellox')
       type(s.editor, 'hello')
       if (paused) pause()
@@ -234,7 +208,7 @@ describe('handle.clear is a history reset, like assigning a textarea value', () 
   afterEach(() => vi.useRealTimers())
 
   for (const paused of [false, true]) {
-    it(`Ctrl+Z after clear never resurrects the sent text (${paused ? 'after' : 'within'} the typing pause)`, () => {
+    it(`Ctrl+Z after clear never resurrects the sent text, even when a late typing-group timer fires (${paused ? 'after' : 'within'} the typing pause)`, () => {
       const s = setup()
       type(s.editor, 'hel')
       pause()
@@ -244,7 +218,6 @@ describe('handle.clear is a history reset, like assigning a textarea value', () 
       act(() => s.handle.clear())
       expect(s.editor.textContent).toBe('')
 
-      // A late typing-group timer must not push a stale entry either.
       pause()
       press(s.editor, 'z', undoKey)
       expect(s.editor.textContent).toBe('')
