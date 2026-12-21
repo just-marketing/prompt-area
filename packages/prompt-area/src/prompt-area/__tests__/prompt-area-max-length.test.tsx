@@ -111,8 +111,6 @@ describe('PromptArea maxLength prop', () => {
     expect(getCursorOffset(editor)).toBe(3)
   })
 
-  // Only the final post-compositionend value is capped; the onChange values
-  // emitted mid-composition are not (follow-up issue pending).
   it('enforces the cap when IME composition ends', () => {
     const { editor, onChangeSpy } = renderWithCap(4)
 
@@ -125,6 +123,43 @@ describe('PromptArea maxLength prop', () => {
 
     const last = onChangeSpy.mock.calls.at(-1)?.[0] as Segment[]
     expect(segmentsToPlainText(last)).toBe('abcd')
+    expect(editor.textContent).toBe('abcd')
+  })
+
+  it('never emits an over-cap value mid-composition and leaves the DOM alone', () => {
+    const { editor, onChangeSpy } = renderWithCap(4)
+
+    fireEvent.compositionStart(editor)
+    for (const text of ['a', 'abcd', 'abcdef', 'abcdefgh']) {
+      act(() => {
+        editor.textContent = text
+        fireEvent.input(editor)
+      })
+      // The IME owns the DOM until compositionend.
+      expect(editor.textContent).toBe(text)
+    }
+    fireEvent.compositionEnd(editor)
+
+    const emitted = onChangeSpy.mock.calls.map(([s]) => segmentsToPlainText(s as Segment[]))
+    expect(emitted.length).toBeGreaterThan(0)
+    for (const text of emitted) expect(text.length).toBeLessThanOrEqual(4)
+    expect(emitted.at(-1)).toBe('abcd')
+    expect(editor.textContent).toBe('abcd')
+  })
+
+  it('does not re-render the DOM when the truncated value round-trips mid-composition', () => {
+    const { editor } = renderWithCap(4)
+    fireEvent.compositionStart(editor)
+    const textNode = document.createTextNode('abcdef')
+    act(() => {
+      editor.textContent = ''
+      editor.appendChild(textNode)
+      fireEvent.input(editor)
+    })
+    // Consumer fed the truncated value back as `value`; the IME's node must survive.
+    expect(editor.firstChild).toBe(textNode)
+    expect(editor.textContent).toBe('abcdef')
+    fireEvent.compositionEnd(editor)
     expect(editor.textContent).toBe('abcd')
   })
 })
