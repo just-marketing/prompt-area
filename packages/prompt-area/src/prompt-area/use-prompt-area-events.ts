@@ -40,6 +40,12 @@ type EventHandlerDeps = {
   onChipAdd?: (chip: ChipSegment) => void
   onImagePaste?: (file: File) => void
   onRawPaste?: (e: React.ClipboardEvent<HTMLDivElement>) => void
+  /**
+   * Closes the open typing group and returns its base snapshot (null when no
+   * group is open). Lets pushUndo order the group's base before the snapshot
+   * of the structural edit that interrupts it.
+   */
+  takePendingUndoBase?: () => Segment[] | null
 }
 
 type PromptAreaEventHandlers = {
@@ -118,6 +124,7 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
     onChipAdd,
     onImagePaste,
     onRawPaste,
+    takePendingUndoBase,
   } = deps
 
   const isComposing = useRef(false)
@@ -132,15 +139,22 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
   // -----------------------------------------------------------------------
   const undoState = useRef<UndoState>({ undoStack: [], redoStack: [] })
 
-  const pushUndo = useCallback((segments: Segment[]) => {
-    const state = undoState.current
-    state.undoStack.push(segments)
-    if (state.undoStack.length > MAX_UNDO_HISTORY) {
-      state.undoStack.shift()
-    }
-    // Clear redo stack on new change
-    state.redoStack = []
-  }, [])
+  const pushUndo = useCallback(
+    (segments: Segment[]) => {
+      const state = undoState.current
+      // A structural edit is its own undo step: close the typing group first
+      // so its base lands beneath this snapshot instead of firing later.
+      const pendingBase = takePendingUndoBase?.()
+      if (pendingBase && pendingBase !== segments) state.undoStack.push(pendingBase)
+      state.undoStack.push(segments)
+      while (state.undoStack.length > MAX_UNDO_HISTORY) {
+        state.undoStack.shift()
+      }
+      // Clear redo stack on new change
+      state.redoStack = []
+    },
+    [takePendingUndoBase],
+  )
 
   const resetUndoHistory = useCallback(() => {
     undoState.current = { undoStack: [], redoStack: [] }
