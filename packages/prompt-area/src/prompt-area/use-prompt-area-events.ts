@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useRef } from 'react'
 import type { Segment, ChipSegment, TriggerConfig } from './types'
-import { resolveTriggersInSegments } from './prompt-area-engine'
+import { resolveTriggersInSegments, segmentsEqual } from './prompt-area-engine'
 import { normalizeEditorDOM, safeJsonStringify, getSelectionRange } from './dom-helpers'
 import { applySelectionRange } from './cursor-helpers'
 import {
@@ -74,24 +74,48 @@ export const BLUR_DELAY_MS = 150
 
 type HistoryShortcut = 'undo' | 'redo'
 
+/** First code point past Latin script (Greek, Cyrillic, Hebrew, Arabic, ...). */
+const FIRST_NON_LATIN_CODE_POINT = 0x0370
+
 /**
- * Classify an undo/redo keyboard shortcut. Compares against both cases of the
- * letter because `event.key` is uppercase for Ctrl+Shift+Z on Windows Chrome
- * (and with Caps Lock); `shiftKey` alone picks undo vs redo. `key` (not `code`)
- * is used so remapped layouts (AZERTY, Dvorak) follow the user's own Z/Y.
- * Ctrl+Y is the Windows/Linux redo; Cmd+Y is not a redo on any platform.
+ * The Z or Y a keydown stands for, or null. `event.key` wins for Latin
+ * letters, so remapped layouts (AZERTY, Dvorak) keep their own Z/Y. On a
+ * non-Latin layout (Cyrillic, Greek, Hebrew, Arabic) `key` is a letter like
+ * `я` or `ζ`, so the physical `code` (KeyZ/KeyY) stands in for it. Punctuation
+ * and Latin-extended keys never fall back, which keeps Dvorak's `;` on KeyZ
+ * from undoing.
+ */
+function getShortcutLetter(e: Pick<KeyboardEvent, 'key' | 'code'>): 'z' | 'y' | null {
+  const { key } = e
+  if (key === 'z' || key === 'Z') return 'z'
+  if (key === 'y' || key === 'Y') return 'y'
+  if (key.length !== 1 || key.charCodeAt(0) < FIRST_NON_LATIN_CODE_POINT) return null
+  if (e.code === 'KeyZ') return 'z'
+  if (e.code === 'KeyY') return 'y'
+  return null
+}
+
+/**
+ * Classify an undo/redo keyboard shortcut. Letter case is ignored because
+ * `event.key` is uppercase for Ctrl+Shift+Z on Windows Chrome (and with Caps
+ * Lock); `shiftKey` alone picks undo vs redo. Alt is excluded because AltGr
+ * on Windows reports ctrl+alt, and Ctrl+Alt+Z is not undo. Ctrl+Y is the
+ * Windows/Linux redo; Cmd+Y is not a redo on any platform.
  * Constant-time, allocation-free: runs on every keydown.
  */
 export function getHistoryShortcut(
-  e: Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'shiftKey' | 'altKey'>,
+  e: Pick<KeyboardEvent, 'key' | 'code' | 'metaKey' | 'ctrlKey' | 'shiftKey' | 'altKey'>,
 ): HistoryShortcut | null {
-  if (!e.metaKey && !e.ctrlKey) return null
-  const { key } = e
-  if (key === 'z' || key === 'Z') return e.shiftKey ? 'redo' : 'undo'
-  if ((key === 'y' || key === 'Y') && e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
-    return 'redo'
-  }
+  if ((!e.metaKey && !e.ctrlKey) || e.altKey) return null
+  const letter = getShortcutLetter(e)
+  if (letter === 'z') return e.shiftKey ? 'redo' : 'undo'
+  if (letter === 'y' && e.ctrlKey && !e.metaKey && !e.shiftKey) return 'redo'
   return null
+}
+
+function pushDistinct(stack: Segment[][], segments: Segment[]) {
+  const top = stack[stack.length - 1]
+  if (!top || !segmentsEqual(top, segments)) stack.push(segments)
 }
 
 type UndoState = {
@@ -145,8 +169,11 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
       // A structural edit is its own undo step: close the typing group first
       // so its base lands beneath this snapshot instead of firing later.
       const pendingBase = takePendingUndoBase?.()
-      if (pendingBase && pendingBase !== segments) state.undoStack.push(pendingBase)
-      state.undoStack.push(segments)
+      // Skip a snapshot content-equal to the entry beneath it: restoring it
+      // would be an undo press that changes nothing (e.g. a typing group whose
+      // net change was nothing, closed by a structural edit).
+      if (pendingBase) pushDistinct(state.undoStack, pendingBase)
+      pushDistinct(state.undoStack, segments)
       while (state.undoStack.length > MAX_UNDO_HISTORY) {
         state.undoStack.shift()
       }
