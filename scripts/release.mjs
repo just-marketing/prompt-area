@@ -9,9 +9,6 @@
 // at that exact commit. The Release workflow (.github/workflows/release.yml)
 // publishes prompt-area@<version> to npm from the tagged commit; it never
 // pushes to main, so main can require CI.
-//
-// Requires a local checkout on main, clean, and equal to origin/main.
-// This script never publishes to npm — the workflow does that.
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createInterface } from 'node:readline/promises'
@@ -95,7 +92,6 @@ if (dryRun) {
   exit(0)
 }
 
-// The version commit goes straight to main, so main must be exactly origin/main.
 const branch = sh('git', ['rev-parse', '--abbrev-ref', 'HEAD'])
 if (branch !== 'main') fail(`Releases are cut from main; you are on '${branch}'.`)
 if (sh('git', ['status', '--porcelain'])) fail('Working tree is not clean. Commit or stash first.')
@@ -122,8 +118,6 @@ if (pkgVersion !== version) {
   try {
     sh('git', ['push', 'origin', 'HEAD:main'], { stdio: 'inherit' })
   } catch {
-    // Safe: local main was verified equal to origin/main above. Drop the bump
-    // commit so a re-run does not trip the "local main == origin/main" guard.
     sh('git', ['reset', '--hard', 'origin/main'])
     fail(
       'Push to main was rejected. Pushing the version bump needs a repo admin (ruleset bypass on main). Local main was reset to origin/main; ask an admin to run the release.',

@@ -40,11 +40,6 @@ type EventHandlerDeps = {
   onChipAdd?: (chip: ChipSegment) => void
   onImagePaste?: (file: File) => void
   onRawPaste?: (e: React.ClipboardEvent<HTMLDivElement>) => void
-  /**
-   * Closes the open typing group and returns its base snapshot (null when no
-   * group is open). Lets pushUndo order the group's base before the snapshot
-   * of the structural edit that interrupts it.
-   */
   takePendingUndoBase?: () => Segment[] | null
 }
 
@@ -74,7 +69,6 @@ export const BLUR_DELAY_MS = 150
 
 type HistoryShortcut = 'undo' | 'redo'
 
-/** First code point past Latin script (Greek, Cyrillic, Hebrew, Arabic, ...). */
 const FIRST_NON_LATIN_CODE_POINT = 0x0370
 
 /**
@@ -101,7 +95,6 @@ function getShortcutLetter(e: Pick<KeyboardEvent, 'key' | 'code'>): 'z' | 'y' | 
  * Lock); `shiftKey` alone picks undo vs redo. Alt is excluded because AltGr
  * on Windows reports ctrl+alt, and Ctrl+Alt+Z is not undo. Ctrl+Y is the
  * Windows/Linux redo; Cmd+Y is not a redo on any platform.
- * Constant-time, allocation-free: runs on every keydown.
  */
 export function getHistoryShortcut(
   e: Pick<KeyboardEvent, 'key' | 'code' | 'metaKey' | 'ctrlKey' | 'shiftKey' | 'altKey'>,
@@ -166,18 +159,13 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
   const pushUndo = useCallback(
     (segments: Segment[]) => {
       const state = undoState.current
-      // A structural edit is its own undo step: close the typing group first
-      // so its base lands beneath this snapshot instead of firing later.
+      // Close the typing group first so its base lands beneath this snapshot instead of firing later.
       const pendingBase = takePendingUndoBase?.()
-      // Skip a snapshot content-equal to the entry beneath it: restoring it
-      // would be an undo press that changes nothing (e.g. a typing group whose
-      // net change was nothing, closed by a structural edit).
       if (pendingBase) pushDistinct(state.undoStack, pendingBase)
       pushDistinct(state.undoStack, segments)
       while (state.undoStack.length > MAX_UNDO_HISTORY) {
         state.undoStack.shift()
       }
-      // Clear redo stack on new change
       state.redoStack = []
     },
     [takePendingUndoBase],
@@ -493,7 +481,7 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
   }, [editorRef, dismissTrigger])
 
   // -----------------------------------------------------------------------
-  // Undo/Redo: intercept Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y
+  // Undo/Redo
   // -----------------------------------------------------------------------
 
   const handleKeyDownForUndoRedo = useCallback(
@@ -505,7 +493,6 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
       const state = undoState.current
 
       if (shortcut === 'redo') {
-        // Redo: Ctrl+Shift+Z / Cmd+Shift+Z / Ctrl+Y
         if (state.redoStack.length === 0) return true
 
         const segments = state.redoStack.pop()

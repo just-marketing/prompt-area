@@ -421,7 +421,6 @@ export function usePromptArea({
   // Debounced undo: groups consecutive keystrokes into a single undo snapshot
   const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const undoBaseState = useRef<Segment[] | null>(null)
-  // Closes the open typing group (cancels its timer) and hands back its base.
   const takePendingUndoBase = useCallback((): Segment[] | null => {
     if (undoTimer.current) clearTimeout(undoTimer.current)
     undoTimer.current = null
@@ -795,11 +794,7 @@ export function usePromptArea({
     // During IME composition, sync model but skip trigger detection
     if (events.isComposing.current) {
       imeDirty.current = true
-      // The DOM belongs to the IME until compositionend, so only the emitted
-      // value is capped. It is also recorded as the last rendered value: a
-      // controlled consumer echoing it back then matches, and the value
-      // effect does not re-render the DOM and kill the composition. The
-      // over-cap DOM is truncated in the compositionend handleInput.
+      // Also stored as lastRenderedValue so a controlled consumer echoing it back does not re-render and kill the composition.
       const segments = readSegmentsFromDOM()
       const emitted = maxLength != null ? truncateSegmentsToLength(segments, maxLength) : segments
       lastRenderedValue.current = emitted
@@ -1564,8 +1559,6 @@ export function usePromptArea({
         setCursorAtOffset(editor, cursorOffset)
       }
 
-      // A list edit is its own undo step; callers already snapshotting
-      // (newline, selection delete) use applyEditResult directly.
       const applyListEdit = (
         editor: HTMLDivElement,
         before: Segment[],
@@ -1589,12 +1582,8 @@ export function usePromptArea({
 
       // 1. Flush pending undo debounce so Cmd+Z has the latest checkpoint
       if (undoBaseState.current && getHistoryShortcut(e)) {
-        if (undoTimer.current) {
-          clearTimeout(undoTimer.current)
-          undoTimer.current = null
-        }
-        events.pushUndo(undoBaseState.current)
-        undoBaseState.current = null
+        const base = takePendingUndoBase()
+        if (base) events.pushUndo(base)
       }
 
       // 1a. Undo/redo intercept
@@ -1972,11 +1961,7 @@ export function usePromptArea({
           while (editor.firstChild) editor.removeChild(editor.firstChild)
         }
         events.resetUndoHistory()
-        if (undoTimer.current) {
-          clearTimeout(undoTimer.current)
-          undoTimer.current = null
-        }
-        undoBaseState.current = null
+        takePendingUndoBase()
       },
       setText: (text) => {
         events.pushUndo(readSegmentsFromDOM())
@@ -2030,14 +2015,8 @@ export function usePromptArea({
   // -----------------------------------------------------------------------
 
   const handleCompositionStart = useCallback(() => {
-    if (undoTimer.current) {
-      clearTimeout(undoTimer.current)
-      undoTimer.current = null
-    }
-    if (undoBaseState.current) {
-      events.pushUndo(undoBaseState.current)
-      undoBaseState.current = null
-    }
+    const base = takePendingUndoBase()
+    if (base) events.pushUndo(base)
     // A new composition supersedes any unconsumed trailing-input claim from
     // the previous one.
     postCompositionUndo.current = null
@@ -2062,9 +2041,7 @@ export function usePromptArea({
 
     // The composition owns this session's undo entry, so the debounced group
     // handleInput opened for the commit is redundant.
-    if (undoTimer.current) clearTimeout(undoTimer.current)
-    undoTimer.current = null
-    undoBaseState.current = null
+    takePendingUndoBase()
 
     // Push the pre-composition state as the composition's single undo entry
     // (skipped when the commit didn't change anything — or hasn't reached
