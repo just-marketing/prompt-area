@@ -2,10 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, act, fireEvent } from '@testing-library/react'
 import { useState } from 'react'
 import { PromptArea } from '../prompt-area'
-import { segmentsToPlainText } from '../prompt-area-engine'
 import type { Segment } from '../types'
-
-const UNDO_SETTLE_MS = 500
+import { TYPING_PAUSE_MS } from './test-helpers'
 
 function Controlled() {
   const [value, setValue] = useState<Segment[]>([])
@@ -19,7 +17,7 @@ function typeThenUndo() {
     fireEvent.input(editor)
   })
   act(() => {
-    vi.advanceTimersByTime(UNDO_SETTLE_MS)
+    vi.advanceTimersByTime(TYPING_PAUSE_MS)
   })
   fireEvent.keyDown(editor, { key: 'z', ctrlKey: true })
   expect(editor.textContent).toBe('')
@@ -46,7 +44,10 @@ describe('PromptArea redo shortcuts', () => {
     expect(editor.textContent).toBe('hello')
   })
 
-  it('undoes on Cmd+Z and Ctrl+Z with an uppercase key', () => {
+  it.each([
+    ['Cmd+Z', { key: 'Z', metaKey: true }],
+    ['Ctrl+Z', { key: 'Z', ctrlKey: true }],
+  ])('undoes on %s with an uppercase key', (_name, init) => {
     render(<Controlled />)
     const editor = screen.getByRole('textbox') as HTMLDivElement
     act(() => {
@@ -54,9 +55,9 @@ describe('PromptArea redo shortcuts', () => {
       fireEvent.input(editor)
     })
     act(() => {
-      vi.advanceTimersByTime(UNDO_SETTLE_MS)
+      vi.advanceTimersByTime(TYPING_PAUSE_MS)
     })
-    fireEvent.keyDown(editor, { key: 'Z', metaKey: true })
+    fireEvent.keyDown(editor, init)
     expect(editor.textContent).toBe('')
   })
 
@@ -76,7 +77,6 @@ describe('PromptArea redo shortcuts', () => {
     })
     fireEvent.keyDown(editor, { key: 'Z', ctrlKey: true, shiftKey: true })
     expect(editor.textContent).toBe('new')
-    expect(segmentsToPlainText([{ type: 'text', text: 'new' }])).toBe('new')
   })
 })
 
@@ -84,8 +84,8 @@ describe('PromptArea history shortcuts across keyboard layouts', () => {
   beforeEach(() => vi.useFakeTimers())
   afterEach(() => vi.useRealTimers())
 
-  /** Fires the keydown and reports whether the editor handled it. */
-  const press = (editor: HTMLElement, init: KeyboardEventInit) => !fireEvent.keyDown(editor, init)
+  const isHandled = (editor: HTMLElement, init: KeyboardEventInit) =>
+    !fireEvent.keyDown(editor, init)
 
   const typeAndSettle = () => {
     const editor = screen.getByRole('textbox') as HTMLDivElement
@@ -94,7 +94,7 @@ describe('PromptArea history shortcuts across keyboard layouts', () => {
       fireEvent.input(editor)
     })
     act(() => {
-      vi.advanceTimersByTime(UNDO_SETTLE_MS)
+      vi.advanceTimersByTime(TYPING_PAUSE_MS)
     })
     return editor
   }
@@ -106,7 +106,7 @@ describe('PromptArea history shortcuts across keyboard layouts', () => {
   ])('undoes and prevents the native undo on %s', (_name, init) => {
     render(<Controlled />)
     const editor = typeAndSettle()
-    expect(press(editor, init)).toBe(true)
+    expect(isHandled(editor, init)).toBe(true)
     expect(editor.textContent).toBe('')
   })
 
@@ -117,7 +117,7 @@ describe('PromptArea history shortcuts across keyboard layouts', () => {
   ])('redoes and prevents the native redo on %s', (_name, init) => {
     render(<Controlled />)
     const editor = typeThenUndo()
-    expect(press(editor, init)).toBe(true)
+    expect(isHandled(editor, init)).toBe(true)
     expect(editor.textContent).toBe('hello')
   })
 
@@ -130,7 +130,7 @@ describe('PromptArea history shortcuts across keyboard layouts', () => {
   ])('does not undo on %s', (_name, init) => {
     render(<Controlled />)
     const editor = typeAndSettle()
-    expect(press(editor, init)).toBe(false)
+    expect(isHandled(editor, init)).toBe(false)
     expect(editor.textContent).toBe('hello')
   })
 })

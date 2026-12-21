@@ -1,3 +1,6 @@
+import { act, fireEvent } from '@testing-library/react'
+import { vi } from 'vitest'
+
 /**
  * Fake scroll geometry for caret-visibility tests — jsdom has no layout.
  *
@@ -76,3 +79,26 @@ export function placeCursor(editor: HTMLElement, offset: number) {
   sel.removeAllRanges()
   sel.addRange(range)
 }
+
+/** Longer than UNDO_DEBOUNCE_MS (300) in use-prompt-area.ts, so the typing group has closed. */
+export const TYPING_PAUSE_MS = 500
+export const undoKey = { ctrlKey: true }
+export const redoKey = { ctrlKey: true, shiftKey: true }
+
+/** Replace the editor text, put the caret at the end and fire an input event. */
+export const type = (editor: HTMLElement, text: string) =>
+  act(() => {
+    editor.textContent = text
+    placeCursorAtEnd(editor)
+    fireEvent.input(editor)
+  })
+
+export const press = (editor: HTMLElement, key: string, init: KeyboardEventInit = {}) =>
+  act(() => {
+    fireEvent.keyDown(editor, { key, ...init })
+  })
+
+/** Advance fake timers past the typing-group debounce. */
+export const pause = () => act(() => void vi.advanceTimersByTime(TYPING_PAUSE_MS))
+
+export const hasChip = (editor: HTMLElement) => editor.querySelector('[data-chip-trigger]') !== null

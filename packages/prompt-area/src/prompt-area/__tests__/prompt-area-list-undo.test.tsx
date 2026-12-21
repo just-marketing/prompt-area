@@ -1,16 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, act, fireEvent } from '@testing-library/react'
+import { render, screen, act } from '@testing-library/react'
 import { useState } from 'react'
 import { PromptArea } from '../prompt-area'
 import { segmentsToPlainText } from '../prompt-area-engine'
 import type { Segment } from '../types'
-import { placeCursorAtEnd } from './test-helpers'
+import { undoKey, redoKey, type, press, pause } from './test-helpers'
 import { setCursorAtOffset } from '../cursor-helpers'
-
-// Longer than the typing-group debounce so the group has closed.
-const TYPING_PAUSE_MS = 500
-const undoKey = { ctrlKey: true }
-const redoKey = { ctrlKey: true, shiftKey: true }
 
 function setup() {
   let latest: Segment[] = []
@@ -35,28 +30,12 @@ function setup() {
 
 type Setup = ReturnType<typeof setup>
 
-const type = (editor: HTMLElement, text: string) =>
-  act(() => {
-    editor.textContent = text
-    placeCursorAtEnd(editor)
-    fireEvent.input(editor)
-  })
-
-const press = (editor: HTMLElement, key: string, init: KeyboardEventInit = {}) =>
-  act(() => {
-    fireEvent.keyDown(editor, { key, ...init })
-  })
-
-const pause = () => act(() => void vi.advanceTimersByTime(TYPING_PAUSE_MS))
-
 type ListEdit = {
   name: string
   draft: string
-  /** Caret offset to place before the edit; the end of the draft when omitted. */
   caret?: number
   key: string
   keyInit?: KeyboardEventInit
-  before: string
   after: string
 }
 
@@ -65,21 +44,18 @@ const listEdits: ListEdit[] = [
     name: 'bullet continuation on Enter',
     draft: '• one',
     key: 'Enter',
-    before: '• one',
     after: '• one\n• ',
   },
   {
     name: 'numbered continuation on Enter',
     draft: '1. one',
     key: 'Enter',
-    before: '1. one',
     after: '1. one\n2. ',
   },
   {
     name: 'exiting a list on Enter at an empty item',
     draft: '• one\n• ',
     key: 'Enter',
-    before: '• one\n• ',
     after: '• one\n',
   },
   {
@@ -87,14 +63,12 @@ const listEdits: ListEdit[] = [
     draft: '• one',
     caret: 2,
     key: 'Backspace',
-    before: '• one',
     after: 'one',
   },
   {
     name: 'indenting on Tab',
     draft: '• a\n• b',
     key: 'Tab',
-    before: '• a\n• b',
     after: '• a\n  • b',
   },
   {
@@ -102,7 +76,6 @@ const listEdits: ListEdit[] = [
     draft: '• a\n  • b',
     key: 'Tab',
     keyInit: { shiftKey: true },
-    before: '• a\n  • b',
     after: '• a\n• b',
   },
   {
@@ -110,7 +83,6 @@ const listEdits: ListEdit[] = [
     draft: '1. a\n2. b\n3. c',
     caret: 9,
     key: 'Tab',
-    before: '1. a\n2. b\n3. c',
     after: '1. a\n  1. b\n2. c',
   },
   {
@@ -119,7 +91,6 @@ const listEdits: ListEdit[] = [
     caret: 11,
     key: 'Tab',
     keyInit: { shiftKey: true },
-    before: '1. a\n  1. b\n2. c',
     after: '1. a\n2. b\n3. c',
   },
 ]
@@ -129,7 +100,6 @@ const noOps: ListEdit[] = [
     name: 'Tab on the first item (max depth)',
     draft: '• one',
     key: 'Tab',
-    before: '• one',
     after: '• one',
   },
   {
@@ -137,14 +107,12 @@ const noOps: ListEdit[] = [
     draft: '• one',
     key: 'Tab',
     keyInit: { shiftKey: true },
-    before: '• one',
     after: '• one',
   },
   {
     name: 'Backspace away from the item start',
     draft: '• one',
     key: 'Backspace',
-    before: '• one',
     after: '• one',
   },
 ]
@@ -169,9 +137,8 @@ describe('undo boundaries for list edits', () => {
         press(s.editor, edit.key, edit.keyInit)
         expect(s.text()).toBe(edit.after)
 
-        // Undo restores exactly the state before the edit, typing intact.
         press(s.editor, 'z', undoKey)
-        expect(s.text()).toBe(edit.before)
+        expect(s.text()).toBe(edit.draft)
 
         press(s.editor, 'z', redoKey)
         expect(s.text()).toBe(edit.after)
