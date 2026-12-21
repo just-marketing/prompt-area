@@ -786,9 +786,15 @@ export function usePromptArea({
     // During IME composition, sync model but skip trigger detection
     if (events.isComposing.current) {
       imeDirty.current = true
+      // The DOM belongs to the IME until compositionend, so only the emitted
+      // value is capped. It is also recorded as the last rendered value: a
+      // controlled consumer echoing it back then matches, and the value
+      // effect does not re-render the DOM and kill the composition. The
+      // over-cap DOM is truncated in the compositionend handleInput.
       const segments = readSegmentsFromDOM()
-      lastRenderedValue.current = segments
-      onChange(segments)
+      const emitted = maxLength != null ? truncateSegmentsToLength(segments, maxLength) : segments
+      lastRenderedValue.current = emitted
+      onChange(emitted)
       return
     }
 
