@@ -67,7 +67,7 @@ import {
   getTextOffsetAtPoint,
   nodeTextContribution,
 } from './cursor-helpers'
-import { usePromptAreaEvents } from './use-prompt-area-events'
+import { usePromptAreaEvents, getHistoryShortcut } from './use-prompt-area-events'
 import { useTriggerSearch } from './use-trigger-search'
 
 // ---------------------------------------------------------------------------
@@ -1549,7 +1549,7 @@ export function usePromptArea({
       }
 
       // 1. Flush pending undo debounce so Cmd+Z has the latest checkpoint
-      if ((e.metaKey || e.ctrlKey) && e.key === 'z' && undoBaseState.current) {
+      if (undoBaseState.current && getHistoryShortcut(e)) {
         if (undoTimer.current) {
           clearTimeout(undoTimer.current)
           undoTimer.current = null

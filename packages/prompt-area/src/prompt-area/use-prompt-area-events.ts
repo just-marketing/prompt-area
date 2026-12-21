@@ -66,6 +66,28 @@ const MAX_UNDO_HISTORY = 100
 /** Delay before dismissing trigger on blur, so popover clicks register first */
 export const BLUR_DELAY_MS = 150
 
+type HistoryShortcut = 'undo' | 'redo'
+
+/**
+ * Classify an undo/redo keyboard shortcut. Compares against both cases of the
+ * letter because `event.key` is uppercase for Ctrl+Shift+Z on Windows Chrome
+ * (and with Caps Lock); `shiftKey` alone picks undo vs redo. `key` (not `code`)
+ * is used so remapped layouts (AZERTY, Dvorak) follow the user's own Z/Y.
+ * Ctrl+Y is the Windows/Linux redo; Cmd+Y is not a redo on any platform.
+ * Constant-time, allocation-free: runs on every keydown.
+ */
+export function getHistoryShortcut(
+  e: Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'shiftKey' | 'altKey'>,
+): HistoryShortcut | null {
+  if (!e.metaKey && !e.ctrlKey) return null
+  const { key } = e
+  if (key === 'z' || key === 'Z') return e.shiftKey ? 'redo' : 'undo'
+  if ((key === 'y' || key === 'Y') && e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+    return 'redo'
+  }
+  return null
+}
+
 type UndoState = {
   undoStack: Segment[][]
   redoStack: Segment[][]
@@ -430,20 +452,19 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
   }, [editorRef, dismissTrigger])
 
   // -----------------------------------------------------------------------
-  // Undo/Redo: intercept Ctrl+Z / Ctrl+Shift+Z
+  // Undo/Redo: intercept Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y
   // -----------------------------------------------------------------------
 
   const handleKeyDownForUndoRedo = useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>): boolean => {
-      const isMeta = e.metaKey || e.ctrlKey
-
-      if (!isMeta || e.key !== 'z') return false
+      const shortcut = getHistoryShortcut(e)
+      if (!shortcut) return false
 
       e.preventDefault()
       const state = undoState.current
 
-      if (e.shiftKey) {
-        // Redo: Ctrl+Shift+Z
+      if (shortcut === 'redo') {
+        // Redo: Ctrl+Shift+Z / Cmd+Shift+Z / Ctrl+Y
         if (state.redoStack.length === 0) return true
 
         const segments = state.redoStack.pop()
