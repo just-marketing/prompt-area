@@ -202,6 +202,33 @@ describe('undo boundaries for user-intent insertions', () => {
   }
 })
 
+describe('a typing group with no net change adds no undo entry', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  for (const paused of [false, true]) {
+    it(`type, delete, then a structural edit is one undo step (${paused ? 'after' : 'within'} the typing pause)`, () => {
+      const s = setup()
+      type(s.editor, 'hello')
+      pause()
+      // Net change nothing: the group base is content-equal to the snapshot
+      // the structural edit takes next.
+      type(s.editor, 'hellox')
+      type(s.editor, 'hello')
+      if (paused) pause()
+
+      act(() => s.handle.appendText(' world'))
+      expect(s.editor.textContent).toBe('hello world')
+
+      press(s.editor, 'z', undoKey)
+      expect(s.editor.textContent).toBe('hello')
+      // One more press reaches the previous real state, not a no-op copy.
+      press(s.editor, 'z', undoKey)
+      expect(s.editor.textContent).toBe('')
+    })
+  }
+})
+
 describe('handle.clear is a history reset, like assigning a textarea value', () => {
   beforeEach(() => vi.useFakeTimers())
   afterEach(() => vi.useRealTimers())
