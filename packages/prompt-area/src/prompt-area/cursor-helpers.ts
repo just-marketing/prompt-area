@@ -483,6 +483,35 @@ function moveCaretOverChip(editor: HTMLElement, forward: boolean): boolean {
   return false
 }
 
+/** Whether `rect` is on the same row as the chip. Without layout, it counts as one row. */
+function isOnRowOf(chip: HTMLElement, rect: DOMRect | null): boolean {
+  if (!rect) return true
+  const { top, bottom } = chip.getBoundingClientRect()
+  const middle = (rect.top + rect.bottom) / 2
+  return middle >= top && middle <= bottom
+}
+
+/**
+ * Chromium gets stuck in front of a chip: End and the down arrow only go past
+ * the chip. Moves the caret, or the end of the selection, past the chips there
+ * first, so that the browser starts from a place it can handle.
+ */
+function leaveChipFront(editor: HTMLElement, extend: boolean): void {
+  const sel = window.getSelection()
+  if (!sel || sel.focusNode !== editor) return
+  const front = editor.childNodes[sel.focusOffset]
+  if (!front || !isChipElement(front)) return
+  let last: Node = front
+  let next = getVisibleSibling(last, true)
+  while (next && isChipElement(next) && isOnRowOf(front, next.getBoundingClientRect())) {
+    last = next
+    next = getVisibleSibling(last, true)
+  }
+  const offset = Array.prototype.indexOf.call(editor.childNodes, last) + 1
+  if (extend) sel.extend(editor, offset)
+  else sel.collapse(editor, offset)
+}
+
 /**
  * Moves the caret to the start or end of its line when a chip is there.
  * Returns false, leaving the key to the browser, otherwise.
@@ -505,10 +534,16 @@ function moveCaretToEdgeChip(editor: HTMLElement, forward: boolean): boolean {
   if (!edge || !isChipElement(edge) || (node && !forward)) return false
 
   // A wrapped line has several rows, and the key only goes to the end of one.
-  const row = caretLineRect(range)
-  const { top, bottom } = edge.getBoundingClientRect()
-  const middle = (top + bottom) / 2
-  if (row && (middle < row.top || middle > row.bottom)) return false
+  if (!isOnRowOf(edge, caretLineRect(range))) return false
+  // Where a line wraps, the caret is measured on the row above it, but may be
+  // at the start of the one below, with the text that follows it.
+  if (!forward) {
+    const ahead = document.createRange()
+    ahead.setStart(range.startContainer, range.startOffset)
+    ahead.setEnd(editor, editor.childNodes.length)
+    const next = Array.from(ahead.getClientRects?.() ?? []).find((rect) => rect.width > 0)
+    if (next && !isOnRowOf(edge, next)) return false
+  }
 
   setCaretBesideChip(editor, edge, forward)
   return true
@@ -522,16 +557,23 @@ export function moveCaretByKey(
   editor: HTMLElement,
   e: Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey'>,
 ): boolean {
-  if (e.ctrlKey || e.altKey || e.shiftKey) return false
-  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-    const isRtl = getComputedStyle(editor).direction === 'rtl'
-    const forward = (e.key === 'ArrowRight') !== isRtl
-    // Cmd+arrow is the macOS way to the start or end of a line.
-    return e.metaKey ? moveCaretToEdgeChip(editor, forward) : moveCaretOverChip(editor, forward)
+  if (e.ctrlKey || e.altKey) return false
+  const isSideways = e.key === 'ArrowLeft' || e.key === 'ArrowRight'
+  const forward = isSideways
+    ? (e.key === 'ArrowRight') !== (getComputedStyle(editor).direction === 'rtl')
+    : e.key === 'End' || e.key === 'ArrowDown'
+  // Cmd+arrow is the macOS way to the start or end of a line. Home and End
+  // scroll there and leave the caret where it is.
+  const toLineEdge = isSideways
+    ? e.metaKey
+    : (e.key === 'Home' || e.key === 'End') && !e.metaKey && !/Mac/.test(navigator.platform)
+
+  if (!e.shiftKey) {
+    if (isSideways && !e.metaKey) return moveCaretOverChip(editor, forward)
+    if (toLineEdge && moveCaretToEdgeChip(editor, forward)) return true
   }
-  // On macOS, Home and End scroll and leave the caret where it is.
-  if (e.metaKey || (e.key !== 'Home' && e.key !== 'End') || /Mac/.test(navigator.platform)) {
-    return false
+  if (forward && (toLineEdge || (e.key === 'ArrowDown' && !e.metaKey))) {
+    leaveChipFront(editor, e.shiftKey)
   }
-  return moveCaretToEdgeChip(editor, e.key === 'End')
+  return false
 }

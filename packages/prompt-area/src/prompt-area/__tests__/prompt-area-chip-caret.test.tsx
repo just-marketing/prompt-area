@@ -6,7 +6,7 @@ import { resolveTriggersInSegments } from '../prompt-area-engine'
 import { PromptArea } from '../prompt-area'
 import { hashtagTrigger } from '../trigger-presets'
 import type { Segment } from '../types'
-import { redoKey, undoKey } from './test-helpers'
+import { redoKey, restoreRangeRect, undoKey } from './test-helpers'
 
 const chip = (value: string): Segment => ({ type: 'chip', trigger: '@', value, displayText: value })
 const text = (value: string): Segment => ({ type: 'text', text: value })
@@ -94,6 +94,36 @@ describe('caret keys next to a chip', () => {
     expect(caretAt()).toEqual([editor, 0])
   })
 
+  it.each(['End', 'ArrowDown'])('passes the chips in front of it before %s', (key) => {
+    const editor = renderEditor([chip('a'), chip('b'), text(' x\ny')])
+    place(editor, 0)
+    expect(press(editor, key)).toBe(true)
+    expect(caretAt()).toEqual([editor, 2])
+
+    place(editor, 0)
+    expect(press(editor, key, { shiftKey: true })).toBe(true)
+    const { anchorOffset, focusOffset } = window.getSelection()!
+    expect([anchorOffset, focusOffset]).toEqual([0, 2])
+  })
+
+  it('leaves Home to the browser on a lower row of a wrapped line', () => {
+    const editor = renderEditor([chip('a'), text(' x y')])
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 20, 16),
+    )
+    // At a wrap, the caret is measured at the end of the row above it.
+    Range.prototype.getBoundingClientRect = () => new DOMRect(60, 0, 0, 16)
+    Range.prototype.getClientRects = () => [new DOMRect(0, 20, 30, 16)] as unknown as DOMRectList
+    try {
+      place(editor.childNodes[1], 3)
+      expect(press(editor, 'Home')).toBe(true)
+      expect(caretAt()).toEqual([editor.childNodes[1], 3])
+    } finally {
+      restoreRangeRect()
+      Reflect.deleteProperty(Range.prototype, 'getClientRects')
+    }
+  })
+
   it('uses Cmd+arrow, not Home and End, on macOS', () => {
     vi.spyOn(navigator, 'platform', 'get').mockReturnValue('MacIntel')
     const editor = renderEditor([text('x '), chip('a')])
@@ -146,6 +176,17 @@ describe('caret after a change', () => {
     expect(getCursorOffset(editor)).toBe(9)
     press(editor, 'z', redoKey)
     expect(getCursorOffset(editor)).toBe(4)
+  })
+
+  it('stays in place when undo changes a chip but not the text', () => {
+    const auto: Segment = { ...chip('anna'), autoResolved: true } as Segment
+    const editor = renderEditor([text('hi '), auto, text(' and more')])
+    place(editor.childNodes[2], 0)
+    press(editor, 'Backspace')
+    expect(editor.querySelector('[data-chip-trigger]')).toBeNull()
+    press(editor, 'z', undoKey)
+    expect(editor.querySelector('[data-chip-trigger]')).not.toBeNull()
+    expect(getCursorOffset(editor)).toBe(8)
   })
 })
 

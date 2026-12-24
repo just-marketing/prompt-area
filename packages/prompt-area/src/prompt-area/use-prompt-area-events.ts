@@ -542,8 +542,10 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
         onChange(segments)
         renderSegmentsToDOM(segments)
         if (!editorRef.current) return
-        const caret = getChangeEnd(segmentsToPlainText(current), segmentsToPlainText(segments))
-        setCursorAtOffset(editorRef.current, caret)
+        const prev = segmentsToPlainText(current)
+        const next = segmentsToPlainText(segments)
+        // A chip and its plain text read the same: rendering kept the caret.
+        if (prev !== next) setCursorAtOffset(editorRef.current, getChangeEnd(prev, next))
       }
 
       if (shortcut === 'redo') {
