@@ -113,7 +113,7 @@ A: Yes. Prompt Area is designed for Next.js and React projects and is a drop-in 
 ## Core Features
 
 - [Trigger-Based Chips](https://prompt-area.com/docs/examples): Type @, /, # or any character to activate dropdown suggestions or callbacks that resolve into structured, immutable chip segments
-- [Inline Markdown](https://prompt-area.com/docs/examples/formatting): Live preview of **bold**, *italic*, ***bold-italic***, auto-linked URLs, and bullet/numbered list auto-formatting with indentation
+- [Inline Markdown](https://prompt-area.com/docs/examples/formatting): Live preview of **bold**, *italic*, ***bold-italic***, `code`, fenced code blocks, auto-linked URLs, and bullet/numbered list auto-formatting with indentation
 - [File & Image Attachments](https://prompt-area.com/docs/examples/attachments): Paste screenshots or attach files with thumbnails, MIME-type icons, loading indicators, and collapsible file strips
 - [Rotating Placeholders](https://prompt-area.com/docs/examples/formatting): Pass a string array to animate between placeholder texts with smooth slide transitions
 - [Undo/Redo](https://prompt-area.com/docs/components/prompt-area): Full history stack (100 entries) with Ctrl+Z / Ctrl+Shift+Z, debounced snapshots, and undo/redo callbacks

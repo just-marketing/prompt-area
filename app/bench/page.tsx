@@ -8,7 +8,8 @@
  *   /bench?lines=600&mode=md&autogrow=1
  *
  * Seeds `lines` lines of content exercising every decoration pass (bullets,
- * indents, ordered lists, headings, bold/italic, URLs) and exposes:
+ * indents, ordered lists, headings, bold/italic, URLs; mode=code adds fenced
+ * code blocks) and exposes:
  *   window.__benchReady            – content is mounted and decorated
  *   window.__placeCaretAtLine(n)   – put the caret at the end of line n
  */
@@ -25,11 +26,18 @@ declare global {
   }
 }
 
-function buildBenchText(lineCount: number, mode: 'md' | 'plain'): string {
+/** `code` is `md` with a fenced code block in every ten lines. */
+type BenchMode = 'md' | 'plain' | 'code'
+
+function buildBenchText(lineCount: number, mode: BenchMode): string {
   const lines: string[] = []
   for (let i = 0; i < lineCount; i++) {
     if (mode === 'plain') {
       lines.push(`Line ${i}: The quick brown fox jumps over the lazy dog near the river bank.`)
+      continue
+    }
+    if (mode === 'code' && i % 10 >= 6 && i % 10 <= 8) {
+      lines.push(['```ts', `const value${i} = "**not bold**"`, '```'][(i % 10) - 6])
       continue
     }
     switch (i % 10) {
@@ -91,7 +99,8 @@ export default function BenchPage() {
 
     const params = new URLSearchParams(window.location.search)
     const lines = Math.max(1, Number(params.get('lines') ?? 400))
-    const mode = params.get('mode') === 'plain' ? 'plain' : 'md'
+    const requested = params.get('mode')
+    const mode = requested === 'plain' || requested === 'code' ? requested : 'md'
     const autoGrow = params.get('autogrow') !== '0'
 
     setConfig({ autoGrow })

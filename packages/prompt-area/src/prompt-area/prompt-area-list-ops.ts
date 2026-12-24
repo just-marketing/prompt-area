@@ -3,7 +3,12 @@
  * Pure — no DOM dependencies, fully testable in Node.
  */
 import type { Segment } from './types'
-import { replaceTextRange, segmentsToPlainText } from './prompt-area-engine'
+import {
+  FENCE_LINE,
+  isInsideCodeBlock,
+  replaceTextRange,
+  segmentsToPlainText,
+} from './prompt-area-engine'
 
 /**
  * Information about a list line at a given cursor position.
@@ -74,11 +79,28 @@ function parseListLine(line: string): ParsedListLine | null {
 }
 
 /**
+ * A {@link parseListLine} for reading the lines of `text` in order, which
+ * reports the lines of fenced code blocks as plain ones.
+ */
+function createListLineParser(text: string): typeof parseListLine {
+  if (!text.includes('```')) return parseListLine
+  let insideCode = false
+  return (line) => {
+    if (FENCE_LINE.test(line)) {
+      insideCode = !insideCode
+      return null
+    }
+    return insideCode ? null : parseListLine(line)
+  }
+}
+
+/**
  * Detects if the cursor is in a list line and returns context about it.
  *
  * @param text - The full plain text content
  * @param cursorPos - The cursor position (character offset from start)
- * @returns List context if the cursor is in a list line, null otherwise
+ * @returns List context if the cursor is in a list line, null otherwise. Lines
+ *   of a fenced code block are code, never list items.
  */
 export function getListContext(text: string, cursorPos: number): ListContext | null {
   const lineStart = text.lastIndexOf('\n', cursorPos - 1) + 1
@@ -86,7 +108,7 @@ export function getListContext(text: string, cursorPos: number): ListContext | n
   const line = text.slice(lineStart, lineEnd === -1 ? text.length : lineEnd)
 
   const parsed = parseListLine(line)
-  if (!parsed) return null
+  if (!parsed || isInsideCodeBlock(text, lineStart)) return null
 
   return {
     lineStart,
@@ -113,7 +135,7 @@ export function autoFormatListPrefix(
   const lineText = plainText.slice(lineStart, cursorPos)
 
   const match = lineText.match(/^(\s*)[-*] $/)
-  if (!match) return null
+  if (!match || isInsideCodeBlock(plainText, lineStart)) return null
 
   const indent = match[1]
   const replacement = `${indent}• `
@@ -257,78 +279,41 @@ export function removeListPrefix(
   }
 }
 
-/** A line that opens or closes a fenced code block (```), optionally indented. */
-const FENCE_LINE = /^\s*```/
-
 /** Swaps the leading list marker on a single line ("- " ↔ "• "). */
 function swapListPrefixLine(line: string, markdownEnabled: boolean): string {
   return markdownEnabled ? line.replace(/^(\s*)- /, '$1• ') : line.replace(/^(\s*)• /, '$1- ')
 }
 
 /**
- * Returns the set of line indices that sit inside a *balanced* fenced code
- * block (a ```…``` pair), so their leading "- "/"• " markers are preserved
- * verbatim. An unterminated (unpaired) fence marker is NOT protective — its
- * following lines still normalize — so a stray "```" in prose does not silently
- * suppress bullet normalization for the rest of the text.
- */
-function fenceProtectedLineIndices(lines: string[]): Set<number> {
-  const protectedLines = new Set<number>()
-  let openIndex = -1
-  lines.forEach((line, i) => {
-    if (!FENCE_LINE.test(line)) return
-    if (openIndex === -1) {
-      openIndex = i
-    } else {
-      for (let k = openIndex; k <= i; k++) protectedLines.add(k)
-      openIndex = -1
-    }
-  })
-  return protectedLines
-}
-
-/**
- * Normalizes markdown list prefixes in a raw text string (single source of
- * truth for the bullet-glyph swap, shared by segment normalization and paste):
+ * Normalizes markdown list prefixes in a raw text string:
  * - When markdown is enabled, converts "- " at line starts to "• "
  * - When markdown is disabled, converts "• " at line starts to "- "
  *
- * Lines inside a balanced ```…``` block are preserved verbatim.
+ * Lines of a fenced code block are code and stay as they are. As everywhere
+ * else, a block nobody closed runs to the end.
  */
 export function normalizeListPrefixText(text: string, markdownEnabled: boolean): string {
-  const lines = text.split('\n')
-  const protectedLines = fenceProtectedLineIndices(lines)
-  return lines
-    .map((line, i) => (protectedLines.has(i) ? line : swapListPrefixLine(line, markdownEnabled)))
-    .join('\n')
+  return normalizeListPrefixes([{ type: 'text', text }], markdownEnabled)
+    .map((seg) => (seg.type === 'text' ? seg.text : ''))
+    .join('')
 }
 
 /**
  * Normalizes markdown list prefixes across text segments. See
- * {@link normalizeListPrefixText} for the per-line rule. Fence detection spans
- * the whole document (text segments flattened to a global line sequence), so a
- * code block split into per-line text segments on paste still has its "- " lines
- * preserved, while an unterminated fence does not suppress later bullets.
+ * {@link normalizeListPrefixText} for the per-line rule. Code blocks may span
+ * segments.
  */
 export function normalizeListPrefixes(segments: Segment[], markdownEnabled: boolean): Segment[] {
-  const globalLines: string[] = []
-  segments.forEach((seg) => {
-    if (seg.type === 'text') globalLines.push(...seg.text.split('\n'))
-  })
-  const protectedLines = fenceProtectedLineIndices(globalLines)
-
-  let globalIndex = 0
+  let insideCode = false
   let changed = false
   const result = segments.map((seg) => {
     if (seg.type !== 'text') return seg
     const newText = seg.text
       .split('\n')
       .map((line) => {
-        const out = protectedLines.has(globalIndex)
-          ? line
-          : swapListPrefixLine(line, markdownEnabled)
-        globalIndex++
-        return out
+        const isFence = FENCE_LINE.test(line)
+        if (isFence) insideCode = !insideCode
+        return isFence || insideCode ? line : swapListPrefixLine(line, markdownEnabled)
       })
       .join('\n')
     if (newText === seg.text) return seg
@@ -385,9 +370,10 @@ export function hasOrderedListRun(text: string): boolean {
   let prevNumber = 0
   let runLength = 0
   let sequential = true
+  const parseLine = createListLineParser(text)
 
   for (const line of text.split('\n')) {
-    const parsed = parseListLine(line)
+    const parsed = parseLine(line)
     if (parsed?.kind === 'numbered' && parsed.indent === runLevel) {
       sequential = sequential && parsed.number === prevNumber + 1
       prevNumber = parsed.number
@@ -411,7 +397,7 @@ export function hasOrderedListRun(text: string): boolean {
 
 /**
  * Whether `next` differs from `prev` only inside the line holding `cursorPos`,
- * and that region is a plain (non-list) line in both versions. Plain lines
+ * and that region is a plain line (no list item, no code fence) in both. Plain lines
  * break every list run in both {@link hasOrderedListRun} and
  * {@link renumberOrderedListLines}, so an edit confined to one cannot change
  * the list structure: if `prev` needed no renumbering, neither does `next`.
@@ -431,11 +417,12 @@ export function isPlainLineEdit(prev: string, next: string, cursorPos: number): 
   if (!prev.startsWith(next.slice(0, lineStart))) return false
   if (!prev.endsWith(next.slice(lineEnd))) return false
 
-  if (parseListLine(next.slice(lineStart, lineEnd))) return false
+  const isPlain = (line: string) => !parseListLine(line) && !FENCE_LINE.test(line)
+  if (!isPlain(next.slice(lineStart, lineEnd))) return false
   // The same region in `prev` may span several lines (a Backspace merged
   // them); every one must have been plain too.
   for (const line of prev.slice(lineStart, prev.length - suffixLength).split('\n')) {
-    if (parseListLine(line)) return false
+    if (!isPlain(line)) return false
   }
   return true
 }
@@ -469,6 +456,7 @@ export function renumberOrderedListLines(
   const lines = text.split('\n')
   let out = ''
   let lineStart = 0
+  const parseLine = createListLineParser(text)
 
   const clearDeeperThan = (level: number, inclusive: boolean) => {
     for (const key of counters.keys()) {
@@ -478,7 +466,7 @@ export function renumberOrderedListLines(
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
-    const parsed = parseListLine(line)
+    const parsed = parseLine(line)
 
     if (!parsed) {
       // A blank or plain (non-list) line breaks every open list run.

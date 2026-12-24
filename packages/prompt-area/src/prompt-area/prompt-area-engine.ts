@@ -595,9 +595,11 @@ export type MarkdownToken =
   | { type: 'italic'; text: string }
   | { type: 'bold-italic'; text: string }
   | { type: 'url'; text: string }
+  | { type: 'code'; text: string }
 
 /**
- * Parses text for simple inline markdown: bold, italic, bold-italic, and URLs.
+ * Parses text for simple inline markdown: bold, italic, bold-italic, inline
+ * code, and URLs. Nothing inside `code` is parsed further.
  * Does NOT handle block-level markdown (lists, headings, etc.).
  */
 export function parseInlineMarkdown(text: string): MarkdownToken[] {
@@ -609,7 +611,10 @@ export function parseInlineMarkdown(text: string): MarkdownToken[] {
   // 2. **text** or __text__   -> bold
   // 3. *text* or _text_       -> italic
   // 4. https://... or http://... -> URL
-  const pattern = /(\*{3}(.+?)\*{3})|(\*{2}(.+?)\*{2})|(\*(.+?)\*)|(https?:\/\/[^\s)]+)/g
+  // 5. `text` -> code (first, so its content stays literal). The bare run of
+  //    backticks that follows consumes an unpaired run in one step.
+  const pattern =
+    /(\*{3}(.+?)\*{3})|(\*{2}(.+?)\*{2})|(\*(.+?)\*)|(https?:\/\/[^\s)]+)|(`{1,3})(?!`)([^`\n]+)\8(?!`)|`+/g
 
   let lastIndex = 0
   let match: RegExpExecArray | null
@@ -642,6 +647,10 @@ export function parseInlineMarkdown(text: string): MarkdownToken[] {
       if (trimmed) {
         tokens.push({ type: 'plain', text: trimmed })
       }
+    } else if (match[9]) {
+      tokens.push({ type: 'code', text: match[9] })
+    } else {
+      tokens.push({ type: 'plain', text: match[0] })
     }
 
     lastIndex = match.index + match[0].length
@@ -653,6 +662,35 @@ export function parseInlineMarkdown(text: string): MarkdownToken[] {
   }
 
   return tokens
+}
+
+// ---------------------------------------------------------------------------
+// Fenced code blocks
+// ---------------------------------------------------------------------------
+
+/**
+ * A line that opens or closes a fenced code block: ``` or more with an optional
+ * language, optionally indented. Another backtick after it makes the line
+ * inline code (```` ```x``` ````) instead.
+ */
+export const FENCE_LINE = /^\s*`{3,}[^`]*$/
+
+/**
+ * Whether the line holding `offset` starts inside a fenced code block, i.e.
+ * after an odd number of fence lines. A block nobody closed runs to the end.
+ */
+export function isInsideCodeBlock(text: string, offset: number): boolean {
+  let index = text.indexOf('```')
+  if (index === -1 || offset <= index) return false
+  const lineStart = text.lastIndexOf('\n', offset - 1) + 1
+  let inside = false
+  while (index !== -1 && index < lineStart) {
+    const fenceStart = text.lastIndexOf('\n', index) + 1
+    const fenceEnd = text.indexOf('\n', index)
+    if (FENCE_LINE.test(text.slice(fenceStart, fenceEnd))) inside = !inside
+    index = text.indexOf('```', fenceEnd)
+  }
+  return inside
 }
 
 // ---------------------------------------------------------------------------
