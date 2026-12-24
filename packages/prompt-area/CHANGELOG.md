@@ -9,8 +9,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 - **Drop and paste any file.** The new `onFilesAdd` prop of `PromptArea` and
   `CompactPromptArea` receives every dropped or pasted file, images included,
-  and highlights the prompt area while files are dragged over it. When it is
-  set, `onImagePaste` is not called.
+  and shows "Drop files to attach" over the prompt area while files are dragged
+  over it (`dropLabel` changes the text). When it is set, `onImagePaste` is not
+  called.
 - **Grouped suggestions.** Give a `TriggerSuggestion` a `group` to list it under
   a heading, such as "People" and "Files" under one `@`.
 - **Recall earlier prompts.** The new `usePromptHistory` hook brings back

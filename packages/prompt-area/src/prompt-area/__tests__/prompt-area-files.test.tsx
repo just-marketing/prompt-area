@@ -113,6 +113,22 @@ describe('onFilesAdd', () => {
     expect(root).not.toHaveAttribute('data-dragging')
   })
 
+  it('shows the drop label only while files are over it', () => {
+    const { root, drag } = setup({ dropLabel: 'Dateien ablegen' })
+    expect(root).not.toHaveTextContent('Dateien ablegen')
+    drag('dragOver')
+    expect(root).toHaveTextContent('Dateien ablegen')
+    drag('drop', { files: [pdf] })
+    expect(root).not.toHaveTextContent('Dateien ablegen')
+  })
+
+  it('recovers from a drag that ended without telling the page', () => {
+    const { root, editor, drag } = setup()
+    drag('dragOver')
+    fireEvent.pointerMove(editor)
+    expect(root).not.toHaveAttribute('data-dragging')
+  })
+
   it('ignores drags without files', () => {
     const { root, drag, onFilesAdd } = setup()
     drag('dragOver', { types: ['text/plain'] })

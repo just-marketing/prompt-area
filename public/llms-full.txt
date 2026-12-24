@@ -228,6 +228,7 @@ function MentionsExample() {
 | `imagePosition`| `'above' \| 'below'`            | `'above'`      | Where to render images relative to text     |
 | `onImagePaste` | `(file: File) => void`          | -              | Called when user pastes an image             |
 | `onFilesAdd`   | `(files: File[], source: 'drop' \| 'paste') => void` | - | Called with every dropped or pasted file, images included. Makes the prompt area a drop target and replaces `onImagePaste`. Folders are skipped; nothing else is filtered |
+| `dropLabel` | `string` | `'Drop files to attach'` | Text shown over the prompt area while files are dragged over it |
 | `onImageRemove`| `(image: PromptAreaImage) => void` | -           | Called when user removes an image            |
 | `onImageClick` | `(image: PromptAreaImage) => void` | -           | Called when user clicks an image             |
 | `files`        | `PromptAreaFile[]`              | -              | Array of file attachments to display         |
@@ -747,7 +748,7 @@ npx shadcn@latest add https://prompt-area.com/r/compact-prompt-area.json
 
 #### CompactPromptArea Props
 
-Accepts all core PromptArea props (`value`, `onChange`, `triggers`, `placeholder`, `disabled`, `markdown`, `onSubmit`, `onEscape`, `onChipClick`, `onChipAdd`, `onChipDelete`, `onPaste`, `images`, `onImagePaste`, `onFilesAdd`, `onImageRemove`, `files`, `onFileRemove`), plus:
+Accepts all core PromptArea props (`value`, `onChange`, `triggers`, `placeholder`, `disabled`, `markdown`, `onSubmit`, `onEscape`, `onChipClick`, `onChipAdd`, `onChipDelete`, `onPaste`, `images`, `onImagePaste`, `onFilesAdd`, `dropLabel`, `onImageRemove`, `files`, `onFileRemove`), plus:
 
 | Prop               | Type              | Default      | Description                                         |
 | ------------------ | ----------------- | ------------ | --------------------------------------------------- |

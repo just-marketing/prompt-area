@@ -63,6 +63,7 @@ describe('CompactPromptArea', () => {
       expect(over.defaultPrevented).toBe(true)
       expect(container.querySelectorAll('[data-dragging]')).toHaveLength(1)
       expect(container.firstElementChild).toHaveAttribute('data-dragging')
+      expect(screen.getAllByText('Drop files to attach')).toHaveLength(1)
 
       fireEvent.drop(target(), { dataTransfer: data() })
       expect(onFilesAdd).toHaveBeenCalledExactlyOnceWith([pdf], 'drop')

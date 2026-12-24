@@ -299,11 +299,13 @@ export type PromptAreaProps = {
   onImagePaste?: (file: File) => void
   /**
    * Called with every file the user drops on the prompt area or pastes, images
-   * included. Setting it turns the prompt area into a drop target that is
-   * highlighted while files are dragged over it. Folders are skipped. Check
+   * included. Setting it turns the prompt area into a drop target that
+   * shows `dropLabel` while files are dragged over it. Folders are skipped. Check
    * type, size and count here: nothing is filtered.
    */
   onFilesAdd?: (files: File[], source: 'drop' | 'paste') => void
+  /** Shown over the prompt area while files are dragged over it. Defaults to 'Drop files to attach'. */
+  dropLabel?: string
   /** Called when the user clicks the remove button on an image */
   onImageRemove?: (image: PromptAreaImage) => void
   /** Called when the user clicks an image thumbnail */

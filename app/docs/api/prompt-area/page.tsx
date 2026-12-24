@@ -169,6 +169,12 @@ export default function PromptAreaApiPage() {
             description:
               'Files were dropped or pasted, images included. Setting it makes the prompt area a drop target. Nothing is filtered, so check type, size and count here.',
           },
+          {
+            name: 'dropLabel',
+            type: 'string',
+            default: "'Drop files to attach'",
+            description: 'Text shown over the prompt area while files are dragged over it.',
+          },
           { name: 'files', type: 'PromptAreaFile[]', description: 'File attachments to display.' },
           {
             name: 'filePosition',
