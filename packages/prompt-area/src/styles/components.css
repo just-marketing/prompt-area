@@ -14,7 +14,9 @@
   :where(.prompt-area-button) {
     margin: 0;
     padding: 0;
-    border: 0 solid;
+    /* No color: an app's `* { border-color }` would lose to it. */
+    border-width: 0;
+    border-style: solid;
     background-color: transparent;
     color: inherit;
     font: inherit;
