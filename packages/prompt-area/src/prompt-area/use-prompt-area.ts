@@ -19,6 +19,7 @@ import {
   plainTextToSegments,
   segmentsEqual,
   resolveChip,
+  isInsideChip,
   removeChipAtIndex,
   revertChipAtIndex,
   replaceTextRange,
@@ -549,7 +550,7 @@ export function usePromptArea({
   // -----------------------------------------------------------------------
 
   const renderSegmentsToDOM = useCallback(
-    (segments: Segment[]) => {
+    (segments: Segment[], cursorOffset?: number) => {
       const editor = editorRef.current
       if (!editor) return
 
@@ -561,8 +562,9 @@ export function usePromptArea({
       // different number of direct children than when the caret was captured.
       // An index would land wherever that shifted count points (mid-document
       // after a decoration-heavy paste); an offset survives because
-      // findDOMPosition maps it back through the decorations.
-      const savedCursor = getCursorOffset(editor)
+      // findDOMPosition maps it back through the decorations. A caller that
+      // removed text before the caret passes the offset it should have now.
+      const savedCursor = cursorOffset ?? getCursorOffset(editor)
       const savedScrollTop = editor.scrollTop
 
       // Clear DOM safely (no innerHTML assignment)
@@ -680,7 +682,9 @@ export function usePromptArea({
 
       if (cursorPos === null) return
 
-      const detected = detectActiveTrigger(plainText, cursorPos, triggers)
+      let detected = detectActiveTrigger(plainText, cursorPos, triggers)
+      // A chip's own text ("@anna") is not a trigger being typed.
+      if (detected && isInsideChip(segments, detected.startOffset)) detected = null
 
       // Typing supersedes a chip-click dropdown: whichever branch we take next,
       // the popover no longer edits the clicked chip.
@@ -1229,7 +1233,7 @@ export function usePromptArea({
       const newSegments = removeChipAtIndex(segments, segIdx)
       events.pushUndo(segments)
       onChange(newSegments)
-      renderSegmentsToDOM(newSegments)
+      renderSegmentsToDOM(newSegments, segmentsToPlainText(segments.slice(0, segIdx)).length)
 
       if (deletedChip?.type === 'chip') {
         onChipDelete?.(deletedChip)
@@ -1255,22 +1259,13 @@ export function usePromptArea({
       const result = revertChipAtIndex(segments, segIdx)
       if (!result) return false
 
-      // Compute cursor target: plain text offset at end of reverted text
-      let targetOffset = 0
-      for (let i = 0; i < segIdx; i++) {
-        const s = segments[i]
-        if (s.type === 'text') {
-          targetOffset += s.text.length
-        } else {
-          targetOffset += s.trigger.length + s.displayText.length
-        }
-      }
-      targetOffset += result.revertedText.length
+      // The caret goes to the end of the reverted text.
+      const targetOffset =
+        segmentsToPlainText(segments.slice(0, segIdx)).length + result.revertedText.length
 
       events.pushUndo(segments)
       onChange(result.segments)
-      renderSegmentsToDOM(result.segments)
-      setCursorAtOffset(editor, targetOffset)
+      renderSegmentsToDOM(result.segments, targetOffset)
 
       if (revertedChip?.type === 'chip') {
         onChipDelete?.(revertedChip)

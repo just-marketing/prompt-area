@@ -183,6 +183,16 @@ export function detectActiveTrigger(
   return null
 }
 
+/** Says whether the character at a plain-text offset belongs to a chip. */
+export function isInsideChip(segments: Segment[], offset: number): boolean {
+  let end = 0
+  for (const seg of segments) {
+    end += seg.type === 'text' ? seg.text.length : seg.trigger.length + seg.displayText.length
+    if (offset < end) return seg.type === 'chip'
+  }
+  return false
+}
+
 // ---------------------------------------------------------------------------
 // Chip resolution
 // ---------------------------------------------------------------------------

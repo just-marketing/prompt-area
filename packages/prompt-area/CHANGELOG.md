@@ -47,6 +47,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
   Safari, the left and right arrow keys can now reach the place before a chip
   that starts the prompt and between two chips, and in Safari, End reaches the
   place after a chip.
+- Deleting a chip keeps the caret where the chip was. Before, it could jump
+  ahead into the text after it.
+- Suggestions no longer open for a chip when the caret is right after it.
 - After pasting chips, undo or redo, the caret is after the text that changed.
 - Pasting a heading such as "## Title" no longer turns "##" into a chip when "#"
   is a trigger.

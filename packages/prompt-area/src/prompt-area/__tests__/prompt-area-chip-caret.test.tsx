@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { getCursorOffset, moveSelectionOutOfChips } from '../cursor-helpers'
 import { resolveTriggersInSegments } from '../prompt-area-engine'
 import { PromptArea } from '../prompt-area'
-import { hashtagTrigger } from '../trigger-presets'
+import { hashtagTrigger, mentionTrigger } from '../trigger-presets'
 import type { Segment } from '../types'
 import { redoKey, restoreRangeRect, undoKey } from './test-helpers'
 
@@ -217,4 +217,58 @@ it('does not turn the marker of a pasted heading into a chip', () => {
     text('## Title '),
     expect.objectContaining({ type: 'chip', value: 'tag' }),
   ])
+})
+
+describe('deleting a chip', () => {
+  const prompt = [
+    text('from '),
+    chip('Ann'),
+    text(' and '),
+    chip('Copywriter'),
+    text(', tag **it**'),
+  ]
+  const [ann, copywriter] = [1, 3]
+
+  it.each([
+    ['Backspace', 'after', 'text', prompt, copywriter, 14],
+    ['Delete', 'before', 'text', prompt, copywriter, 14],
+    ['Backspace', 'after', 'the first of two chips', prompt, ann, 5],
+    ['Backspace', 'after', 'a line break', [text('one\n'), chip('Ann'), text(' two')], 1, 4],
+    ['Backspace', 'after', 'another chip', [chip('a'), chip('Ann'), text(' b')], 1, 2],
+    ['Backspace', 'after', 'nothing', [chip('Ann'), text(' some text')], 0, 0],
+  ])('%s with the caret %s it leaves the caret there: %s', (key, side, _, value, index, offset) => {
+    const editor = renderEditor(value)
+    const chips = value.slice(0, index).filter((s) => s.type === 'chip').length
+    const node = editor.querySelectorAll('[data-chip-trigger]')[chips]
+    const at = [...editor.childNodes].indexOf(node as ChildNode)
+    place(editor, side === 'after' ? at + 1 : at)
+    press(editor, key)
+    expect(editor.querySelectorAll('[data-chip-trigger]')).toHaveLength(
+      value.filter((s) => s.type === 'chip').length - 1,
+    )
+    expect(getCursorOffset(editor)).toBe(offset)
+  })
+
+  it.each(['Backspace', 'Delete'])('%s does not search for the chip next to it', (key) => {
+    const onSearch = vi.fn(() => [])
+    const value = [chip('Ann'), chip('Bob')]
+    render(
+      <PromptArea value={value} onChange={vi.fn()} triggers={[mentionTrigger({ onSearch })]} />,
+    )
+    const editor = screen.getByRole<HTMLDivElement>('textbox')
+    editor.focus()
+    place(editor, key === 'Backspace' ? 2 : 1)
+    press(editor, key)
+    expect(editor).toHaveTextContent('@Ann')
+    expect(onSearch).not.toHaveBeenCalled()
+  })
+
+  it('puts the caret after the chip again on undo', () => {
+    const editor = renderEditor(prompt)
+    const node = editor.querySelectorAll('[data-chip-trigger]')[1]
+    place(node.nextSibling!, 0)
+    press(editor, 'Backspace')
+    press(editor, 'z', undoKey)
+    expect(getCursorOffset(editor)).toBe('from @Ann and @Copywriter'.length)
+  })
 })
