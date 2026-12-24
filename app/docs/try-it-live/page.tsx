@@ -20,7 +20,9 @@ export const metadata: Metadata = {
 // We override the Sandpack vite-react-ts template's `index.html` so Vite uses
 // the example's own `/src/main.tsx` entry (the template otherwise boots its own
 // root-level `/App.tsx`).
-const PROMPT_AREA_VERSION = '0.7.2'
+const { version: PROMPT_AREA_VERSION } = JSON.parse(
+  readFileSync(join(process.cwd(), 'packages/prompt-area/package.json'), 'utf8'),
+) as { version: string }
 // Sandpack's in-browser bundler doesn't reliably process the `prompt-area/styles.css`
 // import (it resolves through the package `exports` map), so we also load the
 // published stylesheet via a <link>. `examples/basic` itself keeps the canonical
@@ -61,15 +63,12 @@ export default function TryItLivePage() {
         the preview updates live. The first run installs dependencies, so give it a few seconds.
       </DocsP>
       {/* Sandpack does not auto-install peers, so the published package's peer
-          dependencies must be listed explicitly. PROMPT_AREA_VERSION still peers
-          on clsx + tailwind-merge; swap these for `cn` when bumping to the
-          first release that peers on the `cn` package instead. */}
+          dependencies must be listed explicitly. */}
       <LiveExample
         files={exampleFiles}
         dependencies={{
           'prompt-area': PROMPT_AREA_VERSION,
-          clsx: '2.1.1',
-          'tailwind-merge': '3.6.0',
+          cn: '0.5.2',
         }}
       />
 

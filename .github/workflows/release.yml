@@ -1,38 +1,34 @@
 name: Release
 
-# Publishes packages/prompt-area to npm, keeping the GitHub release tag, the
-# npm version, and packages/prompt-area/package.json in lockstep.
+# Publishes packages/prompt-area to npm when a release pull request is merged.
 #
-# The release TAG is the source of truth for the version:
-#   tag v0.3.0 (or 0.3.0)  ->  publishes prompt-area@0.3.0
-# `pnpm release` (scripts/release.mjs) commits the version bump to main locally
-# and creates the release on that commit, so this workflow only reads the repo
-# and never pushes to main (main requires CI to pass).
-#
-# ── ONE-TIME AUTH SETUP (required) ─────────────────────────────────────────
-# Add an npm "Automation" access token as the NPM_TOKEN repository secret
-# (Settings → Secrets and variables → Actions → New repository secret).
-# Automation tokens bypass 2FA, which is required for CI publishing.
-# (Alternatively configure an npm Trusted Publisher / OIDC for this repo +
-# workflow; npm >= 11.5.1 then authenticates via id-token and NPM_TOKEN is
-# ignored.)
+# packages/prompt-area/package.json on main is the source of truth for the
+# version. When it names a version that is not on npm yet, this workflow
+# publishes it, then creates the matching v<version> tag and GitHub release.
+# Any other change to that file (a dependency bump, say) publishes nothing.
 #
 # ── HOW TO RELEASE ─────────────────────────────────────────────────────────
-# Run `pnpm release 0.3.0` locally (it creates the tag v0.3.0) — this runs.
-# Or trigger manually: Actions → Release → Run workflow → enter a version
-# (re-publishes the existing tag v<version>).
+# See "Releasing" in CONTRIBUTING.md. In short: run `pnpm release 0.8.0` on a
+# branch, open a pull request, merge it.
+#
+# If a run fails, fix the cause and re-run it. Both jobs skip work that is
+# already done, so a retry is safe.
+#
+# ── ONE-TIME AUTH SETUP (required) ─────────────────────────────────────────
+# npm trusted publishing (OIDC), so there is no token to store or rotate. On
+# npmjs.com: prompt-area → Settings → Trusted publisher → GitHub Actions, with
+# organization `just-marketing`, repository `prompt-area`, and workflow
+# filename `release.yml`. Renaming this file breaks publishing until the
+# setting on npm is changed to match.
 on:
-  release:
-    types: [published]
+  push:
+    branches: [main]
+    paths:
+      - packages/prompt-area/package.json
   workflow_dispatch:
-    inputs:
-      version:
-        description: 'Version to publish, e.g. 0.3.0 (defaults to the release tag)'
-        required: false
 
 permissions:
   contents: read
-  id-token: write # npm OIDC trusted publishing (used only if configured)
 
 concurrency:
   group: release
@@ -41,61 +37,84 @@ concurrency:
 jobs:
   publish:
     name: Publish to npm
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing
+    outputs:
+      version: ${{ steps.v.outputs.version }}
     steps:
-      - name: Resolve version
-        id: v
-        env:
-          INPUT_VERSION: ${{ inputs.version }}
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
-          EVENT_NAME: ${{ github.event_name }}
-        run: |
-          RAW="${INPUT_VERSION:-$RELEASE_TAG}"
-          VER="${RAW#v}"                                       # drop a leading v
-          if [[ "$VER" =~ ^[0-9]+\.[0-9]+$ ]]; then VER="${VER}.0"; fi   # 0.3 -> 0.3.0
-          if ! [[ "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-].+)?$ ]]; then
-            echo "::error::'$RAW' is not a semver version. Tag releases like v0.3.0."
-            exit 1
-          fi
-          # Release event: check out the tag as published (older tags lack the v).
-          # Manual run: the tag is always v<normalized version>.
-          if [[ "$EVENT_NAME" == "release" ]]; then REF="$RELEASE_TAG"; else REF="v$VER"; fi
-          echo "version=$VER" >> "$GITHUB_OUTPUT"
-          echo "ref=$REF" >> "$GITHUB_OUTPUT"
-          echo "Releasing prompt-area@$VER"
-
-      - name: Checkout the release tag
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
-          # Publish exactly the tagged commit (release event or manual re-publish).
-          ref: ${{ steps.v.outputs.ref }}
+          persist-credentials: false
+
+      - name: Compare package.json with npm
+        id: v
+        run: |
+          VERSION=$(jq -r .version packages/prompt-area/package.json)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          STATUS=$(curl -s -o /dev/null -w '%{http_code}' --retry 3 "https://registry.npmjs.org/prompt-area/$VERSION")
+          case "$STATUS" in
+            200) echo "publish=false" >> "$GITHUB_OUTPUT"; echo "prompt-area@$VERSION is already on npm." ;;
+            404) echo "publish=true" >> "$GITHUB_OUTPUT"; echo "Publishing prompt-area@$VERSION." ;;
+            *) echo "::error::npm answered $STATUS for prompt-area@$VERSION."; exit 1 ;;
+          esac
 
       - uses: pnpm/action-setup@v6
+        if: steps.v.outputs.publish == 'true'
+      # No registry-url: it writes a placeholder token to .npmrc, which turns a
+      # trusted publishing failure into a misleading 404.
       - uses: actions/setup-node@v7
+        if: steps.v.outputs.publish == 'true'
         with:
           node-version: 22
           cache: pnpm
-          registry-url: https://registry.npmjs.org
 
-      - run: pnpm install --frozen-lockfile
-
-      - name: Set package version from the tag
-        run: npm version "${{ steps.v.outputs.version }}" --no-git-tag-version --allow-same-version
-        working-directory: packages/prompt-area
-
-      - name: Build and validate
+      - name: Test, build and validate
+        if: steps.v.outputs.publish == 'true'
         run: |
+          pnpm install --frozen-lockfile
+          pnpm test
           pnpm --filter prompt-area build
           pnpm --filter prompt-area lint:exports
 
-      - name: Update npm (OIDC trusted publishing needs >= 11.5.1)
+      - name: Update npm (trusted publishing needs >= 11.5.1)
+        if: steps.v.outputs.publish == 'true'
         # Pinned: npm@latest moved to 12.0.0, whose global self-install ships a
         # broken tree (Cannot find module 'sigstore') that breaks `npm publish`.
-        # 11.x installs cleanly and still satisfies the >= 11.5.1 OIDC floor.
         run: npm install -g npm@11.18.0
 
       - name: Publish to npm
+        if: steps.v.outputs.publish == 'true'
         run: npm publish --access public
         working-directory: packages/prompt-area
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  github-release:
+    name: Create GitHub release
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the tag and release
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.publish.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Create the tag and release if missing
+        run: |
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            echo "v$VERSION already has a GitHub release."
+            exit 0
+          fi
+          awk -v heading="## $VERSION" '
+            $0 == heading { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' packages/prompt-area/CHANGELOG.md > notes.md
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" \
+            --notes-file notes.md --generate-notes
