@@ -35,21 +35,21 @@ A pre-commit hook (via Lefthook) will automatically lint and format staged files
 
 ## Releasing
 
-The npm version is driven by the GitHub release tag — they stay in sync
-automatically. To cut a release:
+Merging a release pull request publishes the package. Nobody pushes to `main` or
+creates tags by hand.
 
-```bash
-pnpm release 0.4.0          # bumps package.json on main, creates the v0.4.0 release
-pnpm release 0.4.0 --dry-run  # preview without committing or creating anything
-```
+1. Describe user-facing changes under a `## Unreleased` heading at the top of
+   [`packages/prompt-area/CHANGELOG.md`](packages/prompt-area/CHANGELOG.md).
+2. On a branch, run `pnpm release 0.8.0`. It bumps the version and turns that
+   heading into `## 0.8.0`.
+3. Commit as `chore(release): prompt-area@0.8.0`, open a pull request and merge it.
 
-Run it from a clean local `main` equal to `origin/main`, as a repo admin: it
-commits `chore(release): prompt-area@0.4.0` and pushes it to `main` (main
-requires CI, so only admins can push directly), then creates the `v0.4.0` GitHub
-Release on that commit. That triggers
-[`release.yml`](.github/workflows/release.yml) to publish `prompt-area@0.4.0`
-to npm from the tagged commit; the workflow does not push to `main`. A one-time `NPM_TOKEN` repo
-secret (an npm Automation token) is required for the publish to authenticate.
+[`release.yml`](.github/workflows/release.yml) then publishes to npm and creates
+the `v0.8.0` tag and GitHub release with the changelog section as its notes. If a
+run fails, re-run it: finished work is skipped.
+
+Publishing uses npm trusted publishing, so there is no npm token. The one-time
+setup is described at the top of the workflow file.
 
 ## Code Style
 
