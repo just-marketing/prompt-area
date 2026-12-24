@@ -5,7 +5,7 @@
  * following the codebase rule: "Never use `any` or `as` assertions."
  */
 
-import type { ChipSegment } from './types'
+import type { ChipSegment, Segment } from './types'
 
 const COARSE_POINTER_QUERY = '(pointer: coarse)'
 
@@ -150,6 +150,52 @@ export function getChipData(node: Node): unknown {
   const raw = node.dataset.chipData
   if (!raw) return undefined
   return safeJsonParse(raw)
+}
+
+/**
+ * Writes a chip's `data` payload onto its element, clearing it when there is
+ * nothing serializable. The one writer, matching the reader above.
+ */
+export function writeChipData(chip: HTMLElement, data: unknown): void {
+  const json = safeJsonStringify(data)
+  if (json) {
+    chip.dataset.chipData = json
+  } else {
+    delete chip.dataset.chipData
+  }
+}
+
+/**
+ * Whether two values that are already `segmentsEqual` also carry the same
+ * chip `data`. Compared as JSON because that is the form the editor stores: a
+ * `Date` and its round-tripped string are the same payload here.
+ */
+export function chipDataEqual(a: Segment[], b: Segment[]): boolean {
+  return a.every((sa, i) => {
+    const sb = b[i]
+    if (sa.type !== 'chip' || sb?.type !== 'chip' || sa.data === sb.data) return true
+    return safeJsonStringify(sa.data) === safeJsonStringify(sb.data)
+  })
+}
+
+/**
+ * Brings the chips' `data` up to date in place, for a value that differs from
+ * the rendered one in nothing else. Writing the attribute instead of
+ * re-rendering keeps the caret, an open chip dropdown and a running IME
+ * composition intact. Returns false, having written nothing, when the chip
+ * elements don't line up with `chips`.
+ */
+export function updateChipDataInEditor(editor: HTMLElement, chips: ChipSegment[]): boolean {
+  const nodes = Array.from(editor.childNodes).filter(isChipElement)
+  const linedUp =
+    nodes.length === chips.length &&
+    nodes.every(
+      (node, i) =>
+        getChipTrigger(node) === chips[i].trigger && getChipValue(node) === chips[i].value,
+    )
+  if (!linedUp) return false
+  nodes.forEach((node, i) => writeChipData(node, chips[i].data))
+  return true
 }
 
 /**
@@ -337,6 +383,40 @@ export function normalizeEditorDOM(editor: HTMLElement): boolean {
   return changed
 }
 
+/**
+ * Appends the sentinel `<br>` a trailing newline needs to be visible in
+ * contentEditable, unless it is already there.
+ */
+export function appendSentinelIfNeeded(editor: HTMLElement): void {
+  const last = editor.lastChild
+  if (!last || !isBRElement(last) || last.dataset.sentinel) return
+  const sentinel = document.createElement('br')
+  sentinel.dataset.sentinel = 'true'
+  editor.appendChild(sentinel)
+}
+
+/**
+ * Gives an undecorated editor that was edited in place (paste, cut) the node
+ * shape a fresh render would have: single-line text nodes, complete chips and
+ * `<br>`s, with a sentinel only after a trailing newline. Returns false,
+ * having changed nothing, when only a real render can get there.
+ */
+export function restoreRenderedShape(editor: HTMLElement): boolean {
+  const sentinels: HTMLElement[] = []
+  for (let node = editor.firstChild; node; node = node.nextSibling) {
+    if (isTextNode(node)) {
+      if (node.data.includes('\n')) return false
+    } else if (isBRElement(node)) {
+      if (node.hasAttribute('data-sentinel')) sentinels.push(node)
+    } else if (!chipNodeToSegment(node)) {
+      return false
+    }
+  }
+  for (const sentinel of sentinels) editor.removeChild(sentinel)
+  appendSentinelIfNeeded(editor)
+  return true
+}
+
 // ---------------------------------------------------------------------------
 // Decoration bounds (line scoping)
 // ---------------------------------------------------------------------------
@@ -382,16 +462,14 @@ export function stripDecorationsInRange(editor: HTMLElement, bounds: DecorateBou
   while (node && node !== stop) {
     const next: Node | null = node.nextSibling
     // Chips carry data-chip-trigger and are never decorations — leave them.
-    if (isHTMLElement(node) && !node.hasAttribute('data-chip-trigger')) {
-      if ((node.tagName === 'SPAN' && node.hasAttribute('data-md')) || isLinkElement(node)) {
-        const text = node.textContent ?? ''
-        if (text) {
-          editor.replaceChild(document.createTextNode(text), node)
-        } else {
-          editor.removeChild(node)
-        }
-        changed = true
+    if (isDecorationElement(node)) {
+      const text = node.textContent ?? ''
+      if (text) {
+        editor.replaceChild(document.createTextNode(text), node)
+      } else {
+        editor.removeChild(node)
       }
+      changed = true
     }
     node = next
   }
@@ -951,6 +1029,54 @@ export function decorateEditor(
   }
 
   return changed
+}
+
+/** Whether a direct child is one of our decoration elements. */
+function isDecorationElement(node: Node): boolean {
+  if (!isHTMLElement(node) || node.hasAttribute('data-chip-trigger')) return false
+  return (node.tagName === 'SPAN' && node.hasAttribute('data-md')) || isLinkElement(node)
+}
+
+/**
+ * Re-decorates one line: the same end state as {@link stripDecorationsInRange}
+ * followed by a bounded {@link decorateEditor}, but a line whose decorations
+ * are already right is not touched. Replacing its nodes would drop the caret,
+ * and restoring a caret costs O(document) in the browser on every keystroke.
+ *
+ * The expected nodes come from running those same two steps on a detached copy
+ * of the line, so "already right" cannot drift from what they produce.
+ *
+ * @returns `mutated` — whether any live node changed; `decorated` — whether the
+ *   line held a decoration before the call
+ */
+export function redecorateLine(
+  editor: HTMLElement,
+  markdownEnabled: boolean,
+  headingsEnabled: boolean,
+  bounds: DecorateBounds,
+): { mutated: boolean; decorated: boolean } {
+  const live: Node[] = []
+  let decorated = false
+  forEachChildInBounds(editor, bounds, (node) => {
+    live.push(node)
+    if (isDecorationElement(node)) decorated = true
+  })
+
+  if (decorated) {
+    const expected = document.createElement('div')
+    for (const node of live) expected.appendChild(node.cloneNode(true))
+    const wholeCopy: DecorateBounds = { after: null, before: null }
+    stripDecorationsInRange(expected, wholeCopy)
+    decorateEditor(expected, markdownEnabled, headingsEnabled, wholeCopy)
+    const unchanged =
+      expected.childNodes.length === live.length &&
+      live.every((node, i) => node.isEqualNode(expected.childNodes[i]))
+    if (unchanged) return { mutated: false, decorated }
+  }
+
+  const stripped = stripDecorationsInRange(editor, bounds)
+  const redecorated = decorateEditor(editor, markdownEnabled, headingsEnabled, bounds)
+  return { mutated: stripped || redecorated, decorated }
 }
 
 // ---------------------------------------------------------------------------

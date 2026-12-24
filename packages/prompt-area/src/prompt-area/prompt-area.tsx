@@ -11,6 +11,18 @@ import { ImageStrip } from './image-strip'
 import { FileStrip } from './file-strip'
 
 /**
+ * Whether the editor's rendered height is at its `max-height`. Both values are
+ * read as resolved pixels (so `70dvh` and mid-transition heights are handled);
+ * a `max-height` that does not resolve to pixels reports false.
+ */
+function isAtMaxHeight(el: HTMLElement): boolean {
+  const { height, maxHeight } = getComputedStyle(el)
+  if (!/^[\d.]+px$/.test(maxHeight)) return false
+  // Browsers snap the used height to a fraction of a pixel (1/64 in Chromium).
+  return parseFloat(height) >= parseFloat(maxHeight) - 0.1
+}
+
+/**
  * PromptArea - A lightweight rich text input with trigger support.
  *
  * Uses contentEditable to support inline chips (immutable pills) for
@@ -137,6 +149,16 @@ export function PromptArea({
   const syncHeight = useCallback(() => {
     const el = editorRef.current
     if (!el) return
+    // At the cap with overflowing content, scrollHeight already is the content
+    // height, so skip the height:auto step: it lays out the whole prompt twice.
+    // Still store the height, so the editor can grow if the cap is raised later.
+    if (isAtMaxHeight(el)) {
+      const cappedScrollHeight = el.scrollHeight
+      if (cappedScrollHeight > el.clientHeight) {
+        setEditorHeight(cappedScrollHeight)
+        return
+      }
+    }
     // Temporarily set height to auto so scrollHeight reflects true content height
     el.style.height = 'auto'
     const contentHeight = el.scrollHeight
@@ -258,7 +280,10 @@ export function PromptArea({
       overflowY: isFocused ? 'auto' : 'hidden',
       // `min-height` is eased so consumers that animate it (e.g. the compact
       // prompt area's collapse/expand) morph smoothly instead of snapping.
-      transition: 'height 150ms ease-out, min-height 240ms cubic-bezier(0.33, 1, 0.68, 1)',
+      // `height` is eased only for the collapse on blur. While focused it snaps
+      // to the content: easing it at the cap would be invisible, yet would lay
+      // out the whole prompt again on every frame of the transition.
+      transition: `${isFocused ? '' : 'height 150ms ease-out, '}min-height 240ms cubic-bezier(0.33, 1, 0.68, 1)`,
     }
   }, [autoGrow, minHeight, maxHeight, isFocused, editorHeight])
 
