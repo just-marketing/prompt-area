@@ -491,16 +491,21 @@ function isOnRowOf(chip: HTMLElement, rect: DOMRect | null): boolean {
   return middle >= top && middle <= bottom
 }
 
+function firstVisibleRect(range: Range): DOMRect | null {
+  return Array.from(range.getClientRects?.() ?? []).find((rect) => rect.width > 0) ?? null
+}
+
 /**
  * Chromium gets stuck in front of a chip: End and the down arrow only go past
  * the chip. Moves the caret, or the end of the selection, past the chips there
- * first, so that the browser starts from a place it can handle.
+ * first, so that the browser starts from a place it can handle. Returns whether
+ * the row ends there, because the line wraps.
  */
-function leaveChipFront(editor: HTMLElement, extend: boolean): void {
+function leaveChipFront(editor: HTMLElement, extend: boolean): boolean {
   const sel = window.getSelection()
-  if (!sel || sel.focusNode !== editor) return
+  if (!sel || sel.focusNode !== editor) return false
   const front = editor.childNodes[sel.focusOffset]
-  if (!front || !isChipElement(front)) return
+  if (!front || !isChipElement(front)) return false
   let last: Node = front
   let next = getVisibleSibling(last, true)
   while (next && isChipElement(next) && isOnRowOf(front, next.getBoundingClientRect())) {
@@ -510,6 +515,11 @@ function leaveChipFront(editor: HTMLElement, extend: boolean): void {
   const offset = Array.prototype.indexOf.call(editor.childNodes, last) + 1
   if (extend) sel.extend(editor, offset)
   else sel.collapse(editor, offset)
+
+  if (!next || isBRElement(next)) return false
+  const after = document.createRange()
+  after.selectNode(next)
+  return !isOnRowOf(front, firstVisibleRect(after))
 }
 
 /**
@@ -521,10 +531,13 @@ function moveCaretToEdgeChip(editor: HTMLElement, forward: boolean): boolean {
   if (!range) return false
 
   let node: Node | null = range.startContainer
+  let ahead: Node | null
   if (node === editor) {
-    node = editor.childNodes[forward ? range.startOffset : range.startOffset - 1] ?? null
+    ahead = editor.childNodes[range.startOffset] ?? null
+    node = forward ? ahead : (editor.childNodes[range.startOffset - 1] ?? null)
   } else {
     while (node && node.parentNode !== editor) node = node.parentNode
+    ahead = node
   }
   let edge: Node | null = null
   while (node && !isBRElement(node)) {
@@ -538,11 +551,12 @@ function moveCaretToEdgeChip(editor: HTMLElement, forward: boolean): boolean {
   // Where a line wraps, the caret is measured on the row above it, but may be
   // at the start of the one below, with the text that follows it.
   if (!forward) {
-    const ahead = document.createRange()
-    ahead.setStart(range.startContainer, range.startOffset)
-    ahead.setEnd(editor, editor.childNodes.length)
-    const next = Array.from(ahead.getClientRects?.() ?? []).find((rect) => rect.width > 0)
-    if (next && !isOnRowOf(edge, next)) return false
+    const rest = range.cloneRange()
+    while (ahead && !isBRElement(ahead)) {
+      rest.setEndAfter(ahead)
+      ahead = ahead.nextSibling
+    }
+    if (!isOnRowOf(edge, firstVisibleRect(rest))) return false
   }
 
   setCaretBesideChip(editor, edge, forward)
@@ -572,8 +586,6 @@ export function moveCaretByKey(
     if (isSideways && !e.metaKey) return moveCaretOverChip(editor, forward)
     if (toLineEdge && moveCaretToEdgeChip(editor, forward)) return true
   }
-  if (forward && (toLineEdge || (e.key === 'ArrowDown' && !e.metaKey))) {
-    leaveChipFront(editor, e.shiftKey)
-  }
-  return false
+  if (!forward || (!toLineEdge && (e.key !== 'ArrowDown' || e.metaKey))) return false
+  return leaveChipFront(editor, e.shiftKey) && toLineEdge
 }

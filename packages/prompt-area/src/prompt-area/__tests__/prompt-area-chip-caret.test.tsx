@@ -124,6 +124,26 @@ describe('caret keys next to a chip', () => {
     }
   })
 
+  it('does not take the next line for a lower row when Home is pressed at the end of a line', () => {
+    const editor = renderEditor([chip('a'), text(' x\ny')])
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 20, 16),
+    )
+    Range.prototype.getBoundingClientRect = () => new DOMRect(60, 0, 0, 16)
+    Range.prototype.getClientRects = function (this: Range) {
+      const reachesNextLine = this.cloneContents().textContent?.includes('y')
+      return (reachesNextLine ? [new DOMRect(0, 20, 30, 16)] : []) as unknown as DOMRectList
+    }
+    try {
+      place(editor.childNodes[1], 2)
+      press(editor, 'Home')
+      expect(caretAt()).toEqual([editor, 0])
+    } finally {
+      restoreRangeRect()
+      Reflect.deleteProperty(Range.prototype, 'getClientRects')
+    }
+  })
+
   it('uses Cmd+arrow, not Home and End, on macOS', () => {
     vi.spyOn(navigator, 'platform', 'get').mockReturnValue('MacIntel')
     const editor = renderEditor([text('x '), chip('a')])
