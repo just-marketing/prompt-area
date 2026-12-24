@@ -3,7 +3,6 @@
  * No DOM dependencies - fully testable in Node.
  */
 import type { Segment, ChipSegment, TriggerConfig, TriggerPosition, ActiveTrigger } from './types'
-import { safeJsonStringify } from './dom-helpers'
 
 // ---------------------------------------------------------------------------
 // Serialization
@@ -687,19 +686,6 @@ export function segmentsEqual(a: Segment[], b: Segment[]): boolean {
     }
   }
   return true
-}
-
-/**
- * Whether two values that are already {@link segmentsEqual} also carry the same
- * chip `data`. Compared as JSON because that is the form the editor stores: a
- * `Date` and its round-tripped string are the same payload here.
- */
-export function chipDataEqual(a: Segment[], b: Segment[]): boolean {
-  return a.every((sa, i) => {
-    const sb = b[i]
-    if (sa.type !== 'chip' || sb?.type !== 'chip' || sa.data === sb.data) return true
-    return safeJsonStringify(sa.data) === safeJsonStringify(sb.data)
-  })
 }
 
 // ---------------------------------------------------------------------------

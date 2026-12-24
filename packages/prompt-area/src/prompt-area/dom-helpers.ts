@@ -5,7 +5,7 @@
  * following the codebase rule: "Never use `any` or `as` assertions."
  */
 
-import type { ChipSegment } from './types'
+import type { ChipSegment, Segment } from './types'
 
 const COARSE_POINTER_QUERY = '(pointer: coarse)'
 
@@ -163,6 +163,19 @@ export function writeChipData(chip: HTMLElement, data: unknown): void {
   } else {
     delete chip.dataset.chipData
   }
+}
+
+/**
+ * Whether two values that are already `segmentsEqual` also carry the same
+ * chip `data`. Compared as JSON because that is the form the editor stores: a
+ * `Date` and its round-tripped string are the same payload here.
+ */
+export function chipDataEqual(a: Segment[], b: Segment[]): boolean {
+  return a.every((sa, i) => {
+    const sb = b[i]
+    if (sa.type !== 'chip' || sb?.type !== 'chip' || sa.data === sb.data) return true
+    return safeJsonStringify(sa.data) === safeJsonStringify(sb.data)
+  })
 }
 
 /**

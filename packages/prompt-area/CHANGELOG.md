@@ -3,6 +3,27 @@
 All notable changes to the `prompt-area` package are documented here. This
 project adheres to [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Fixed
+
+- **Typed text stays in order in long prompts.** With `autoGrow` on, a line
+  wrap could redraw the prompt with the previous value and put the next letters
+  in the wrong place.
+- Changing only a chip's `data` from outside now updates the editor. A chip
+  passed back without its `data` now drops it.
+- When a parent declines the "- " to "•" conversion, its value is now rendered
+  as given.
+
+### Performance
+
+- Typing on a line with bold text, a link or a bullet now costs about the same
+  as typing on a plain line. In a 2,500-line prompt it is about three times
+  faster.
+- With `autoGrow`, the editor no longer re-measures the whole prompt on every
+  key once it reaches its maximum height.
+- Pasted and cut content is drawn once instead of twice.
+
 ## 0.7.3
 
 ### Fixed
