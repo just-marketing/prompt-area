@@ -6,9 +6,8 @@ updates:
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "06:00"
+      interval: "cron"
+      cronjob: "0 6 */3 * *" # the 1st, 4th, 7th, ... of each month
       timezone: "Etc/UTC"
     open-pull-requests-limit: 10
     versioning-strategy: increase
@@ -82,9 +81,8 @@ updates:
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "06:00"
+      interval: "cron"
+      cronjob: "0 6 */3 * *" # the 1st, 4th, 7th, ... of each month
       timezone: "Etc/UTC"
     open-pull-requests-limit: 5
     labels:
