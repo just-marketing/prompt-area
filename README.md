@@ -166,7 +166,7 @@ How Prompt Area stacks up against popular alternatives:
 
 - **Trigger-based chips** — Type `@`, `/`, `#` (or any character) to activate dropdowns or callbacks
 - **Immutable chip pills** — Resolved mentions, commands, and tags render as non-editable chips
-- **Inline markdown** — Live preview of `**bold**`, `*italic*`, and `***bold-italic***`
+- **Inline markdown** — Live preview of `**bold**`, `*italic*`, `***bold-italic***`, `` `code` `` and fenced code blocks
 - **URL detection** — Auto-links URLs with Cmd/Ctrl+Click to open
 - **List auto-formatting** — Type `- ` or `* ` to start bullet lists with Tab/Shift+Tab indentation
 - **Grouped suggestions** — List suggestions under headings, such as People and Files under one `@`

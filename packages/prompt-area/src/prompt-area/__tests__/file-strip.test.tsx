@@ -188,6 +188,24 @@ describe('FileStrip', () => {
       expect(screen.getByRole('listitem')).toBeInTheDocument()
     })
 
+    it('uses the document icon, not the code icon, for Word files', () => {
+      const iconFor = (type: string) => {
+        const { container, unmount } = render(<FileStrip files={[{ id: '1', name: 'a', type }]} />)
+        const icon = container.querySelector('svg')?.innerHTML
+        unmount()
+        return icon
+      }
+      const documentIcon = iconFor('application/pdf')
+      expect(documentIcon).not.toBe(iconFor('application/xml'))
+      expect(
+        iconFor('application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
+      ).toBe(documentIcon)
+      expect(iconFor('application/msword')).toBe(documentIcon)
+      expect(
+        iconFor('application/vnd.openxmlformats-officedocument.presentationml.presentation'),
+      ).toBe(iconFor('application/zip'))
+    })
+
     it('uses spreadsheet icon for spreadsheet files', () => {
       const spreadsheetFiles: PromptAreaFile[] = [
         {

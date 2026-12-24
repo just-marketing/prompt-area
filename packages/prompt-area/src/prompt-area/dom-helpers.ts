@@ -6,6 +6,7 @@
  */
 
 import type { ChipSegment, Segment } from './types'
+import { FENCE_LINE } from './prompt-area-engine'
 
 const COARSE_POINTER_QUERY = '(pointer: coarse)'
 
@@ -573,6 +574,19 @@ function decorateTextNodes(
 // URL decoration
 // ---------------------------------------------------------------------------
 
+/**
+ * `inline code`, delimited by one to three backticks. The second alternative
+ * consumes an unpaired run of backticks whole, so none of it can open a span.
+ */
+const CODE_SPAN_PATTERN = /(`{1,3})(?!`)([^`\n]+)\1(?!`)|`+/g
+
+function findInlineCode(text: string): Array<{ start: number; end: number }> {
+  if (!text.includes('`')) return []
+  return Array.from(text.matchAll(CODE_SPAN_PATTERN))
+    .filter((match) => match[2])
+    .map((match) => ({ start: match.index, end: match.index + match[0].length }))
+}
+
 /** URL pattern for detecting URLs in text content. Commas are allowed
  * mid-URL (e.g. Wikipedia paths); trailing punctuation is left out. */
 const URL_PATTERN = /https?:\/\/[^\s)]*[^\s).,;:!?]/g
@@ -595,7 +609,10 @@ export function decorateURLsInEditor(editor: HTMLElement, bounds?: DecorateBound
     (text) => text.includes('http'),
     (text) => {
       const links: Decoration[] = []
+      const codeRanges = findInlineCode(text)
       for (const { 0: url, index } of text.matchAll(URL_PATTERN)) {
+        // Code is literal: a URL in it is no link.
+        if (codeRanges.some(({ start, end }) => index >= start && index < end)) continue
         try {
           // Only http(s) links are ever built (CWE-79)
           const { protocol, href } = new URL(url)
@@ -622,21 +639,29 @@ export function decorateURLsInEditor(editor: HTMLElement, bounds?: DecorateBound
 // Markdown inline decoration
 // ---------------------------------------------------------------------------
 
-/** Pattern to find ***bold-italic***, **bold**, and *italic* markdown spans */
-const MARKDOWN_INLINE_PATTERN = /(\*{3})(.+?)\*{3}|(\*{2})(.+?)\*{2}|(\*)(.+?)\*/g
+/**
+ * Pattern to find ***bold-italic***, **bold**, *italic* and `code` spans.
+ * Whichever opens first wins, so emphasis markers inside code stay literal.
+ */
+const MARKDOWN_INLINE_PATTERN =
+  /(\*{3})(.+?)\*{3}|(\*{2})(.+?)\*{2}|(\*)(.+?)\*|(`{1,3})(?!`)([^`\n]+)\7(?!`)|`+/g
+
+const CODE_CLASS = 'rounded bg-muted font-mono text-[0.9em]'
+const INLINE_CODE_CLASS = `prompt-area-md-code px-1 py-0.5 ${CODE_CLASS}`
 
 /** Emphasis class by marker length: `*`, `**`, `***`. */
 const EMPHASIS_CLASSES = ['', 'italic', 'font-bold', 'font-bold italic']
 
 /**
  * Walks direct-child text nodes in the editor and wraps markdown-formatted
- * text (`**bold**`, `*italic*`, `***bold-italic***`) in styled `<span>` elements.
+ * text (`**bold**`, `*italic*`, `***bold-italic***`, `` `code` ``) in styled
+ * `<span>` elements.
  *
  * This is a DOM-only decoration — it does NOT modify the segment model.
  * The `<span>` elements are stripped by `normalizeEditorDOM` on every input cycle,
  * so they are re-applied fresh each time.
  *
- * The `*` markers stay visible in the text; only the CSS styling changes.
+ * The markers stay in the text at zero size; only the CSS styling changes.
  *
  * @param editor - The contentEditable root element
  * @returns Whether any decorations were applied
@@ -645,21 +670,112 @@ export function decorateMarkdownInEditor(editor: HTMLElement, bounds?: DecorateB
   return decorateTextNodes(
     editor,
     bounds,
-    (text) => text.includes('*'),
-    (text) =>
-      Array.from(text.matchAll(MARKDOWN_INLINE_PATTERN), (match) => {
-        const marker = match[1] ?? match[3] ?? match[5]
-        const content = match[2] ?? match[4] ?? match[6]
+    (text) => text.includes('*') || text.includes('`'),
+    (text) => {
+      const spans: Decoration[] = []
+      for (const match of text.matchAll(MARKDOWN_INLINE_PATTERN)) {
+        const marker = match[1] ?? match[3] ?? match[5] ?? match[7]
+        if (!marker) continue // an unpaired run of backticks
+        const content = match[2] ?? match[4] ?? match[6] ?? match[8]
+        const isCode = marker[0] === '`'
+        const body = createSpan(
+          isCode ? INLINE_CODE_CLASS : EMPHASIS_CLASSES[marker.length],
+          content,
+        )
+        // `code` inside emphasis; code itself is matched up to its closing marker.
+        if (!isCode && content.includes('`')) decorateMarkdownInEditor(body)
         // The span's textContent still returns the full match (e.g. "**world**")
         const element = createDecoration('')
         element.append(
           createSpan('prompt-area-md-marker', marker),
-          createSpan(EMPHASIS_CLASSES[marker.length], content),
+          body,
           createSpan('prompt-area-md-marker', marker),
         )
-        return { start: match.index, end: match.index + match[0].length, element }
-      }),
+        spans.push({ start: match.index, end: match.index + match[0].length, element })
+      }
+      return spans
+    },
   )
+}
+
+// ---------------------------------------------------------------------------
+// Fenced code block decoration
+// ---------------------------------------------------------------------------
+
+/** Text of the `<br>`-delimited line that starts with `first`. */
+function getLineText(first: Text): string {
+  let text = ''
+  for (let node: Node | null = first; node && !isBRElement(node); node = node.nextSibling) {
+    text += node.textContent ?? ''
+  }
+  return text
+}
+
+/**
+ * Wraps the text of fenced code blocks (``` lines and everything between them)
+ * in monospace `<span>`s, one per text node. A block nobody closed runs to the
+ * end, so code is styled while it is being typed.
+ *
+ * Display-only like the other decorations. Must run FIRST: the wrapped text is
+ * out of reach of every later pass, which is what keeps `# `, `* ` and URLs in
+ * code literal.
+ *
+ * @param insideCode - Whether the first line in `bounds` starts inside a block
+ */
+export function decorateCodeBlocksInEditor(
+  editor: HTMLElement,
+  bounds?: DecorateBounds,
+  insideCode = false,
+): boolean {
+  let inside = insideCode
+  let isFence = false
+  let opensLine = true
+  const codeNodes: Array<{ node: Text; isFence: boolean }> = []
+
+  forEachChildInBounds(editor, bounds, (node) => {
+    if (isBRElement(node)) {
+      if (isFence) inside = !inside
+      isFence = false
+      opensLine = true
+      return
+    }
+    if (isTextNode(node)) {
+      if (opensLine && node.data.includes('```')) isFence = FENCE_LINE.test(getLineText(node))
+      if (inside || isFence) codeNodes.push({ node, isFence })
+    }
+    opensLine = false
+  })
+
+  for (const { node, isFence } of codeNodes) {
+    const span = createDecoration(
+      `prompt-area-md-code-block ${CODE_CLASS}${isFence ? ' text-muted-foreground' : ''}`,
+      node.data,
+    )
+    span.dataset.mdCode = isFence ? 'fence' : 'line'
+    editor.replaceChild(span, node)
+  }
+
+  return codeNodes.length > 0
+}
+
+/**
+ * Whether the lines after `br` are already decorated for a document in which
+ * the first of them starts inside a code block (or not). An edit that adds or
+ * removes a fence flips every line below it, and only then is this false, so
+ * the first line that can tell is enough.
+ */
+export function isCodeDecorationCurrent(br: Node | null, insideCode: boolean): boolean {
+  let inside = insideCode
+  for (let node = br; node; node = node.nextSibling) {
+    if (!isBRElement(node)) continue
+    const first = node.nextSibling
+    // Blank lines and leading chips look the same either way.
+    if (!first || isBRElement(first) || isChipElement(first)) continue
+    const kind = isHTMLElement(first) ? first.dataset.mdCode : undefined
+    if (kind !== 'fence') return (kind === 'line') === inside
+    inside = !inside
+  }
+  return true
 }
 
 /** Matches a `•` bullet glyph at the start of a line (optionally indented). */
@@ -790,7 +906,7 @@ export function decorateListIndentInEditor(editor: HTMLElement, bounds?: Decorat
 
 /**
  * Applies every display-only decoration to the editor in one pass: URL links
- * always, plus markdown emphasis, list indentation, and list bullets when
+ * always, plus code, markdown emphasis, list indentation, and list bullets when
  * markdown mode is on. Each decoration is stripped by {@link normalizeEditorDOM}
  * on the next input cycle and re-applied here, so the segment model is never
  * mutated.
@@ -804,12 +920,15 @@ export function decorateListIndentInEditor(editor: HTMLElement, bounds?: Decorat
  *   Separate from `markdownEnabled` and off by default: a comment box is prose,
  *   and silently turning someone's `## ` into a display heading there would be
  *   a surprise rather than a feature.
+ * @param insideCode - Whether the first line in `bounds` starts inside a fenced
+ *   code block (see {@link decorateCodeBlocksInEditor}).
  */
 export function decorateEditor(
   editor: HTMLElement,
   markdownEnabled: boolean,
   headingsEnabled = false,
   bounds?: DecorateBounds,
+  insideCode = false,
 ): boolean {
   // Whole-line passes run FIRST, while each direct-child text node is still a
   // full line. The URL and markdown passes split text nodes mid-line, so a tail
@@ -817,6 +936,7 @@ export function decorateEditor(
   // false-match a mid-line separator (e.g. `**bold** • middle`).
   let changed = false
   if (markdownEnabled) {
+    changed = decorateCodeBlocksInEditor(editor, bounds, insideCode)
     if (headingsEnabled) changed = decorateHeadingsInEditor(editor, bounds) || changed
     changed = decorateListIndentInEditor(editor, bounds) || changed
     changed = decorateBulletsInEditor(editor, bounds) || changed
@@ -872,6 +992,7 @@ export function redecorateLine(
   markdownEnabled: boolean,
   headingsEnabled: boolean,
   bounds: DecorateBounds,
+  insideCode = false,
 ): { mutated: boolean; decorated: boolean } {
   const live: Node[] = []
   let decorated = false
@@ -885,7 +1006,7 @@ export function redecorateLine(
     for (const node of live) expected.appendChild(node.cloneNode(true))
     const wholeCopy: DecorateBounds = { after: null, before: null }
     stripDecorationsInRange(expected, wholeCopy)
-    decorateEditor(expected, markdownEnabled, headingsEnabled, wholeCopy)
+    decorateEditor(expected, markdownEnabled, headingsEnabled, wholeCopy, insideCode)
     const unchanged =
       expected.childNodes.length === live.length &&
       live.every((node, i) => node.isEqualNode(expected.childNodes[i]))
@@ -893,7 +1014,7 @@ export function redecorateLine(
   }
 
   const stripped = stripDecorationsInRange(editor, bounds)
-  const redecorated = decorateEditor(editor, markdownEnabled, headingsEnabled, bounds)
+  const redecorated = decorateEditor(editor, markdownEnabled, headingsEnabled, bounds, insideCode)
   return { mutated: stripped || redecorated, decorated }
 }
 

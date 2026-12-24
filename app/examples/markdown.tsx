@@ -11,7 +11,7 @@ export function MarkdownExample() {
         value={segments}
         onChange={setSegments}
         markdownHeadings
-        placeholder="Try ## a heading, **bold**, *italic*, ***both***, or start a line with - for lists..."
+        placeholder="Try ## a heading, **bold**, *italic*, ***both***, `code`, or start a line with - for lists..."
         minHeight={80}
       />
     </div>
@@ -31,7 +31,7 @@ function MarkdownExample() {
       // Opt in to headings: "## " renders at heading size with the hashes
       // hidden. Off by default — a comment box is prose, not a document.
       markdownHeadings
-      placeholder="Try ## a heading, **bold**, *italic*, ***both***, or start a line with - for lists..."
+      placeholder="Try ## a heading, **bold**, *italic*, ***both***, \`code\`, or start a line with - for lists..."
       minHeight={80}
     />
   )

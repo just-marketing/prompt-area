@@ -12,10 +12,11 @@ const FILE_OUTLINE =
 /** Path data of the lucide icon for a MIME type (no icon dependency). */
 function getFileIconPath(type?: string): string {
   if (!type) return FILE_OUTLINE
-  if (type === 'application/pdf') return FILE_OUTLINE + 'M10 9H8M16 13H8M16 17H8'
+  if (type === 'application/pdf' || type.includes('word'))
+    return FILE_OUTLINE + 'M10 9H8M16 13H8M16 17H8'
   if (type.includes('spreadsheet') || type === 'text/csv')
     return FILE_OUTLINE + 'M8 13h2M14 13h2M8 17h2M14 17h2'
-  if (type.startsWith('text/') || /javascript|json|xml/.test(type))
+  if (type.startsWith('text/') || /javascript|json|xml$/.test(type))
     return FILE_OUTLINE + 'M10 12.5 8 15l2 2.5M14 12.5l2 2.5-2 2.5'
   if (type.startsWith('image/'))
     return 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM7 9a2 2 0 1 0 4 0 2 2 0 1 0-4 0M21 15l-3.086-3.086a2 2 0 0 0-2.828 0L6 21'

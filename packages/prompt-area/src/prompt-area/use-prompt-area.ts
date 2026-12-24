@@ -13,6 +13,7 @@ import type {
 import type { OnFilesAdd } from './use-file-drop'
 import {
   detectActiveTrigger,
+  isInsideCodeBlock,
   isValidTriggerPosition,
   segmentsToPlainText,
   plainTextToSegments,
@@ -51,6 +52,7 @@ import {
   domChildIndexToSegmentIndex,
   normalizeEditorDOM,
   decorateEditor,
+  isCodeDecorationCurrent,
   stripDecorationsInRange,
   redecorateLine,
   safeJsonStringify,
@@ -521,6 +523,24 @@ export function usePromptArea({
 
     return segments
   }, [])
+
+  /**
+   * Adding or removing a code fence flips every line below it between code and
+   * prose. Restyles those lines when the edit in `bounds` did that; `offset`
+   * is any position on the last line of `bounds`.
+   */
+  const restyleCodeBelow = useCallback(
+    (editor: HTMLElement, plainText: string, offset: number, bounds: DecorateBounds) => {
+      const lineEnd = plainText.indexOf('\n', offset)
+      if (!markdownEnabled || !bounds.before || lineEnd === -1) return
+      const insideCode = isInsideCodeBlock(plainText, lineEnd + 1)
+      if (isCodeDecorationCurrent(bounds.before, insideCode)) return
+      const below: DecorateBounds = { after: bounds.before, before: null }
+      stripDecorationsInRange(editor, below)
+      decorateEditor(editor, markdownEnabled, headingsEnabled, below, insideCode)
+    },
+    [markdownEnabled, headingsEnabled],
+  )
 
   // -----------------------------------------------------------------------
   // Model -> DOM: render segments into the contentEditable div
@@ -1037,7 +1057,9 @@ export function usePromptArea({
                 markdownEnabled,
                 headingsEnabled,
                 bounds,
+                markdownEnabled && isInsideCodeBlock(nextPlainText, savedCursorOffset ?? 0),
               )
+              restyleCodeBelow(editor, nextPlainText, savedCursorOffset ?? 0, bounds)
               scoped = true
               needsCaretRestore =
                 mutated || !isTextNode(startContainer) || (decorated && startOffset === 0)
@@ -1072,6 +1094,7 @@ export function usePromptArea({
     renderSegmentsToDOM,
     markdownEnabled,
     headingsEnabled,
+    restyleCodeBelow,
     normalizeBullets,
     maxLength,
     events,
@@ -1790,7 +1813,7 @@ export function usePromptArea({
           if (markdownEnabled) {
             renumberNoop = renumberOrderedListSegments(newSegments, plainAfter).edits.length === 0
           }
-          if (renumberNoop && insertNewlineSurgically(editor, offsets.start)) {
+          if (renumberNoop && insertNewlineSurgically(editor, offsets.start, plainAfter)) {
             lastRenderedValue.current = newSegments
             onChange(newSegments)
             setCursorAtOffset(editor, offsets.start + 1)
@@ -1807,7 +1830,11 @@ export function usePromptArea({
       // for a trailing newline, and re-decorates the original line's range —
       // which now spans both halves of the split. Returns false to make the
       // caller fall back to the full re-render.
-      const insertNewlineSurgically = (editor: HTMLDivElement, offset: number): boolean => {
+      const insertNewlineSurgically = (
+        editor: HTMLDivElement,
+        offset: number,
+        plainAfter: string,
+      ): boolean => {
         const selRange = getSelectionRange()
         if (!selRange || !selRange.collapsed || !editor.contains(selRange.startContainer)) {
           return false
@@ -1854,7 +1881,14 @@ export function usePromptArea({
         // user exposed by deleting a previous sentinel.
         appendSentinelIfNeeded(editor)
 
-        decorateEditor(editor, markdownEnabled, headingsEnabled, bounds)
+        decorateEditor(
+          editor,
+          markdownEnabled,
+          headingsEnabled,
+          bounds,
+          markdownEnabled && isInsideCodeBlock(plainAfter, offset),
+        )
+        restyleCodeBelow(editor, plainAfter, offset + 1, bounds)
         return true
       }
 
@@ -1953,6 +1987,7 @@ export function usePromptArea({
       renderSegmentsToDOM,
       markdownEnabled,
       headingsEnabled,
+      restyleCodeBelow,
       dismissTrigger,
       handleChipBackspace,
       handleChipForwardDelete,

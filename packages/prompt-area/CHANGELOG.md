@@ -15,9 +15,18 @@ project adheres to [Semantic Versioning](https://semver.org/).
   a heading, such as "People" and "Files" under one `@`.
 - **Recall earlier prompts.** The new `usePromptHistory` hook brings back
   earlier prompts with the up arrow in an empty input, chips included.
+- **Code looks like code while you type.** With `markdown` on, `` `code` `` and
+  fenced code blocks are shown in a monospace font. Text in code stays as
+  typed: no emphasis, links, headings, bullets or list renumbering.
+
+### Changed
+
+- `parseInlineMarkdown` returns `` `code` `` as a new `code` token, without its
+  backticks. Before, it was part of the plain text.
 
 ### Fixed
 
+- **Word files show the document icon** in the file strip, not the code icon.
 - **Typed text stays in order in long prompts.** With `autoGrow` on, a line
   wrap could redraw the prompt with the previous value and put the next letters
   in the wrong place.

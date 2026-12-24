@@ -3,7 +3,12 @@
  * Pure — no DOM dependencies, fully testable in Node.
  */
 import type { Segment } from './types'
-import { replaceTextRange, segmentsToPlainText } from './prompt-area-engine'
+import {
+  FENCE_LINE,
+  isInsideCodeBlock,
+  replaceTextRange,
+  segmentsToPlainText,
+} from './prompt-area-engine'
 
 /**
  * Information about a list line at a given cursor position.
@@ -74,11 +79,28 @@ function parseListLine(line: string): ParsedListLine | null {
 }
 
 /**
+ * A {@link parseListLine} for reading the lines of `text` in order, which
+ * reports the lines of fenced code blocks as plain ones.
+ */
+function createListLineParser(text: string): typeof parseListLine {
+  if (!text.includes('```')) return parseListLine
+  let insideCode = false
+  return (line) => {
+    if (FENCE_LINE.test(line)) {
+      insideCode = !insideCode
+      return null
+    }
+    return insideCode ? null : parseListLine(line)
+  }
+}
+
+/**
  * Detects if the cursor is in a list line and returns context about it.
  *
  * @param text - The full plain text content
  * @param cursorPos - The cursor position (character offset from start)
- * @returns List context if the cursor is in a list line, null otherwise
+ * @returns List context if the cursor is in a list line, null otherwise. Lines
+ *   of a fenced code block are code, never list items.
  */
 export function getListContext(text: string, cursorPos: number): ListContext | null {
   const lineStart = text.lastIndexOf('\n', cursorPos - 1) + 1
@@ -86,7 +108,7 @@ export function getListContext(text: string, cursorPos: number): ListContext | n
   const line = text.slice(lineStart, lineEnd === -1 ? text.length : lineEnd)
 
   const parsed = parseListLine(line)
-  if (!parsed) return null
+  if (!parsed || isInsideCodeBlock(text, lineStart)) return null
 
   return {
     lineStart,
@@ -113,7 +135,7 @@ export function autoFormatListPrefix(
   const lineText = plainText.slice(lineStart, cursorPos)
 
   const match = lineText.match(/^(\s*)[-*] $/)
-  if (!match) return null
+  if (!match || isInsideCodeBlock(plainText, lineStart)) return null
 
   const indent = match[1]
   const replacement = `${indent}• `
@@ -257,9 +279,6 @@ export function removeListPrefix(
   }
 }
 
-/** A line that opens or closes a fenced code block (```), optionally indented. */
-const FENCE_LINE = /^\s*```/
-
 /** Swaps the leading list marker on a single line ("- " ↔ "• "). */
 function swapListPrefixLine(line: string, markdownEnabled: boolean): string {
   return markdownEnabled ? line.replace(/^(\s*)- /, '$1• ') : line.replace(/^(\s*)• /, '$1- ')
@@ -385,9 +404,10 @@ export function hasOrderedListRun(text: string): boolean {
   let prevNumber = 0
   let runLength = 0
   let sequential = true
+  const parseLine = createListLineParser(text)
 
   for (const line of text.split('\n')) {
-    const parsed = parseListLine(line)
+    const parsed = parseLine(line)
     if (parsed?.kind === 'numbered' && parsed.indent === runLevel) {
       sequential = sequential && parsed.number === prevNumber + 1
       prevNumber = parsed.number
@@ -411,7 +431,7 @@ export function hasOrderedListRun(text: string): boolean {
 
 /**
  * Whether `next` differs from `prev` only inside the line holding `cursorPos`,
- * and that region is a plain (non-list) line in both versions. Plain lines
+ * and that region is a plain line (no list item, no code fence) in both. Plain lines
  * break every list run in both {@link hasOrderedListRun} and
  * {@link renumberOrderedListLines}, so an edit confined to one cannot change
  * the list structure: if `prev` needed no renumbering, neither does `next`.
@@ -431,11 +451,12 @@ export function isPlainLineEdit(prev: string, next: string, cursorPos: number): 
   if (!prev.startsWith(next.slice(0, lineStart))) return false
   if (!prev.endsWith(next.slice(lineEnd))) return false
 
-  if (parseListLine(next.slice(lineStart, lineEnd))) return false
+  const isPlain = (line: string) => !parseListLine(line) && !FENCE_LINE.test(line)
+  if (!isPlain(next.slice(lineStart, lineEnd))) return false
   // The same region in `prev` may span several lines (a Backspace merged
   // them); every one must have been plain too.
   for (const line of prev.slice(lineStart, prev.length - suffixLength).split('\n')) {
-    if (parseListLine(line)) return false
+    if (!isPlain(line)) return false
   }
   return true
 }
@@ -469,6 +490,7 @@ export function renumberOrderedListLines(
   const lines = text.split('\n')
   let out = ''
   let lineStart = 0
+  const parseLine = createListLineParser(text)
 
   const clearDeeperThan = (level: number, inclusive: boolean) => {
     for (const key of counters.keys()) {
@@ -478,7 +500,7 @@ export function renumberOrderedListLines(
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
-    const parsed = parseListLine(line)
+    const parsed = parseLine(line)
 
     if (!parsed) {
       // A blank or plain (non-list) line breaks every open list run.
