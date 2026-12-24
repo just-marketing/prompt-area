@@ -17,7 +17,7 @@ const SITE_URL = 'https://prompt-area.com'
 export const metadata: Metadata = {
   title: 'Formatting',
   description:
-    'Live examples of inline markdown formatting (bold, italic, URLs, lists), a markdown / plain-text toggle with useMarkdownMode, rich paste to markdown from Word / Slack / Notion / Google Docs, and animated rotating placeholders in Prompt Area.',
+    'Live examples of inline markdown formatting (bold, italic, code, URLs, lists), a markdown / plain-text toggle with useMarkdownMode, rich paste to markdown from Word / Slack / Notion / Google Docs, and animated rotating placeholders in Prompt Area.',
   alternates: { canonical: `${SITE_URL}/docs/examples/formatting` },
 }
 
@@ -31,7 +31,7 @@ export default function FormattingExamplesPage() {
       <DocsExample
         id="markdown"
         title="Inline markdown"
-        description="Wrap text in **bold**, *italic*, or ***both***, use Cmd+B / Cmd+I, and start a line with - or * for auto-formatted lists."
+        description="Wrap text in **bold**, *italic*, ***both***, or `code`, open a code block with ```, use Cmd+B / Cmd+I, and start a line with - or * for auto-formatted lists."
         code={markdownCode}>
         <MarkdownExample />
       </DocsExample>
