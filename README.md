@@ -334,6 +334,8 @@ const history = usePromptHistory(bind)
 />
 ```
 
+It needs the `onKeyDown` prop, so it works with `PromptArea` but not with `CompactPromptArea`.
+
 Also available: `callbackTrigger()` for callback-mode triggers, and segment helpers — `text()`, `chip()`, `isSegmentsEmpty()`, `hasChips()`, `getChips()`, `segmentsToPlainText()`, `plainTextToSegments()`. See [llms-full.txt](https://prompt-area.com/llms-full.txt) for the complete reference.
 
 ## Chip Customization

@@ -118,7 +118,8 @@ const { markdown, mode, toggle } = useMarkdownMode()
       <DocsP>
         Recalls earlier prompts with the arrow keys, as in a terminal. ArrowUp in an empty input
         brings back the last prompt, chips included, and ArrowDown goes forward. Text the user typed
-        is never replaced.
+        is never replaced. Works with PromptArea only, because CompactPromptArea has no onKeyDown
+        prop.
       </DocsP>
       <CodeBlock
         code={`const { bind, clear } = usePromptAreaState()

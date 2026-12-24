@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { render, screen, createEvent, fireEvent } from '@testing-library/react'
 import { PromptArea } from '../prompt-area'
 import type { PromptAreaProps } from '../types'
+import { placeCursorAtEnd } from './test-helpers'
 
 const pdf = new File(['a'], 'report.pdf', { type: 'application/pdf' })
 const png = new File(['b'], 'photo.png', { type: 'image/png' })
@@ -77,9 +78,11 @@ describe('onFilesAdd', () => {
   })
 
   it('pastes the text, not the picture of it, from Office apps', () => {
-    const { paste, onFilesAdd } = setup()
+    const { editor, paste, onFilesAdd, onChange } = setup()
+    placeCursorAtEnd(editor)
     paste({ files: [png], text: 'Hello', html: WORD_HTML })
     expect(onFilesAdd).not.toHaveBeenCalled()
+    expect(onChange).toHaveBeenCalledWith([{ type: 'text', text: 'Hello' }])
   })
 
   it('still attaches an Office copy that has no text', () => {
@@ -119,12 +122,15 @@ describe('onFilesAdd', () => {
   })
 
   it('takes nothing while disabled, without letting the browser open the file', () => {
-    const { root, drag, paste, onFilesAdd } = setup({ disabled: true })
+    const onImagePaste = vi.fn()
+    const { root, drag, paste, onFilesAdd } = setup({ disabled: true, onImagePaste })
     expect(drag('dragOver').defaultPrevented).toBe(true)
     expect(root).not.toHaveAttribute('data-dragging')
     expect(drag('drop', { files: [pdf] }).defaultPrevented).toBe(true)
     paste({ files: [pdf] })
+    paste({ items: [fileItem(png)] })
     expect(onFilesAdd).not.toHaveBeenCalled()
+    expect(onImagePaste).not.toHaveBeenCalled()
   })
 
   it('is no drop target when the prop is not set', () => {

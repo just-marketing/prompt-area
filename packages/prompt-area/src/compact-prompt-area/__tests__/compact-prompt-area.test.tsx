@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, act, cleanup } from '@testing-library/react'
+import { render, screen, act, cleanup, createEvent, fireEvent } from '@testing-library/react'
 import { createRef } from 'react'
 import { CompactPromptArea } from '../compact-prompt-area'
 import type { PromptAreaHandle, Segment } from '@/registry/new-york/blocks/prompt-area/types'
@@ -43,6 +43,38 @@ describe('CompactPromptArea', () => {
 
     act(() => ref.current?.focus())
     expect(document.activeElement).toBe(screen.getByRole('textbox'))
+  })
+
+  describe('onFilesAdd', () => {
+    const pdf = new File(['a'], 'report.pdf', { type: 'application/pdf' })
+    const data = () => ({ files: [pdf], items: [], types: ['Files'], getData: () => '' })
+
+    it.each([
+      ['the editor', () => screen.getByRole('textbox')],
+      ['a button', () => screen.getByRole('button', { name: 'Add attachment' })],
+    ])('receives files dropped on %s once', (_, target) => {
+      const onFilesAdd = vi.fn()
+      const { container } = render(
+        <CompactPromptArea value={empty} onChange={vi.fn()} onFilesAdd={onFilesAdd} />,
+      )
+      const over = createEvent.dragOver(target(), { dataTransfer: data() })
+      fireEvent(target(), over)
+      expect(over.defaultPrevented).toBe(true)
+      expect(container.querySelectorAll('[data-dragging]')).toHaveLength(1)
+      expect(container.firstElementChild).toHaveAttribute('data-dragging')
+
+      fireEvent.drop(target(), { dataTransfer: data() })
+      expect(onFilesAdd).toHaveBeenCalledExactlyOnceWith([pdf], 'drop')
+      expect(container.querySelector('[data-dragging]')).toBeNull()
+      expect(screen.getByRole('textbox')).toHaveFocus()
+    })
+
+    it('receives pasted files', () => {
+      const onFilesAdd = vi.fn()
+      render(<CompactPromptArea value={empty} onChange={vi.fn()} onFilesAdd={onFilesAdd} />)
+      fireEvent.paste(screen.getByRole('textbox'), { clipboardData: data() })
+      expect(onFilesAdd).toHaveBeenCalledExactlyOnceWith([pdf], 'paste')
+    })
   })
 
   it('forwards clear() to the inner area', () => {

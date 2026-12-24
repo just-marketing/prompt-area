@@ -123,7 +123,7 @@ export function PromptArea({
     onRawPaste,
     onUndo,
     onRedo,
-    onImagePaste,
+    onImagePaste: onFilesAdd ? undefined : onImagePaste,
     onFilesAdd: disabled ? undefined : onFilesAdd,
     markdown,
     markdownHeadings,

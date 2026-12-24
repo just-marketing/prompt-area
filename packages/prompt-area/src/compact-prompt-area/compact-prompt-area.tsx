@@ -3,6 +3,7 @@
 import { useCallback, useImperativeHandle, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { PromptArea } from '@/registry/new-york/blocks/prompt-area/prompt-area'
+import { useFileDrop } from '@/registry/new-york/blocks/prompt-area/use-file-drop'
 import { BLUR_DELAY_MS } from '@/registry/new-york/blocks/prompt-area/use-prompt-area-events'
 import type { PromptAreaHandle } from '@/registry/new-york/blocks/prompt-area/types'
 import type { CompactPromptAreaProps } from './types'
@@ -145,6 +146,15 @@ export function CompactPromptArea({
     }, BLUR_DELAY_MS)
   }, [])
 
+  // The whole box takes files, padding and buttons included. The inner
+  // PromptArea still gets `onFilesAdd` for pasted ones.
+  const { isDragging, dropProps } = useFileDrop({
+    onFilesAdd,
+    disabled,
+    onDropped: () => promptRef.current?.focus(),
+    capture: true,
+  })
+
   const handleSubmit = useCallback(() => {
     onSubmit?.(value)
   }, [onSubmit, value])
@@ -154,6 +164,8 @@ export function CompactPromptArea({
       ref={containerRef}
       onFocus={handleContainerFocus}
       onBlur={handleContainerBlur}
+      {...dropProps}
+      data-dragging={isDragging || undefined}
       aria-label={ariaLabel}
       data-test-id={dataTestId}
       data-expanded={isExpanded || undefined}
@@ -165,6 +177,7 @@ export function CompactPromptArea({
         'transition-[border-radius,box-shadow,border-color]',
         MORPH_TIMING,
         isExpanded ? 'rounded-2xl shadow-sm' : 'rounded-3xl',
+        isDragging && 'outline-ring outline-2 outline-offset-4 outline-dashed',
         className,
       )}>
       {/* Editor region – the only in-flow child, so its height + padding drive

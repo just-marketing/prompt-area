@@ -541,7 +541,7 @@ function Composer() {
 }
 ```
 
-`usePromptHistory(bind, { initialEntries?, maxEntries? = 50 })` returns `{ entries, add, clear, onKeyDown }`. `entries` is oldest first; save it and pass it back as `initialEntries` to keep prompts across visits. `add` skips empty prompts and immediate repeats.
+`usePromptHistory(bind, { initialEntries?, maxEntries? = 50 })` returns `{ entries, add, clear, onKeyDown }`. `entries` is oldest first; save it and pass it back as `initialEntries` to keep prompts across visits. `add` skips empty prompts and immediate repeats. Works with `PromptArea` only: `CompactPromptArea` has no `onKeyDown` prop.
 
 ## useMarkdownMode Hook
 

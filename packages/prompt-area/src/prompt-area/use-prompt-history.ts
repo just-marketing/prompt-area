@@ -31,7 +31,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Segment } from './types'
 import type { PromptAreaBind } from './use-prompt-area-state'
-import { segmentsEqual, segmentsToPlainText } from './prompt-area-engine'
+import { mergeAdjacentTextSegments, segmentsEqual, segmentsToPlainText } from './prompt-area-engine'
+import { normalizeListPrefixes } from './prompt-area-list-ops'
 import { isSegmentsEmpty } from './segment-helpers'
 
 export type UsePromptHistoryOptions = {
@@ -52,11 +53,24 @@ export type PromptHistory = {
   onKeyDown: (e: React.KeyboardEvent<HTMLDivElement>) => void
 }
 
+function newest(entries: Segment[][], count: number): Segment[][] {
+  return count > 0 ? entries.slice(-count) : []
+}
+
+/**
+ * Whether two values are the same prompt to the user. The editor turns "- "
+ * into "• " and may split text differently from the entry it was given.
+ */
+function isSamePrompt(a: Segment[], b: Segment[]): boolean {
+  const [x, y] = [a, b].map((s) => normalizeListPrefixes(mergeAdjacentTextSegments(s), true))
+  return segmentsEqual(x, y)
+}
+
 export function usePromptHistory(
   { ref, value, onChange }: PromptAreaBind,
   { initialEntries = [], maxEntries = 50 }: UsePromptHistoryOptions = {},
 ): PromptHistory {
-  const [entries, setEntries] = useState<Segment[][]>(() => initialEntries.slice(-maxEntries))
+  const [entries, setEntries] = useState<Segment[][]>(() => newest(initialEntries, maxEntries))
   /** Index of the prompt on screen, or null when not browsing. */
   const recalled = useRef<number | null>(null)
   const moveCaret = useRef(false)
@@ -75,8 +89,8 @@ export function usePromptHistory(
       if (isSegmentsEmpty(segments)) return
       setEntries((prev) => {
         const last = prev[prev.length - 1]
-        if (last && segmentsEqual(last, segments)) return prev
-        return [...prev, segments].slice(-maxEntries)
+        if (last && isSamePrompt(last, segments)) return prev
+        return newest([...prev, segments], maxEntries)
       })
     },
     [maxEntries],
@@ -92,12 +106,15 @@ export function usePromptHistory(
       if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
       if (e.defaultPrevented || e.shiftKey || e.altKey || e.metaKey || e.ctrlKey) return
       if (e.nativeEvent.isComposing) return
+      // An open suggestion list owns the arrows.
+      const root = e.currentTarget.closest('.prompt-area-container')
+      if (root?.querySelector('[role="listbox"]')) return
 
       const plainText = segmentsToPlainText(value)
       const current = recalled.current === null ? undefined : entries[recalled.current]
       const isBrowsing =
         current !== undefined &&
-        segmentsEqual(current, value) &&
+        isSamePrompt(current, value) &&
         ref.current?.getCursorPosition() === plainText.length
 
       let next: number
