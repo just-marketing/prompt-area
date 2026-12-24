@@ -349,7 +349,7 @@ const triggers: TriggerConfig[] = [
 | `Cmd/Ctrl+B`        | Toggle **bold**                                |
 | `Cmd/Ctrl+I`        | Toggle _italic_                                |
 | `Cmd/Ctrl+Z`        | Undo                                           |
-| `Cmd/Ctrl+Shift+Z`  | Redo                                           |
+| `Cmd/Ctrl+Shift+Z`  | Redo (also `Ctrl+Y`)                           |
 | `Tab` / `Shift+Tab` | Indent / outdent list item                     |
 | `ArrowUp/Down`      | Navigate dropdown suggestions                  |
 | `Backspace` on chip | Delete chip (or revert if auto-resolved)       |

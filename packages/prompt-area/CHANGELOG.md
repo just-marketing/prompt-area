@@ -3,6 +3,23 @@
 All notable changes to the `prompt-area` package are documented here. This
 project adheres to [Semantic Versioning](https://semver.org/).
 
+## 0.7.3
+
+### Fixed
+
+- **Undo no longer skips structural edits.** Adding or removing a chip and
+  changing a list (continuing it on Enter, removing its prefix, indenting or
+  outdenting) are now separate undo steps. Before, one Ctrl+Z could jump past
+  them, take the text typed before them too, and sometimes clear the draft.
+- **Undo and redo shortcuts work on more keyboards.** Ctrl+Shift+Z now redoes
+  in Chrome on Windows, Ctrl+Y redoes too, and both work on non-Latin layouts
+  such as Cyrillic, Greek, Hebrew and Arabic. Ctrl+Alt+Z (AltGr+Z on Windows)
+  no longer triggers undo.
+- Ctrl+Z no longer appears to do nothing after typing that left the text
+  unchanged.
+- `onChange` no longer reports a value longer than `maxLength` while an IME
+  composition is in progress.
+
 ## 0.7.2
 
 ### Fixed
