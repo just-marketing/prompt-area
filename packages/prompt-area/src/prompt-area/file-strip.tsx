@@ -155,7 +155,7 @@ export function FileStrip({ files, onRemove, onClick, className }: FileStripProp
               type="button"
               onClick={() => setExpanded((v) => !v)}
               className={cn(
-                'border-border text-muted-foreground hover:bg-accent flex flex-shrink-0 cursor-pointer items-center justify-center rounded-lg border transition-colors',
+                'prompt-area-button border-border text-muted-foreground hover:bg-accent flex flex-shrink-0 cursor-pointer items-center justify-center rounded-lg border transition-colors',
                 compact ? 'h-10 px-3 text-xs' : 'h-14 px-4 text-sm',
               )}>
               {expanded ? 'Show less' : `+${hiddenCount} more`}

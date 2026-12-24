@@ -230,7 +230,7 @@ export function CompactPromptArea({
         onClick={onPlusClick}
         disabled={disabled}
         className={cn(
-          'absolute bottom-1.5 left-1.5 z-10 flex size-9 shrink-0 items-center justify-center',
+          'prompt-area-button absolute bottom-1.5 left-1.5 z-10 flex size-9 shrink-0 items-center justify-center',
           'rounded-xl transition-colors',
           'bg-muted text-muted-foreground',
           'hover:bg-accent hover:text-foreground',
@@ -248,7 +248,7 @@ export function CompactPromptArea({
           onClick={handleSubmit}
           disabled={disabled || isEmpty}
           className={cn(
-            'flex size-9 shrink-0 items-center justify-center rounded-xl transition-colors',
+            'prompt-area-button flex size-9 shrink-0 items-center justify-center rounded-xl transition-colors',
             'bg-primary text-primary-foreground',
             'hover:bg-primary/90',
             'disabled:pointer-events-none disabled:opacity-50',

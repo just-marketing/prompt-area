@@ -36,6 +36,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
   passed back without its `data` now drops it.
 - When a parent declines the "- " to "•" conversion, its value is now rendered
   as given.
+- **Buttons look right without Tailwind.** With only `styles.css` imported, the
+  browser's default button border, padding, background and font showed through:
+  remove buttons on files and images were off-center ovals, and suggestions were
+  hard to read in dark mode. This covers every button the components render.
 
 ### Performance
 
