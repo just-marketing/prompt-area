@@ -4,7 +4,7 @@
     "path": "dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom", "react/jsx-runtime", "cn"],
-    "limit": "21.5 KB"
+    "limit": "22 KB"
   },
   {
     "name": "prompt-area (component)",

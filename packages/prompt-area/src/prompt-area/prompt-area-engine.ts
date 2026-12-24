@@ -598,6 +598,21 @@ export type MarkdownToken =
   | { type: 'code'; text: string }
 
 /**
+ * `inline code`, delimited by one to three backticks. The second alternative
+ * consumes an unpaired run of backticks whole, so none of it can open a span.
+ */
+export const CODE_SPAN_PATTERN = /(`{1,3})(?!`)([^`\n]+)\1(?!`)|`+/g
+
+/**
+ * Blanks the asterisks inside `inline code`, keeping every offset. Emphasis is
+ * matched on the result: no marker outside code can then pair with one inside.
+ */
+export function maskCodeAsterisks(text: string): string {
+  if (!text.includes('`') || !text.includes('*')) return text
+  return text.replace(CODE_SPAN_PATTERN, (code) => code.replace(/\*/g, '\0'))
+}
+
+/**
  * Parses text for simple inline markdown: bold, italic, bold-italic, inline
  * code, and URLs. Nothing inside `code` is parsed further.
  * Does NOT handle block-level markdown (lists, headings, etc.).
@@ -611,46 +626,48 @@ export function parseInlineMarkdown(text: string): MarkdownToken[] {
   // 2. **text** or __text__   -> bold
   // 3. *text* or _text_       -> italic
   // 4. https://... or http://... -> URL
-  // 5. `text` -> code (first, so its content stays literal). The bare run of
-  //    backticks that follows consumes an unpaired run in one step.
+  // 5. `text` -> code. The bare run of backticks that follows consumes an
+  //    unpaired run in one step.
   const pattern =
-    /(\*{3}(.+?)\*{3})|(\*{2}(.+?)\*{2})|(\*(.+?)\*)|(https?:\/\/[^\s)]+)|(`{1,3})(?!`)([^`\n]+)\8(?!`)|`+/g
+    /(\*{3}).+?\*{3}|(\*{2}).+?\*{2}|(\*).+?\*|(https?:\/\/[^\s)]+)|(`{1,3})(?!`)[^`\n]+\5(?!`)|`+/g
 
   let lastIndex = 0
   let match: RegExpExecArray | null
 
-  while ((match = pattern.exec(text)) !== null) {
+  const masked = maskCodeAsterisks(text)
+  while ((match = pattern.exec(masked)) !== null) {
+    const matched = text.slice(match.index, pattern.lastIndex)
     // Add any plain text before this match
     if (match.index > lastIndex) {
       tokens.push({ type: 'plain', text: text.slice(lastIndex, match.index) })
     }
 
-    if (match[1] && match[2]) {
+    if (match[1]) {
       // ***bold-italic***
-      tokens.push({ type: 'bold-italic', text: match[2] })
-    } else if (match[3] && match[4]) {
+      tokens.push({ type: 'bold-italic', text: matched.slice(3, -3) })
+    } else if (match[2]) {
       // **bold**
-      tokens.push({ type: 'bold', text: match[4] })
-    } else if (match[5] && match[6]) {
+      tokens.push({ type: 'bold', text: matched.slice(2, -2) })
+    } else if (match[3]) {
       // *italic*
-      tokens.push({ type: 'italic', text: match[6] })
-    } else if (match[7]) {
+      tokens.push({ type: 'italic', text: matched.slice(1, -1) })
+    } else if (match[4]) {
       // URL — trim trailing punctuation that's likely not part of the URL
-      let url = match[7]
+      let url = matched
       while (url.length > 0 && /[.,;:!?]$/.test(url)) {
         url = url.slice(0, -1)
       }
       if (url.length > 0) {
         tokens.push({ type: 'url', text: url })
       }
-      const trimmed = match[7].slice(url.length)
+      const trimmed = matched.slice(url.length)
       if (trimmed) {
         tokens.push({ type: 'plain', text: trimmed })
       }
-    } else if (match[9]) {
-      tokens.push({ type: 'code', text: match[9] })
+    } else if (match[5]) {
+      tokens.push({ type: 'code', text: matched.slice(match[5].length, -match[5].length) })
     } else {
-      tokens.push({ type: 'plain', text: match[0] })
+      tokens.push({ type: 'plain', text: matched })
     }
 
     lastIndex = match.index + match[0].length

@@ -80,14 +80,18 @@ function parseListLine(line: string): ParsedListLine | null {
 
 /**
  * A {@link parseListLine} for reading the lines of `text` in order, which
- * reports the lines of fenced code blocks as plain ones.
+ * reports the lines of fenced code blocks as plain ones. While a block is
+ * unclosed, that is every line after the first fence: a fence typed above an
+ * existing block flips code and prose below it until the new block is closed,
+ * and renumbering that code would change it for good.
  */
 function createListLineParser(text: string): typeof parseListLine {
   if (!text.includes('```')) return parseListLine
+  const unclosed = isInsideCodeBlock(`${text}\n`, text.length + 1)
   let insideCode = false
   return (line) => {
     if (FENCE_LINE.test(line)) {
-      insideCode = !insideCode
+      insideCode = unclosed || !insideCode
       return null
     }
     return insideCode ? null : parseListLine(line)
