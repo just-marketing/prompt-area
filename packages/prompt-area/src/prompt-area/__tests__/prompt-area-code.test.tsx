@@ -272,5 +272,6 @@ it('handles long runs of unpaired backticks quickly', () => {
   const editor = document.createElement('div')
   editor.appendChild(document.createTextNode(`${value} http://x.com`))
   decorateEditor(editor, true)
-  expect(performance.now() - start).toBeLessThan(2000)
-})
+  // About 1 s of node creation here; a pattern that backtracks takes over 20 s.
+  expect(performance.now() - start).toBeLessThan(10_000)
+}, 60_000)

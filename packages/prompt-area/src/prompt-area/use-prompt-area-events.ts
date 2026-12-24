@@ -293,7 +293,7 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
       // Text pasted into a code block is code: its markers and numbers stay.
       const isProse =
         markdownEnabled &&
-        !isInsideCodeBlock(segmentsToPlainText(readSegmentsFromDOM()), getCursorOffset(editor) ?? 0)
+        !isInsideCodeBlock(segmentsToPlainText(currentSegments), getCursorOffset(editor) ?? 0)
 
       // Normalize pasted list markers ("- " → "•") so pasted bullets match
       // typed input. Applies to both the HTML→markdown and plain-text paths.
