@@ -5,67 +5,21 @@ import { cn } from '@/lib/utils'
 import { RemoveButton } from './remove-button'
 import type { PromptAreaFile } from './types'
 
-type IconProps = { className?: string }
+/** Outline of the document that every file icon except the image one starts from. */
+const FILE_OUTLINE =
+  'M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2zM14 2v5a1 1 0 0 0 1 1h5'
 
-/** Shared SVG wrapper matching the lucide icon defaults (no dependency). */
-function Svg({ className, children }: IconProps & { children: React.ReactNode }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className={className}>
-      {children}
-    </svg>
-  )
+/** Path data of the lucide icon for a MIME type (no icon dependency). */
+function getFileIconPath(type = ''): string {
+  if (type === 'application/pdf') return FILE_OUTLINE + 'M10 9H8M16 13H8M16 17H8'
+  if (type.includes('spreadsheet') || type === 'text/csv')
+    return FILE_OUTLINE + 'M8 13h2M14 13h2M8 17h2M14 17h2'
+  if (type.startsWith('text/') || /javascript|json|xml/.test(type))
+    return FILE_OUTLINE + 'M10 12.5 8 15l2 2.5M14 12.5l2 2.5-2 2.5'
+  if (type.startsWith('image/'))
+    return 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM7 9a2 2 0 1 0 4 0 2 2 0 1 0-4 0M21 15l-3.086-3.086a2 2 0 0 0-2.828 0L6 21'
+  return FILE_OUTLINE
 }
-
-const FileBody = (
-  <>
-    <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />
-    <path d="M14 2v5a1 1 0 0 0 1 1h5" />
-  </>
-)
-
-const File = ({ className }: IconProps) => <Svg className={className}>{FileBody}</Svg>
-const FileText = ({ className }: IconProps) => (
-  <Svg className={className}>
-    {FileBody}
-    <path d="M10 9H8" />
-    <path d="M16 13H8" />
-    <path d="M16 17H8" />
-  </Svg>
-)
-const FileSpreadsheet = ({ className }: IconProps) => (
-  <Svg className={className}>
-    {FileBody}
-    <path d="M8 13h2" />
-    <path d="M14 13h2" />
-    <path d="M8 17h2" />
-    <path d="M14 17h2" />
-  </Svg>
-)
-const FileCode = ({ className }: IconProps) => (
-  <Svg className={className}>
-    {FileBody}
-    <path d="M10 12.5 8 15l2 2.5" />
-    <path d="m14 12.5 2 2.5-2 2.5" />
-  </Svg>
-)
-const ImageIcon = ({ className }: IconProps) => (
-  <Svg className={className}>
-    <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
-    <circle cx="9" cy="9" r="2" />
-    <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
-  </Svg>
-)
 
 type FileStripProps = {
   files: PromptAreaFile[]
@@ -76,30 +30,6 @@ type FileStripProps = {
 
 /** Threshold above which collapse activates automatically. */
 const COLLAPSE_THRESHOLD = 3
-
-/** Pick a lucide icon key based on MIME type. */
-function getFileIconKey(type?: string): 'pdf' | 'spreadsheet' | 'code' | 'image' | 'default' {
-  if (!type) return 'default'
-  if (type === 'application/pdf') return 'pdf'
-  if (type.includes('spreadsheet') || type === 'text/csv') return 'spreadsheet'
-  if (
-    type.startsWith('text/') ||
-    type.includes('javascript') ||
-    type.includes('json') ||
-    type.includes('xml')
-  )
-    return 'code'
-  if (type.startsWith('image/')) return 'image'
-  return 'default'
-}
-
-const FILE_ICONS = {
-  pdf: FileText,
-  spreadsheet: FileSpreadsheet,
-  code: FileCode,
-  image: ImageIcon,
-  default: File,
-} as const
 
 /** Format bytes into a human-readable string. */
 function formatFileSize(bytes: number): string {
@@ -141,14 +71,20 @@ function FileCard({
         onClick && 'cursor-pointer',
       )}
       onClick={() => onClick?.(file)}>
-      {(() => {
-        const Icon = FILE_ICONS[getFileIconKey(file.type)]
-        return (
-          <Icon
-            className={cn('text-muted-foreground flex-shrink-0', compact ? 'h-4 w-4' : 'h-5 w-5')}
-          />
-        )
-      })()}
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+        className={cn('text-muted-foreground flex-shrink-0', compact ? 'h-4 w-4' : 'h-5 w-5')}>
+        <path d={getFileIconPath(file.type)} />
+      </svg>
       <div className="min-w-0 flex-1">
         <div
           className={cn('truncate font-medium', compact ? 'text-xs' : 'text-sm')}

@@ -31,6 +31,22 @@ pnpm package:build    # Verify the npm package builds
 pnpm package:check    # Validate package exports & types
 ```
 
+If you change code in the package, also run `pnpm --filter prompt-area size`, which
+checks the size limits that CI enforces.
+
+To prove that a refactoring or a size reduction changes nothing for users, compare
+your build with a build of `main`:
+
+```bash
+git worktree add ../prompt-area-main origin/main
+(cd ../prompt-area-main && pnpm install && pnpm package:build)
+pnpm package:build
+pnpm package:compare ../prompt-area-main/packages/prompt-area/dist
+```
+
+This prints both sizes and typing speeds, and fails if an editing session in Chromium
+behaves or looks different. Set `BENCH_CHROME` to the path of your Chromium.
+
 A pre-commit hook (via Lefthook) will automatically lint and format staged files.
 
 ## Releasing
