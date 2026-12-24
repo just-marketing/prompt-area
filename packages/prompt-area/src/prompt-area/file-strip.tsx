@@ -10,7 +10,8 @@ const FILE_OUTLINE =
   'M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2zM14 2v5a1 1 0 0 0 1 1h5'
 
 /** Path data of the lucide icon for a MIME type (no icon dependency). */
-function getFileIconPath(type = ''): string {
+function getFileIconPath(type?: string): string {
+  if (!type) return FILE_OUTLINE
   if (type === 'application/pdf') return FILE_OUTLINE + 'M10 9H8M16 13H8M16 17H8'
   if (type.includes('spreadsheet') || type === 'text/csv')
     return FILE_OUTLINE + 'M8 13h2M14 13h2M8 17h2M14 17h2'

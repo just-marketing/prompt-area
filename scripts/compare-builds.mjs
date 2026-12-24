@@ -355,7 +355,11 @@ async function runSession(browser, { code, css }, { steps, dark, ...options }) {
   }
 }
 
-/** Number of pixels that differ visibly between two screenshots. */
+/**
+ * Number of pixels that differ visibly between two screenshots. A pixel that
+ * differs only faintly counts when many do: light borders and backgrounds look
+ * like that, while antialiasing where strokes meet touches only a few.
+ */
 async function countChangedPixels(page, a, b) {
   if (a.equals(b)) return 0
   return page.evaluate(
@@ -371,12 +375,16 @@ async function countChangedPixels(page, a, b) {
           return context.getImageData(0, 0, image.width, image.height).data
         }),
       )
-      let changed = 0
+      let strong = 0
+      let faint = 0
       for (let i = 0; i < x.length; i += 4) {
-        // Below this, a difference is antialiasing where strokes meet.
-        if ([0, 1, 2].some((channel) => Math.abs(x[i + channel] - y[i + channel]) > 40)) changed++
+        const difference = Math.max(
+          ...[0, 1, 2].map((channel) => Math.abs(x[i + channel] - y[i + channel])),
+        )
+        if (difference > 40) strong++
+        else if (difference > 8) faint++
       }
-      return changed
+      return faint > 50 ? strong + faint : strong
     },
     [a.toString('base64'), b.toString('base64')],
   )
