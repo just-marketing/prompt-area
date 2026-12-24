@@ -18,7 +18,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
   earlier prompts with the up arrow in an empty input, chips included.
 - **Code looks like code while you type.** With `markdown` on, `` `code` `` and
   fenced code blocks are shown in a monospace font. Text in code stays as
-  typed: no emphasis, links, headings, bullets or list renumbering.
+  typed: no emphasis, links, headings, bullets or list renumbering. Lists after
+  a code block that isn't closed yet are renumbered once it is.
 
 ### Changed
 

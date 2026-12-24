@@ -65,6 +65,20 @@ describe('inline code', () => {
     ])
   })
 
+  it.each([
+    ['2 * 3 and `a*b`', ['a*b'], []],
+    ['a ** `b**c` d', ['b**c'], []],
+    ['*see `a*b` here*', ['a*b'], ['see `a*b` here']],
+  ])('does not let an emphasis marker pair with one inside code: %j', (value, code, italic) => {
+    const { editor, inline } = setup([text(value)])
+    expect(inline()).toEqual(code)
+    expect(Array.from(editor.querySelectorAll('.italic'), (el) => el.textContent)).toEqual(italic)
+    expect(editor.querySelector('.font-bold')).toBeNull()
+    const tokens = parseInlineMarkdown(value)
+    const [type, content] = italic.length ? ['italic', italic[0]] : ['code', code[0]]
+    expect(tokens.filter((token) => token.type !== 'plain')).toEqual([{ type, text: content }])
+  })
+
   it('styles code inside bold text', () => {
     const { editor, inline } = setup([text('**use `x` here**')])
     expect(editor.querySelector('.font-bold')?.textContent).toBe('use `x` here')
@@ -217,6 +231,21 @@ describe('lists inside code blocks', () => {
     expect(hasOrderedListRun(doc)).toBe(false)
     expect(renumberOrderedListLines(doc).edits).toEqual([])
     expect(renumberOrderedListLines(`1. a\n1. b\n${doc}`).text).toBe(`1. a\n2. b\n${doc}`)
+  })
+
+  it('leaves the numbers of a closed block alone while a new one is opened above it', () => {
+    const block = '```\n1. b\n1. c\n```'
+    const { editor, plain } = setup([text('1. a\n1. a\n``\n' + block)])
+    editText(editor, '``', '```')
+    expect(plain()).toBe(`1. a\n2. a\n\`\`\`\n${block}`)
+    press(editor, 'Enter', { shiftKey: true })
+    expect(plain()).toBe(`1. a\n2. a\n\`\`\`\n\n${block}`)
+  })
+
+  it('numbers lists after a block again once every block is closed', () => {
+    const list = '1. a\n1. b'
+    expect(renumberOrderedListLines(`\`\`\`\n\`\`\`\n${list}\n\`\`\``).edits).toEqual([])
+    expect(renumberOrderedListLines(`\`\`\`\n\`\`\`\n${list}`).edits).toHaveLength(1)
   })
 
   it('does not turn "- " into a bullet', () => {
