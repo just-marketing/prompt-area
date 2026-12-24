@@ -669,11 +669,11 @@ export function parseInlineMarkdown(text: string): MarkdownToken[] {
 // ---------------------------------------------------------------------------
 
 /**
- * A line that opens or closes a fenced code block: ``` with an optional
+ * A line that opens or closes a fenced code block: ``` or more with an optional
  * language, optionally indented. Another backtick after it makes the line
  * inline code (```` ```x``` ````) instead.
  */
-export const FENCE_LINE = /^\s*```[^`]*$/
+export const FENCE_LINE = /^\s*`{3,}[^`]*$/
 
 /**
  * Whether the line holding `offset` starts inside a fenced code block, i.e.

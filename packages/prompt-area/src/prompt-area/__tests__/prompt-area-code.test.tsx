@@ -142,6 +142,20 @@ describe('code blocks', () => {
     expect(plain()).toBe('``\n\n```\ntwo!')
   })
 
+  it('restyles the text after a chip that starts a line below', () => {
+    const ada = chip({ trigger: '@', value: '1', displayText: 'Ada' })
+    const { editor, blocks } = setup([text('``\n'), ada, text(' **x**')])
+    editText(editor, '``', '```')
+    expect(blocks()).toEqual(['```', ' **x**'])
+    editText(editor, '```', '``')
+    expect(blocks()).toEqual([])
+    expect(editor.querySelector('.font-bold')?.textContent).toBe('x')
+  })
+
+  it('styles a block with a longer fence', () => {
+    expect(setup([text('````md\na\n````\nb')]).blocks()).toEqual(['````md', 'a', '````'])
+  })
+
   it('leaves other lines alone while typing inside a block', () => {
     const { editor, blocks } = setup([text('```\none\ntwo\n```\nafter')])
     const before = Array.from(editor.childNodes)
@@ -210,6 +224,40 @@ describe('lists inside code blocks', () => {
     editText(editor, '-', '- ')
     expect(plain()).toBe('```\n- ')
   })
+
+  it('keeps pasted markers and numbers, inside a block only', () => {
+    const { editor, plain } = setup([text('```\nx\n```\ny')])
+    const pasteAfter = (find: string) => {
+      const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT)
+      while (walker.nextNode()?.nodeValue !== find);
+      act(() => {
+        window.getSelection()!.collapse(walker.currentNode, find.length)
+        const lines = '\n- a\n1. b\n1. c'
+        const getData = (type: string) => (type === 'text/plain' ? lines : '')
+        fireEvent.paste(editor, { clipboardData: { getData, items: [], files: [], types: [] } })
+      })
+    }
+    pasteAfter('x')
+    expect(plain()).toBe('```\nx\n- a\n1. b\n1. c\n```\ny')
+    pasteAfter('y')
+    expect(plain()).toBe('```\nx\n- a\n1. b\n1. c\n```\ny\n• a\n1. b\n2. c')
+  })
+
+  it.each(['**bold**', '`code`', '# title', 'https://x.com', '```\ncode'])(
+    'keeps the lines of text pasted into %j',
+    (value) => {
+      const { editor, plain } = setup([text(value)], { markdownHeadings: true })
+      const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT)
+      while (!/bold|code|title|x\.com/.test(walker.nextNode()?.nodeValue ?? ''));
+      act(() => {
+        window.getSelection()!.collapse(walker.currentNode, 2)
+        const getData = (type: string) => (type === 'text/plain' ? '1\n\n2' : '')
+        fireEvent.paste(editor, { clipboardData: { getData, items: [], files: [], types: [] } })
+      })
+      expect(plain().replace('1\n\n2', '')).toBe(value)
+      expect(plain()).toContain('1\n\n2')
+    },
+  )
 
   it('treats an edited fence as a structural change', () => {
     expect(isPlainLineEdit('``\n1. a', '```\n1. a', 3)).toBe(false)

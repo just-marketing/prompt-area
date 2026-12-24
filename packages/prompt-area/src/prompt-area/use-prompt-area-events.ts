@@ -2,9 +2,14 @@
 
 import { useCallback, useMemo, useRef } from 'react'
 import type { Segment, ChipSegment, TriggerConfig } from './types'
-import { resolveTriggersInSegments, segmentsEqual } from './prompt-area-engine'
+import {
+  isInsideCodeBlock,
+  resolveTriggersInSegments,
+  segmentsEqual,
+  segmentsToPlainText,
+} from './prompt-area-engine'
 import { normalizeEditorDOM, safeJsonStringify, getSelectionRange } from './dom-helpers'
-import { applySelectionRange } from './cursor-helpers'
+import { applySelectionRange, getCursorOffset, setCursorAtOffset } from './cursor-helpers'
 import {
   serializeFragmentToPlainText,
   serializeFragmentToSegments,
@@ -285,9 +290,14 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
         return
       }
 
+      // Text pasted into a code block is code: its markers and numbers stay.
+      const isProse =
+        markdownEnabled &&
+        !isInsideCodeBlock(segmentsToPlainText(readSegmentsFromDOM()), getCursorOffset(editor) ?? 0)
+
       // Normalize pasted list markers ("- " → "•") so pasted bullets match
       // typed input. Applies to both the HTML→markdown and plain-text paths.
-      if (markdownEnabled && normalizeBullets) {
+      if (isProse && normalizeBullets) {
         text = normalizeListPrefixText(text, true)
       }
 
@@ -301,15 +311,23 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
       // elsewhere, so each run keeps its own starting number and only its
       // contiguity is rebuilt. Without it, pasting a contract's section 7 (or
       // any `<ol start="7">` a word processor emits) renumbered it to 1.
-      if (markdownEnabled && hasOrderedListRun(text)) {
+      if (isProse && hasOrderedListRun(text)) {
         text = renumberOrderedListLines(text, { seedFromFirstNumber: true }).text
       }
 
       // Insert plain text at cursor position using Selection API
-      const range = getSelectionRange()
+      let range = getSelectionRange()
       if (!range) return
 
       range.deleteContents()
+
+      // A styled span (code, bold, a heading) is unwrapped to its bare text, so
+      // line breaks pasted into one would be lost. Unwrap it first.
+      const caret = getCursorOffset(editor)
+      if (caret !== null && normalizeEditorDOM(editor)) {
+        setCursorAtOffset(editor, caret)
+        range = getSelectionRange() ?? range
+      }
 
       // Handle multi-line paste: split into lines with BR elements
       const lines = text.split('\n')

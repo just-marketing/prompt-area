@@ -27,6 +27,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - **Word files show the document icon** in the file strip, not the code icon.
+- **Pasted text keeps its line breaks** when the caret is inside bold or italic
+  text, a heading or a link.
 - **Typed text stays in order in long prompts.** With `autoGrow` on, a line
   wrap could redraw the prompt with the previous value and put the next letters
   in the wrong place.

@@ -1524,11 +1524,14 @@ describe('normalizeListPrefixText', () => {
     expect(normalizeListPrefixText(input, false)).toBe('- outside\n```\n• inside code\n```')
   })
 
-  it('still normalizes list lines after an unbalanced (unclosed) fence marker', () => {
-    // A stray "```" without a matching close must NOT suppress bullets for the
-    // rest of the text — only a balanced pair protects its content.
-    const input = 'Example syntax:\n```\n- one\n- two'
-    expect(normalizeListPrefixText(input, true)).toBe('Example syntax:\n```\n• one\n• two')
+  it('takes an unclosed code block to run to the end, as the editor shows it', () => {
+    const input = '- before\n```\n- one\n- two'
+    expect(normalizeListPrefixText(input, true)).toBe('• before\n```\n- one\n- two')
+  })
+
+  it('keeps code in a block with a longer fence', () => {
+    const input = '````md\n- one\n````\n- after'
+    expect(normalizeListPrefixText(input, true)).toBe('````md\n- one\n````\n• after')
   })
 })
 

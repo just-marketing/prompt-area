@@ -1057,7 +1057,7 @@ export function usePromptArea({
                 markdownEnabled,
                 headingsEnabled,
                 bounds,
-                markdownEnabled && isInsideCodeBlock(nextPlainText, savedCursorOffset ?? 0),
+                isInsideCodeBlock(nextPlainText, savedCursorOffset ?? 0),
               )
               restyleCodeBelow(editor, nextPlainText, savedCursorOffset ?? 0, bounds)
               scoped = true
@@ -1886,7 +1886,7 @@ export function usePromptArea({
           markdownEnabled,
           headingsEnabled,
           bounds,
-          markdownEnabled && isInsideCodeBlock(plainAfter, offset),
+          isInsideCodeBlock(plainAfter, offset),
         )
         restyleCodeBelow(editor, plainAfter, offset + 1, bounds)
         return true

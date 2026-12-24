@@ -580,13 +580,6 @@ function decorateTextNodes(
  */
 const CODE_SPAN_PATTERN = /(`{1,3})(?!`)([^`\n]+)\1(?!`)|`+/g
 
-function findInlineCode(text: string): Array<{ start: number; end: number }> {
-  if (!text.includes('`')) return []
-  return Array.from(text.matchAll(CODE_SPAN_PATTERN))
-    .filter((match) => match[2])
-    .map((match) => ({ start: match.index, end: match.index + match[0].length }))
-}
-
 /** URL pattern for detecting URLs in text content. Commas are allowed
  * mid-URL (e.g. Wikipedia paths); trailing punctuation is left out. */
 const URL_PATTERN = /https?:\/\/[^\s)]*[^\s).,;:!?]/g
@@ -609,10 +602,10 @@ export function decorateURLsInEditor(editor: HTMLElement, bounds?: DecorateBound
     (text) => text.includes('http'),
     (text) => {
       const links: Decoration[] = []
-      const codeRanges = findInlineCode(text)
+      const code = Array.from(text.matchAll(CODE_SPAN_PATTERN))
       for (const { 0: url, index } of text.matchAll(URL_PATTERN)) {
         // Code is literal: a URL in it is no link.
-        if (codeRanges.some(({ start, end }) => index >= start && index < end)) continue
+        if (code.some((m) => m[2] && index >= m.index && index < m.index + m[0].length)) continue
         try {
           // Only http(s) links are ever built (CWE-79)
           const { protocol, href } = new URL(url)
@@ -768,9 +761,10 @@ export function isCodeDecorationCurrent(br: Node | null, insideCode: boolean): b
   let inside = insideCode
   for (let node = br; node; node = node.nextSibling) {
     if (!isBRElement(node)) continue
-    const first = node.nextSibling
-    // Blank lines and leading chips look the same either way.
-    if (!first || isBRElement(first) || isChipElement(first)) continue
+    let first = node.nextSibling
+    while (first && isChipElement(first)) first = first.nextSibling
+    // Blank lines and chips look the same either way.
+    if (!first || isBRElement(first)) continue
     const kind = isHTMLElement(first) ? first.dataset.mdCode : undefined
     if (kind !== 'fence') return (kind === 'line') === inside
     inside = !inside
