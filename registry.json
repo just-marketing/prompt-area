@@ -89,6 +89,14 @@
         {
           "path": "packages/prompt-area/src/prompt-area/use-markdown-mode.ts",
           "type": "registry:component"
+        },
+        {
+          "path": "packages/prompt-area/src/prompt-area/use-prompt-history.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "packages/prompt-area/src/prompt-area/use-file-drop.ts",
+          "type": "registry:component"
         }
       ]
     },

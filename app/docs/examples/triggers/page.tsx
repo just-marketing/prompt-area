@@ -4,6 +4,8 @@ import { DocsExample } from '@/components/docs/docs-example'
 import {
   MentionsExample,
   mentionsCode,
+  GroupedSuggestionsExample,
+  groupedSuggestionsCode,
   CommandsExample,
   commandsCode,
   TagsExample,
@@ -19,7 +21,7 @@ const SITE_URL = 'https://prompt-area.com'
 export const metadata: Metadata = {
   title: 'Triggers',
   description:
-    'Live examples of Prompt Area triggers: @mentions with a dropdown, /commands with start-of-line detection, #tags that auto-resolve, callback triggers, and debounced async search.',
+    'Live examples of Prompt Area triggers: @mentions with a dropdown, suggestions grouped under headings, /commands with start-of-line detection, #tags that auto-resolve, callback triggers, and debounced async search.',
   alternates: { canonical: `${SITE_URL}/docs/examples/triggers` },
 }
 
@@ -39,6 +41,13 @@ export default function TriggersExamplesPage() {
         description="Type @ followed by a name to search users."
         code={mentionsCode}>
         <MentionsExample />
+      </DocsExample>
+      <DocsExample
+        id="grouped-suggestions"
+        title="Grouped suggestions"
+        description="Give suggestions a group to list them under headings, such as People and Files under one @."
+        code={groupedSuggestionsCode}>
+        <GroupedSuggestionsExample />
       </DocsExample>
       <DocsExample
         id="commands"

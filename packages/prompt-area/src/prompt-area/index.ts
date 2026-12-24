@@ -24,6 +24,9 @@ export type {
   PromptAreaState,
 } from './use-prompt-area-state'
 
+export { usePromptHistory } from './use-prompt-history'
+export type { UsePromptHistoryOptions, PromptHistory } from './use-prompt-history'
+
 export { useMarkdownMode, oppositeMode } from './use-markdown-mode'
 export type { PromptAreaMode, UseMarkdownModeOptions, MarkdownModeState } from './use-markdown-mode'
 

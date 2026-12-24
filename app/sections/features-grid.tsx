@@ -39,7 +39,7 @@ const FEATURES = [
     icon: Paperclip,
     title: 'File & Image Attachments',
     description:
-      'Paste screenshots or attach files with thumbnails, loading states, and remove buttons built in.',
+      'Drop, paste or attach files and screenshots with thumbnails, loading states, and remove buttons built in.',
   },
   {
     icon: PanelBottom,

@@ -11,6 +11,7 @@ import {
   parseSegmentsFromClipboard,
   insertSegmentsAtCursor,
 } from './clipboard-helpers'
+import { getTransferFiles, type OnFilesAdd } from './use-file-drop'
 import { htmlToMarkdown, isOfficeHtml } from './html-to-markdown'
 import {
   normalizeListPrefixText,
@@ -39,6 +40,8 @@ type EventHandlerDeps = {
   onRedo?: (segments: Segment[]) => void
   onChipAdd?: (chip: ChipSegment) => void
   onImagePaste?: (file: File) => void
+  /** Receives every pasted file, images included, in place of `onImagePaste`. */
+  onFilesAdd?: OnFilesAdd
   onRawPaste?: (e: React.ClipboardEvent<HTMLDivElement>) => void
   takePendingUndoBase?: () => Segment[] | null
 }
@@ -140,6 +143,7 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
     onRedo,
     onChipAdd,
     onImagePaste,
+    onFilesAdd,
     onRawPaste,
     takePendingUndoBase,
   } = deps
@@ -190,7 +194,7 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
       const editor = editorRef.current
       if (!editor) return
 
-      // Check for image files in clipboard before processing text
+      // Check for files in clipboard before processing text
       // Some browsers/OSes provide pasted images via `items` instead of `files` (e.g. screenshots).
       // Exception: Office apps (Word especially, on macOS) put a bitmap RENDERING
       // of the copied selection on the clipboard alongside text/html; treating
@@ -203,8 +207,13 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
           const item = Array.from(e.clipboardData.items).find((i) => i.type.startsWith('image/'))
           return item?.getAsFile() ?? null
         })()
-      if (imageFile && !isOfficeHtml(html)) {
-        onImagePaste?.(imageFile)
+      const files = onFilesAdd ? getTransferFiles(e.clipboardData) : []
+      const attachFiles = () => {
+        if (files.length > 0) onFilesAdd?.(files, 'paste')
+        else if (imageFile && !onFilesAdd) onImagePaste?.(imageFile)
+      }
+      if ((imageFile || files.length > 0) && !isOfficeHtml(html)) {
+        attachFiles()
         return
       }
 
@@ -271,8 +280,8 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
         // An Office clipboard whose html/plain flavors produced no text — e.g.
         // an image or drawing object copied inside Word (its HTML is a file:///
         // <img> that converts to nothing). Fall back to the image flavor
-        // bypassed above so image-only Office copies still reach onImagePaste.
-        if (imageFile) onImagePaste?.(imageFile)
+        // bypassed above so image-only Office copies still get attached.
+        attachFiles()
         return
       }
 
@@ -370,6 +379,7 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
       onPasteCallback,
       onChipAdd,
       onImagePaste,
+      onFilesAdd,
       onRawPaste,
     ],
   )

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { Fragment, useEffect, useRef } from 'react'
 import { cn } from '@/lib/utils'
 import type { TriggerSuggestion } from './types'
 
@@ -19,6 +19,24 @@ type TriggerPopoverProps = {
 // Single source of truth for the popover height: drives both the flip-above
 // calculation and the maxHeight style.
 const POPOVER_MAX_HEIGHT = 240
+
+type SuggestionGroup = {
+  label?: string
+  /** Index of the group's first suggestion in the flat list. */
+  start: number
+  items: TriggerSuggestion[]
+}
+
+/** Splits the flat list into runs with the same `group`, keeping its order. */
+function groupSuggestions(suggestions: TriggerSuggestion[]): SuggestionGroup[] {
+  const groups: SuggestionGroup[] = []
+  suggestions.forEach((suggestion, start) => {
+    const last = groups[groups.length - 1]
+    if (last && last.label === suggestion.group) last.items.push(suggestion)
+    else groups.push({ label: suggestion.group, start, items: [suggestion] })
+  })
+  return groups
+}
 
 /**
  * Floating popover that displays trigger suggestions.
@@ -76,6 +94,34 @@ export function TriggerPopover({
       : { top: `${triggerRect.bottom + 4}px` }),
   }
 
+  const renderOption = (suggestion: TriggerSuggestion, index: number) => (
+    <button
+      key={suggestion.value}
+      ref={index === selectedIndex ? selectedRef : undefined}
+      type="button"
+      role="option"
+      aria-selected={index === selectedIndex}
+      className={cn(
+        'text-foreground flex w-full items-start gap-2 rounded-lg px-3 py-2 text-left text-sm',
+        // Leaves room for the group heading when scrolled to with the arrow keys.
+        suggestion.group && 'scroll-mt-9',
+        'hover:bg-accent cursor-pointer transition-colors',
+        index === selectedIndex && 'bg-accent',
+      )}
+      onMouseDown={(e) => {
+        e.preventDefault() // Prevent blur on the editor
+        onSelect(suggestion)
+      }}>
+      {suggestion.icon && <span className="mt-0.5 shrink-0">{suggestion.icon}</span>}
+      <div className="min-w-0 flex-1">
+        <div className="truncate font-medium">{suggestion.label}</div>
+        {suggestion.description && (
+          <div className="text-muted-foreground truncate text-xs">{suggestion.description}</div>
+        )}
+      </div>
+    </button>
+  )
+
   return (
     <div
       ref={popoverRef}
@@ -106,33 +152,20 @@ export function TriggerPopover({
           {emptyMessage}
         </div>
       ) : (
-        suggestions.map((suggestion, index) => (
-          <button
-            key={suggestion.value}
-            ref={index === selectedIndex ? selectedRef : undefined}
-            type="button"
-            role="option"
-            aria-selected={index === selectedIndex}
-            className={cn(
-              'text-foreground flex w-full items-start gap-2 rounded-lg px-3 py-2 text-left text-sm',
-              'hover:bg-accent cursor-pointer transition-colors',
-              index === selectedIndex && 'bg-accent',
-            )}
-            onMouseDown={(e) => {
-              e.preventDefault() // Prevent blur on the editor
-              onSelect(suggestion)
-            }}>
-            {suggestion.icon && <span className="mt-0.5 shrink-0">{suggestion.icon}</span>}
-            <div className="min-w-0 flex-1">
-              <div className="truncate font-medium">{suggestion.label}</div>
-              {suggestion.description && (
-                <div className="text-muted-foreground truncate text-xs">
-                  {suggestion.description}
-                </div>
-              )}
+        groupSuggestions(suggestions).map(({ label, start, items }) => {
+          const options = items.map((suggestion, i) => renderOption(suggestion, start + i))
+          if (!label) return <Fragment key={start}>{options}</Fragment>
+          return (
+            <div key={start} role="group" aria-label={label}>
+              <div
+                aria-hidden="true"
+                className="text-muted-foreground truncate px-3 pt-2 pb-1 text-xs font-medium">
+                {label}
+              </div>
+              {options}
             </div>
-          </button>
-        ))
+          )
+        })
       )}
     </div>
   )

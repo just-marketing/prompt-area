@@ -7,7 +7,7 @@ const SITE_URL = 'https://prompt-area.com'
 export const metadata: Metadata = {
   title: 'Hooks & Helpers',
   description:
-    'API reference for usePromptAreaState, useMarkdownMode (markdown / plain-text toggle), the trigger presets (mentionTrigger, commandTrigger, hashtagTrigger, callbackTrigger), and segment helpers like getChipsByTrigger.',
+    'API reference for usePromptAreaState, useMarkdownMode (markdown / plain-text toggle), usePromptHistory (recall earlier prompts), the trigger presets (mentionTrigger, commandTrigger, hashtagTrigger, callbackTrigger), and segment helpers like getChipsByTrigger.',
   alternates: { canonical: `${SITE_URL}/docs/api/hooks` },
 }
 
@@ -112,6 +112,51 @@ const { markdown, mode, toggle } = useMarkdownMode()
         <code className="font-mono">mode</code> for controlled use, and{' '}
         <code className="font-mono">onModeChange</code>. The pure{' '}
         <code className="font-mono">oppositeMode(mode)</code> helper is exported for custom toggles.
+      </DocsP>
+
+      <DocsH2 id="use-prompt-history">usePromptHistory()</DocsH2>
+      <DocsP>
+        Recalls earlier prompts with the arrow keys, as in a terminal. ArrowUp in an empty input
+        brings back the last prompt, chips included, and ArrowDown goes forward. Text the user typed
+        is never replaced. Works with PromptArea only, because CompactPromptArea has no onKeyDown
+        prop.
+      </DocsP>
+      <CodeBlock
+        code={`const { bind, clear } = usePromptAreaState()
+const history = usePromptHistory(bind)
+
+<PromptArea
+  {...bind}
+  onKeyDown={history.onKeyDown}
+  onSubmit={(segments) => {
+    history.add(segments)
+    clear()
+  }}
+/>`}
+      />
+      <PropTable
+        rows={[
+          {
+            name: 'onKeyDown',
+            type: '(e: KeyboardEvent) => void',
+            description: 'Pass to PromptArea. Handles ArrowUp and ArrowDown.',
+          },
+          {
+            name: 'add(segments)',
+            type: '(segments: Segment[]) => void',
+            description: 'Remember a prompt. Empty prompts and immediate repeats are skipped.',
+          },
+          {
+            name: 'entries',
+            type: 'Segment[][]',
+            description: 'Remembered prompts, oldest first. Save them to keep them across visits.',
+          },
+          { name: 'clear()', type: '() => void', description: 'Forget all prompts.' },
+        ]}
+      />
+      <DocsP>
+        Options, as the second argument: <code className="font-mono">initialEntries</code> and{' '}
+        <code className="font-mono">maxEntries</code> (default 50).
       </DocsP>
 
       <DocsH2 id="trigger-presets">Trigger presets</DocsH2>

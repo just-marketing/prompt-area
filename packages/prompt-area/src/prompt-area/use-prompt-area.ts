@@ -10,6 +10,7 @@ import type {
   ChipSegment,
   PromptAreaHandle,
 } from './types'
+import type { OnFilesAdd } from './use-file-drop'
 import {
   detectActiveTrigger,
   isValidTriggerPosition,
@@ -96,6 +97,7 @@ type UsePromptAreaOptions = {
   onUndo?: (segments: Segment[]) => void
   onRedo?: (segments: Segment[]) => void
   onImagePaste?: (file: File) => void
+  onFilesAdd?: OnFilesAdd
   markdown?: boolean
   markdownHeadings?: boolean
   normalizeBullets?: boolean
@@ -360,6 +362,7 @@ export function usePromptArea({
   onUndo,
   onRedo,
   onImagePaste,
+  onFilesAdd,
   markdown: markdownEnabled = true,
   markdownHeadings: headingsEnabled = false,
   normalizeBullets = true,
@@ -743,6 +746,7 @@ export function usePromptArea({
     onRedo,
     onChipAdd,
     onImagePaste,
+    onFilesAdd,
     takePendingUndoBase,
   })
   useEffect(() => {

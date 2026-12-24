@@ -160,7 +160,14 @@ export default function PromptAreaApiPage() {
           {
             name: 'onImagePaste',
             type: '(file: File) => void',
-            description: 'An image was pasted from the clipboard.',
+            description:
+              'An image was pasted from the clipboard. Not called when onFilesAdd is set.',
+          },
+          {
+            name: 'onFilesAdd',
+            type: "(files: File[], source: 'drop' | 'paste') => void",
+            description:
+              'Files were dropped or pasted, images included. Setting it makes the prompt area a drop target. Nothing is filtered, so check type, size and count here.',
           },
           { name: 'files', type: 'PromptAreaFile[]', description: 'File attachments to display.' },
           {

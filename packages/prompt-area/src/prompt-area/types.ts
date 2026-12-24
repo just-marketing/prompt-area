@@ -74,6 +74,11 @@ export type TriggerSuggestion = {
   icon?: React.ReactNode
   /** Optional arbitrary data passed through on selection */
   data?: unknown
+  /**
+   * Heading to list this suggestion under (e.g., "People"). A heading is shown
+   * wherever the group changes, so return the suggestions of one group together.
+   */
+  group?: string
 }
 
 /**
@@ -287,8 +292,18 @@ export type PromptAreaProps = {
   images?: PromptAreaImage[]
   /** Where to render the image strip relative to the text area. Defaults to 'above'. */
   imagePosition?: 'above' | 'below'
-  /** Called when the user pastes an image from clipboard. Receives the File object. */
+  /**
+   * Called when the user pastes an image from clipboard. Receives the File
+   * object. Not called when `onFilesAdd` is set.
+   */
   onImagePaste?: (file: File) => void
+  /**
+   * Called with every file the user drops on the prompt area or pastes, images
+   * included. Setting it turns the prompt area into a drop target that is
+   * highlighted while files are dragged over it. Folders are skipped. Check
+   * type, size and count here: nothing is filtered.
+   */
+  onFilesAdd?: (files: File[], source: 'drop' | 'paste') => void
   /** Called when the user clicks the remove button on an image */
   onImageRemove?: (image: PromptAreaImage) => void
   /** Called when the user clicks an image thumbnail */
