@@ -5,7 +5,7 @@ import type { ChatPromptLayoutProps } from './types'
 import { useScrollObserver } from './use-scroll-observer'
 
 const NAV_BUTTON_CLASS =
-  'pointer-events-auto rounded-full border bg-background p-2 shadow-sm text-muted-foreground hover:bg-accent hover:text-foreground transition-colors animate-in fade-in-0 zoom-in-95 duration-150'
+  'prompt-area-button pointer-events-auto rounded-full border bg-background p-2 shadow-sm text-muted-foreground hover:bg-accent hover:text-foreground transition-colors animate-in fade-in-0 zoom-in-95 duration-150'
 
 type IconProps = { className?: string }
 

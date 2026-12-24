@@ -102,7 +102,7 @@ export function TriggerPopover({
       role="option"
       aria-selected={index === selectedIndex}
       className={cn(
-        'text-foreground flex w-full items-start gap-2 rounded-lg px-3 py-2 text-left text-sm',
+        'prompt-area-button text-foreground flex w-full items-start gap-2 rounded-lg px-3 py-2 text-left text-sm',
         // Leaves room for the group heading when scrolled to with the arrow keys.
         suggestion.group && 'scroll-mt-9',
         'hover:bg-accent cursor-pointer transition-colors',

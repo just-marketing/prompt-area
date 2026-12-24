@@ -5,6 +5,23 @@
  * tap ripple, markdown markers, and stable selectors for the bars). They
  * live in the `components` layer so consumer utilities win over them.
  */
+
+/* `styles.css` ships without Tailwind's global reset, so each button the
+   components render opts out of the browser's default border, padding, grey
+   background and font through this class. It sits in `base` with no
+   specificity, so utilities and an app's own button styles still win. */
+@layer base {
+  :where(.prompt-area-button) {
+    margin: 0;
+    padding: 0;
+    border: 0 solid;
+    background-color: transparent;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+  }
+}
+
 @layer components {
   .prompt-area-chip {
     display: inline-flex;
