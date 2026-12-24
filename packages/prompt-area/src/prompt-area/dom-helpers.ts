@@ -6,7 +6,7 @@
  */
 
 import type { ChipSegment, Segment } from './types'
-import { FENCE_LINE } from './prompt-area-engine'
+import { CODE_SPAN_PATTERN, FENCE_LINE, maskCodeAsterisks } from './prompt-area-engine'
 
 const COARSE_POINTER_QUERY = '(pointer: coarse)'
 
@@ -574,12 +574,6 @@ function decorateTextNodes(
 // URL decoration
 // ---------------------------------------------------------------------------
 
-/**
- * `inline code`, delimited by one to three backticks. The second alternative
- * consumes an unpaired run of backticks whole, so none of it can open a span.
- */
-const CODE_SPAN_PATTERN = /(`{1,3})(?!`)([^`\n]+)\1(?!`)|`+/g
-
 /** URL pattern for detecting URLs in text content. Commas are allowed
  * mid-URL (e.g. Wikipedia paths); trailing punctuation is left out. */
 const URL_PATTERN = /https?:\/\/[^\s)]*[^\s).,;:!?]/g
@@ -634,10 +628,10 @@ export function decorateURLsInEditor(editor: HTMLElement, bounds?: DecorateBound
 
 /**
  * Pattern to find ***bold-italic***, **bold**, *italic* and `code` spans.
- * Whichever opens first wins, so emphasis markers inside code stay literal.
+ * Matched on {@link maskCodeAsterisks}, so emphasis markers in code stay literal.
  */
 const MARKDOWN_INLINE_PATTERN =
-  /(\*{3})(.+?)\*{3}|(\*{2})(.+?)\*{2}|(\*)(.+?)\*|(`{1,3})(?!`)([^`\n]+)\7(?!`)|`+/g
+  /(\*{3}).+?\*{3}|(\*{2}).+?\*{2}|(\*).+?\*|(`{1,3})(?!`)[^`\n]+\4(?!`)|`+/g
 
 const CODE_CLASS = 'rounded bg-muted font-mono text-[0.9em]'
 const INLINE_CODE_CLASS = `prompt-area-md-code px-1 py-0.5 ${CODE_CLASS}`
@@ -666,10 +660,12 @@ export function decorateMarkdownInEditor(editor: HTMLElement, bounds?: DecorateB
     (text) => text.includes('*') || text.includes('`'),
     (text) => {
       const spans: Decoration[] = []
-      for (const match of text.matchAll(MARKDOWN_INLINE_PATTERN)) {
-        const marker = match[1] ?? match[3] ?? match[5] ?? match[7]
+      for (const match of maskCodeAsterisks(text).matchAll(MARKDOWN_INLINE_PATTERN)) {
+        const marker = match[1] ?? match[2] ?? match[3] ?? match[4]
         if (!marker) continue // an unpaired run of backticks
-        const content = match[2] ?? match[4] ?? match[6] ?? match[8]
+        const start = match.index
+        const end = start + match[0].length
+        const content = text.slice(start + marker.length, end - marker.length)
         const isCode = marker[0] === '`'
         const body = createSpan(
           isCode ? INLINE_CODE_CLASS : EMPHASIS_CLASSES[marker.length],
@@ -684,7 +680,7 @@ export function decorateMarkdownInEditor(editor: HTMLElement, bounds?: DecorateB
           body,
           createSpan('prompt-area-md-marker', marker),
         )
-        spans.push({ start: match.index, end: match.index + match[0].length, element })
+        spans.push({ start, end, element })
       }
       return spans
     },
