@@ -152,7 +152,7 @@ export function CompactPromptArea({
     onFilesAdd,
     disabled,
     onDropped: () => promptRef.current?.focus(),
-    capture: true,
+    wrapper: true,
   })
 
   const handleSubmit = useCallback(() => {

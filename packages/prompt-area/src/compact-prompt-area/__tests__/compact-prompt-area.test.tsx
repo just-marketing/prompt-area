@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, act, cleanup, createEvent, fireEvent } from '@testing-library/react'
-import { createRef } from 'react'
+import { createRef, type DragEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { CompactPromptArea } from '../compact-prompt-area'
 import type { PromptAreaHandle, Segment } from '@/registry/new-york/blocks/prompt-area/types'
 
@@ -67,6 +68,54 @@ describe('CompactPromptArea', () => {
       expect(onFilesAdd).toHaveBeenCalledExactlyOnceWith([pdf], 'drop')
       expect(container.querySelector('[data-dragging]')).toBeNull()
       expect(screen.getByRole('textbox')).toHaveFocus()
+    })
+
+    it('leaves files to a drop target in the slot that stops propagation', () => {
+      const onFilesAdd = vi.fn()
+      const onSlotDrop = vi.fn((e: DragEvent) => e.stopPropagation())
+      const { container } = render(
+        <CompactPromptArea
+          value={empty}
+          onChange={vi.fn()}
+          onFilesAdd={onFilesAdd}
+          beforeSubmitSlot={
+            <div onDragLeave={(e) => e.stopPropagation()} onDrop={onSlotDrop}>
+              zone
+            </div>
+          }
+        />,
+      )
+      const root = container.firstElementChild
+      const zone = screen.getByText('zone')
+
+      fireEvent.dragOver(zone, { dataTransfer: data() })
+      expect(root).toHaveAttribute('data-dragging')
+      const leave = createEvent.dragLeave(zone)
+      Object.defineProperty(leave, 'relatedTarget', { value: document.body })
+      fireEvent(zone, leave)
+      expect(root).not.toHaveAttribute('data-dragging')
+
+      fireEvent.dragOver(zone, { dataTransfer: data() })
+      fireEvent.drop(zone, { dataTransfer: data() })
+      expect(onSlotDrop).toHaveBeenCalledTimes(1)
+      expect(onFilesAdd).not.toHaveBeenCalled()
+      expect(root).not.toHaveAttribute('data-dragging')
+    })
+
+    it('ignores files dropped on a portal opened from the slot', () => {
+      const onFilesAdd = vi.fn()
+      const { container } = render(
+        <CompactPromptArea
+          value={empty}
+          onChange={vi.fn()}
+          onFilesAdd={onFilesAdd}
+          beforeSubmitSlot={createPortal(<div>dialog</div>, document.body)}
+        />,
+      )
+      fireEvent.dragOver(screen.getByText('dialog'), { dataTransfer: data() })
+      expect(container.querySelector('[data-dragging]')).toBeNull()
+      fireEvent.drop(screen.getByText('dialog'), { dataTransfer: data() })
+      expect(onFilesAdd).not.toHaveBeenCalled()
     })
 
     it('receives pasted files', () => {
