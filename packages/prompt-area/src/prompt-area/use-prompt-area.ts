@@ -415,9 +415,6 @@ export function usePromptArea({
   // Guard against circular DOM <-> model syncs
   const isSyncing = useRef(false)
   const lastRenderedValue = useRef<Segment[]>([])
-  // The external value whose list-prefix normalization was last requested
-  // through onChange, until the parent answers it (see the value-sync effect).
-  const normalizationRequest = useRef<Segment[] | null>(null)
   // What the events module last passed to onChange, until the paste/cut
   // wrapper settles it (see adoptNativeEdit).
   const eventEmission = useRef<Segment[] | null>(null)
@@ -605,7 +602,6 @@ export function usePromptArea({
       }
 
       lastRenderedValue.current = segments
-      normalizationRequest.current = null
       isSyncing.current = false
     },
     [triggers, markdownEnabled, headingsEnabled],
@@ -766,7 +762,6 @@ export function usePromptArea({
     if (isSyncing.current) return
     const rendered = lastRenderedValue.current
     if (segmentsEqual(value, rendered)) {
-      normalizationRequest.current = null
       if (value === rendered || chipDataEqual(value, rendered)) return
       const chips = value.filter((seg) => seg.type === 'chip')
       if (editorRef.current && updateChipDataInEditor(editorRef.current, chips)) {
@@ -775,26 +770,20 @@ export function usePromptArea({
       }
     }
 
-    // Normalize list prefixes (e.g., "- " → "• " when markdown is on)
-    // so externally-provided segments render bullet characters correctly.
-    // Asked once per value: a parent that answers by passing the same content
-    // again has declined, so it is rendered as given instead of asking forever.
-    const requested = normalizationRequest.current
-    const declined = requested !== null && segmentsEqual(requested, value)
-    if (markdownEnabled && normalizeBullets && !declined) {
-      const normalized = normalizeListPrefixes(value, true)
-      if (normalized !== value) {
-        normalizationRequest.current = value
-        onChange(normalized)
-        return // onChange will trigger a re-render with the normalized value
-      }
-    }
-
     renderSegmentsToDOM(value)
     // An authoritative external render invalidates the trailing-input handoff:
     // the next input edits this value, not the ended composition's commit.
     postCompositionUndo.current = null
     if (events.isComposing.current) compositionBaseState.current = value
+
+    // Normalize list prefixes (e.g., "- " → "• " when markdown is on)
+    // so externally-provided segments render bullet characters correctly.
+    // Asked after drawing the value as given, which is what stays if the parent
+    // declines. An accepted conversion is drawn in this commit, before paint.
+    if (markdownEnabled && normalizeBullets) {
+      const normalized = normalizeListPrefixes(value, true)
+      if (normalized !== value) onChange(normalized)
+    }
   }, [value, renderSegmentsToDOM, markdownEnabled, normalizeBullets, onChange])
 
   // Re-render when markdown mode changes to apply/strip decorations
@@ -805,12 +794,10 @@ export function usePromptArea({
     if (prevMarkdown.current === markdownEnabled) return
     prevMarkdown.current = markdownEnabled
 
+    // Drawn before asking, as above: the parent may decline the conversion.
+    renderSegmentsToDOM(value)
     const converted = normalizeBullets ? normalizeListPrefixes(value, markdownEnabled) : value
-    if (converted !== value) {
-      onChange(converted)
-    } else {
-      renderSegmentsToDOM(value)
-    }
+    if (converted !== value) onChange(converted)
   }, [markdownEnabled, normalizeBullets, renderSegmentsToDOM, value, onChange])
 
   // Clean up undo debounce timer on unmount
@@ -1861,12 +1848,7 @@ export function usePromptArea({
         // so the final newline stays visible. Checking the actual last child
         // (not just the inserted one) also repairs a bare trailing <br> the
         // user exposed by deleting a previous sentinel.
-        const last = editor.lastChild
-        if (last && isBRElement(last) && !last.dataset.sentinel) {
-          const sentinel = document.createElement('br')
-          sentinel.dataset.sentinel = 'true'
-          editor.appendChild(sentinel)
-        }
+        appendSentinelIfNeeded(editor)
 
         decorateEditor(editor, markdownEnabled, headingsEnabled, bounds)
         return true
