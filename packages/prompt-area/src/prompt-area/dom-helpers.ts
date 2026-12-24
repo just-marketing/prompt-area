@@ -385,10 +385,11 @@ export function normalizeEditorDOM(editor: HTMLElement): boolean {
 
 /**
  * Appends the sentinel `<br>` a trailing newline needs to be visible in
- * contentEditable.
+ * contentEditable, unless it is already there.
  */
 export function appendSentinelIfNeeded(editor: HTMLElement): void {
-  if (!editor.lastChild || !isBRElement(editor.lastChild)) return
+  const last = editor.lastChild
+  if (!last || !isBRElement(last) || last.dataset.sentinel) return
   const sentinel = document.createElement('br')
   sentinel.dataset.sentinel = 'true'
   editor.appendChild(sentinel)
