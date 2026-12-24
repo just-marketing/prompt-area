@@ -18,8 +18,8 @@ name: Release
 # npm trusted publishing (OIDC), so there is no token to store or rotate. On
 # npmjs.com: prompt-area → Settings → Trusted publisher → GitHub Actions, with
 # organization `just-marketing`, repository `prompt-area`, and workflow
-# filename `release.yml`. Renaming this file breaks publishing until the
-# setting on npm is changed to match.
+# filename `release.yml`, and `npm publish` ticked under allowed actions.
+# Renaming this file breaks publishing until the setting on npm matches.
 on:
   push:
     branches: [main]
