@@ -75,6 +75,8 @@ import {
   findDOMPosition,
   getTextOffsetAtPoint,
   nodeTextContribution,
+  moveSelectionOutOfChips,
+  moveCaretByKey,
 } from './cursor-helpers'
 import { usePromptAreaEvents, getHistoryShortcut } from './use-prompt-area-events'
 import { useTriggerSearch } from './use-trigger-search'
@@ -1589,6 +1591,7 @@ export function usePromptArea({
       ) {
         return
       }
+      if (editorRef.current) moveSelectionOutOfChips(editorRef.current)
 
       // Any real keydown bounds a just-ended composition's claim on the next
       // input event: Chromium's trailing input follows compositionend with no
@@ -1756,6 +1759,12 @@ export function usePromptArea({
           autoResolveActiveTrigger(activeTrigger)
           return
         }
+      }
+
+      // 2.55. Caret movement next to a chip, where browsers go astray
+      if (editorRef.current && moveCaretByKey(editorRef.current, e)) {
+        e.preventDefault()
+        return
       }
 
       // 2.6. Tab/Shift+Tab for list indentation (only when trigger dropdown is NOT open)

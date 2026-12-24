@@ -396,7 +396,8 @@ function splitTextByTriggerPatterns(
           }
 
           const query = text.slice(i + 1, end)
-          if (query.length > 0) {
+          // A run of the trigger itself is not a query: "## Title" is a heading.
+          if (Array.from(query).some((c) => c !== char)) {
             // Treat both undefined and '' from onSelect as "no custom label"
             // and fall back to the query — an empty displayText would render
             // a blank chip.

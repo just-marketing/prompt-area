@@ -9,7 +9,12 @@ import {
   segmentsToPlainText,
 } from './prompt-area-engine'
 import { normalizeEditorDOM, safeJsonStringify, getSelectionRange } from './dom-helpers'
-import { applySelectionRange, getCursorOffset, setCursorAtOffset } from './cursor-helpers'
+import {
+  applySelectionRange,
+  getCursorOffset,
+  moveSelectionOutOfChips,
+  setCursorAtOffset,
+} from './cursor-helpers'
 import {
   serializeFragmentToPlainText,
   serializeFragmentToSegments,
@@ -114,6 +119,16 @@ export function getHistoryShortcut(
   return null
 }
 
+/** Offset in `next` right after the part that differs from `prev`. */
+function getChangeEnd(prev: string, next: string): number {
+  const shorter = Math.min(prev.length, next.length)
+  let start = 0
+  while (start < shorter && prev[start] === next[start]) start++
+  let end = 0
+  while (end < shorter - start && prev[prev.length - 1 - end] === next[next.length - 1 - end]) end++
+  return next.length - end
+}
+
 function pushDistinct(stack: Segment[][], segments: Segment[]) {
   const top = stack[stack.length - 1]
   if (!top || !segmentsEqual(top, segments)) stack.push(segments)
@@ -198,6 +213,7 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
 
       const editor = editorRef.current
       if (!editor) return
+      moveSelectionOutOfChips(editor)
 
       // Check for files in clipboard before processing text
       // Some browsers/OSes provide pasted images via `items` instead of `files` (e.g. screenshots).
@@ -238,10 +254,12 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
           range.deleteContents()
 
           // Merge pasted segments into current segments at cursor position
+          const caret = getCursorOffset(editor) ?? 0
           const beforePaste = readSegmentsFromDOM()
           const merged = insertSegmentsAtCursor(beforePaste, parsed, editor)
           onChange(merged)
           renderSegmentsToDOM(merged)
+          setCursorAtOffset(editor, caret + segmentsToPlainText(parsed).length)
 
           // Notify: internal paste with chip data preserved
           onPasteCallback?.({ segments: merged, source: 'internal' })
@@ -520,6 +538,14 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
       e.preventDefault()
       const state = undoState.current
 
+      const restore = (current: Segment[], segments: Segment[]) => {
+        onChange(segments)
+        renderSegmentsToDOM(segments)
+        if (!editorRef.current) return
+        const caret = getChangeEnd(segmentsToPlainText(current), segmentsToPlainText(segments))
+        setCursorAtOffset(editorRef.current, caret)
+      }
+
       if (shortcut === 'redo') {
         if (state.redoStack.length === 0) return true
 
@@ -529,8 +555,7 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
         const current = readSegmentsFromDOM()
         state.undoStack.push(current)
 
-        onChange(segments)
-        renderSegmentsToDOM(segments)
+        restore(current, segments)
         onRedo?.(segments)
       } else {
         // Undo: Ctrl+Z
@@ -542,14 +567,13 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
         const current = readSegmentsFromDOM()
         state.redoStack.push(current)
 
-        onChange(segments)
-        renderSegmentsToDOM(segments)
+        restore(current, segments)
         onUndo?.(segments)
       }
 
       return true
     },
-    [readSegmentsFromDOM, onChange, renderSegmentsToDOM, onUndo, onRedo],
+    [editorRef, readSegmentsFromDOM, onChange, renderSegmentsToDOM, onUndo, onRedo],
   )
 
   // A stable object: every member is a stable useCallback (or a ref), and
