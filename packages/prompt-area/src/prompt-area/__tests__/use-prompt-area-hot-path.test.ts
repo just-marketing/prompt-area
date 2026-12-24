@@ -261,3 +261,43 @@ describe('typing hot path', () => {
     expect(editor.querySelector('span[data-md]')).not.toBeNull()
   })
 })
+
+describe('typing on a decorated line', () => {
+  /** The text node after line 1's bold span, with one more character typed. */
+  function typeAfterBold(editor: HTMLDivElement, line1Span: Element): Text {
+    const tail = line1Span.nextSibling as Text
+    tail.appendData('x')
+    placeCursor(tail, tail.length)
+    return tail
+  }
+
+  it('keeps the nodes and the native caret when the decorations still hold', () => {
+    const { result, editor, onChange } = setup()
+    const { line1Span } = seedThreeLines(editor)
+    const tail = typeAfterBold(editor, line1Span)
+
+    const addRange = vi.spyOn(Selection.prototype, 'addRange')
+    act(() => result.current.handleInput())
+
+    expect(addRange).not.toHaveBeenCalled()
+    expect(line1Span.isConnected).toBe(true)
+    expect(line1Span.nextSibling).toBe(tail)
+    const last = onChange.mock.calls.at(-1)?.[0] as Segment[]
+    expect(last[0]).toEqual({ type: 'text', text: 'first **bold** linex' })
+  })
+
+  it('still places the caret when it sits right after a decoration', () => {
+    const { result, editor } = setup()
+    const { line1Span } = seedThreeLines(editor)
+    const tail = line1Span.nextSibling as Text
+    tail.deleteData(0, 1)
+    placeCursor(tail, 0)
+
+    act(() => result.current.handleInput())
+
+    // The same offset, expressed the way every caret restore expresses it.
+    const anchor = window.getSelection()?.anchorNode ?? null
+    expect(line1Span.isConnected).toBe(true)
+    expect(line1Span.contains(anchor)).toBe(true)
+  })
+})

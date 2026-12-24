@@ -1,7 +1,7 @@
 'use client'
 
 import { cn } from '@/lib/utils'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type {
   Segment,
   TriggerConfig,
@@ -16,6 +16,7 @@ import {
   segmentsToPlainText,
   plainTextToSegments,
   segmentsEqual,
+  chipDataEqual,
   resolveChip,
   removeChipAtIndex,
   revertChipAtIndex,
@@ -51,7 +52,12 @@ import {
   normalizeEditorDOM,
   decorateEditor,
   stripDecorationsInRange,
+  redecorateLine,
   safeJsonStringify,
+  writeChipData,
+  updateChipDataInEditor,
+  appendSentinelIfNeeded,
+  restoreRenderedShape,
   getSelectionRange,
   isCoarsePrimaryPointer,
 } from './dom-helpers'
@@ -126,6 +132,12 @@ type UsePromptAreaReturn = {
 
 /** Debounce interval for grouping typed characters into a single undo snapshot */
 const UNDO_DEBOUNCE_MS = 300
+
+/** Default for `triggers`: one identity, so callbacks built on it stay stable. */
+const NO_TRIGGERS: TriggerConfig[] = []
+
+/** `useLayoutEffect`, minus the warning React 18 logs for it during SSR. */
+const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 // ---------------------------------------------------------------------------
 // Single-pass editor scan (typing hot path)
@@ -335,7 +347,7 @@ export function findLineBounds(
 export function usePromptArea({
   value,
   onChange,
-  triggers = [],
+  triggers = NO_TRIGGERS,
   disabled = false,
   onSubmit,
   onEscape,
@@ -403,6 +415,12 @@ export function usePromptArea({
   // Guard against circular DOM <-> model syncs
   const isSyncing = useRef(false)
   const lastRenderedValue = useRef<Segment[]>([])
+  // The external value whose list-prefix normalization was last requested
+  // through onChange, until the parent answers it (see the value-sync effect).
+  const normalizationRequest = useRef<Segment[] | null>(null)
+  // What the events module last passed to onChange, until the paste/cut
+  // wrapper settles it (see adoptNativeEdit).
+  const eventEmission = useRef<Segment[] | null>(null)
 
   // The last model handleInput's ordered-list check settled (renumbered, or
   // proven run-free), with its plain text. Keyed on the segments reference:
@@ -548,12 +566,7 @@ export function usePromptArea({
           chip.dataset.chipTrigger = seg.trigger
           chip.dataset.chipValue = seg.value
           chip.dataset.chipDisplay = seg.displayText
-          if (seg.data !== undefined) {
-            const json = safeJsonStringify(seg.data)
-            if (json) {
-              chip.dataset.chipData = json
-            }
-          }
+          writeChipData(chip, seg.data)
           if (seg.autoResolved) {
             chip.dataset.chipAutoResolved = 'true'
           }
@@ -572,12 +585,7 @@ export function usePromptArea({
         }
       }
 
-      // Append sentinel <br> so trailing newlines are visible in contentEditable
-      if (editor.lastChild && isBRElement(editor.lastChild)) {
-        const sentinel = document.createElement('br')
-        sentinel.dataset.sentinel = 'true'
-        editor.appendChild(sentinel)
-      }
+      appendSentinelIfNeeded(editor)
 
       // Decorate URLs, markdown formatting, and list bullets in text nodes
       decorateEditor(editor, markdownEnabled, headingsEnabled)
@@ -597,6 +605,7 @@ export function usePromptArea({
       }
 
       lastRenderedValue.current = segments
+      normalizationRequest.current = null
       isSyncing.current = false
     },
     [triggers, markdownEnabled, headingsEnabled],
@@ -714,10 +723,18 @@ export function usePromptArea({
   // Wire up edge-case event handlers
   // -----------------------------------------------------------------------
 
+  const emitFromEvents = useCallback(
+    (segments: Segment[]) => {
+      eventEmission.current = segments
+      onChange(segments)
+    },
+    [onChange],
+  )
+
   const events = usePromptAreaEvents({
     editorRef,
     readSegmentsFromDOM,
-    onChange,
+    onChange: emitFromEvents,
     renderSegmentsToDOM,
     runTriggerDetection,
     dismissTrigger,
@@ -738,17 +755,36 @@ export function usePromptArea({
 
   // -----------------------------------------------------------------------
   // Sync value prop -> DOM on external changes
+  //
+  // A layout effect, because it must run inside the commit that delivered
+  // `value`. A passive effect can stay pending until the next input event,
+  // whose handler moves lastRenderedValue on first; the late effect then takes
+  // its older value for an external change and renders it over what was typed.
   // -----------------------------------------------------------------------
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (isSyncing.current) return
-    if (segmentsEqual(value, lastRenderedValue.current)) return
+    const rendered = lastRenderedValue.current
+    if (segmentsEqual(value, rendered)) {
+      normalizationRequest.current = null
+      if (value === rendered || chipDataEqual(value, rendered)) return
+      const chips = value.filter((seg) => seg.type === 'chip')
+      if (editorRef.current && updateChipDataInEditor(editorRef.current, chips)) {
+        lastRenderedValue.current = value
+        return
+      }
+    }
 
     // Normalize list prefixes (e.g., "- " → "• " when markdown is on)
     // so externally-provided segments render bullet characters correctly.
-    if (markdownEnabled && normalizeBullets) {
+    // Asked once per value: a parent that answers by passing the same content
+    // again has declined, so it is rendered as given instead of asking forever.
+    const requested = normalizationRequest.current
+    const declined = requested !== null && segmentsEqual(requested, value)
+    if (markdownEnabled && normalizeBullets && !declined) {
       const normalized = normalizeListPrefixes(value, true)
       if (normalized !== value) {
+        normalizationRequest.current = value
         onChange(normalized)
         return // onChange will trigger a re-render with the normalized value
       }
@@ -759,13 +795,13 @@ export function usePromptArea({
     // the next input edits this value, not the ended composition's commit.
     postCompositionUndo.current = null
     if (events.isComposing.current) compositionBaseState.current = value
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- events.isComposing is a ref: identity-stable, and .current reads must not re-run the effect
   }, [value, renderSegmentsToDOM, markdownEnabled, normalizeBullets, onChange])
 
   // Re-render when markdown mode changes to apply/strip decorations
-  // Also convert bullet characters: • ↔ - in text segments
+  // Also convert bullet characters: • ↔ - in text segments. A layout effect for
+  // the same reason as the value sync above.
   const prevMarkdown = useRef(markdownEnabled)
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (prevMarkdown.current === markdownEnabled) return
     prevMarkdown.current = markdownEnabled
 
@@ -995,18 +1031,25 @@ export function usePromptArea({
         // node: the offset then maps back to that same node at that same
         // offset. Any other anchor (inside a chip, at an element boundary)
         // can resolve to a different-but-equivalent spot, and re-placing it is
-        // what normalizes that — so those keep the restore. A caret inside a
-        // decoration is covered too: every decoration on the caret's line is
-        // stripped below, which reports a mutation.
+        // what normalizes that — so those keep the restore. So does offset 0
+        // on a decorated line, where the end of the decoration before it is
+        // the same position.
         let needsCaretRestore = true
         if (scopedEligible && !imeDirty.current) {
           if (selRange && selRange.collapsed && editor.contains(selRange.startContainer)) {
             const bounds = findLineBounds(editor, selRange.startContainer, selRange.startOffset)
             if (bounds) {
-              const stripped = stripDecorationsInRange(editor, bounds)
-              const decorated = decorateEditor(editor, markdownEnabled, headingsEnabled, bounds)
+              // Read ahead of the mutation, which moves a live range.
+              const { startContainer, startOffset } = selRange
+              const { mutated, decorated } = redecorateLine(
+                editor,
+                markdownEnabled,
+                headingsEnabled,
+                bounds,
+              )
               scoped = true
-              needsCaretRestore = stripped || decorated || !isTextNode(selRange.startContainer)
+              needsCaretRestore =
+                mutated || !isTextNode(startContainer) || (decorated && startOffset === 0)
             }
           }
         }
@@ -2060,11 +2103,56 @@ export function usePromptArea({
     events.handleBlur()
   }, [events])
 
+  // Paste and cut edit the live DOM and emit what it now holds. Finish that DOM
+  // the way renderSegmentsToDOM would (sentinel, decorations, caret) and record
+  // it as rendered, so the value coming back is not drawn a second time.
+  // Whenever the DOM isn't simply `emitted`, leave it unrecorded: the value-sync
+  // effect then handles it as it does any other value.
+  const adoptNativeEdit = useCallback(
+    (emitted: Segment[]) => {
+      const editor = editorRef.current
+      if (!editor || emitted.length === 0 || emitted === lastRenderedValue.current) return
+      // The value-sync effect owns list-prefix normalization.
+      if (markdownEnabled && normalizeBullets && normalizeListPrefixes(emitted, true) !== emitted) {
+        return
+      }
+      // A consumer callback may have edited the content since.
+      if (!segmentsEqual(readSegmentsFromDOM(), emitted)) return
+
+      const caret = getCursorOffset(editor)
+      if (!restoreRenderedShape(editor)) return
+      decorateEditor(editor, markdownEnabled, headingsEnabled)
+      if (caret !== null) setCursorAtOffset(editor, caret)
+
+      lastRenderedValue.current = emitted
+      imeDirty.current = false
+      // Same bookkeeping as an external render: this edit supersedes the
+      // composition's trailing-input claim and rebases a running composition.
+      postCompositionUndo.current = null
+      if (events.isComposing.current) compositionBaseState.current = emitted
+    },
+    [readSegmentsFromDOM, markdownEnabled, headingsEnabled, normalizeBullets, events],
+  )
+
+  const runNativeEdit = useCallback(
+    (
+      handler: (e: React.ClipboardEvent<HTMLDivElement>) => void,
+      e: React.ClipboardEvent<HTMLDivElement>,
+    ) => {
+      eventEmission.current = null
+      handler(e)
+      const emitted = eventEmission.current
+      eventEmission.current = null
+      if (emitted) adoptNativeEdit(emitted)
+    },
+    [adoptNativeEdit],
+  )
+
   const eventHandlers = useMemo(
     () => ({
-      onPaste: events.handlePaste,
+      onPaste: (e: React.ClipboardEvent<HTMLDivElement>) => runNativeEdit(events.handlePaste, e),
       onCopy: events.handleCopy,
-      onCut: events.handleCut,
+      onCut: (e: React.ClipboardEvent<HTMLDivElement>) => runNativeEdit(events.handleCut, e),
       onDrop: events.handleDrop,
       onDragOver: events.handleDragOver,
       onCompositionStart: handleCompositionStart,
@@ -2072,6 +2160,7 @@ export function usePromptArea({
       onBlur: handleBlur,
     }),
     [
+      runNativeEdit,
       events.handlePaste,
       events.handleCopy,
       events.handleCut,
