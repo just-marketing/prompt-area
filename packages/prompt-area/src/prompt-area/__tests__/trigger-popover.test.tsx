@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, within } from '@testing-library/react'
 import { TriggerPopover } from '../trigger-popover'
 import type { TriggerSuggestion } from '../types'
 
@@ -147,5 +147,32 @@ describe('TriggerPopover', () => {
   it('renders with loading state when suggestions are present but loading is true', () => {
     render(<TriggerPopover {...defaultProps({ loading: true })} />)
     expect(screen.getByText('Loading suggestions...')).toBeInTheDocument()
+  })
+
+  it('lists grouped suggestions under headings and keeps the flat index', () => {
+    const onSelect = vi.fn()
+    const suggestions: TriggerSuggestion[] = [
+      { value: 'help', label: 'Help' },
+      { value: 'ada', label: 'Ada', group: 'People' },
+      { value: 'alan', label: 'Alan', group: 'People' },
+      // The same value may appear in two groups.
+      { value: 'ada', label: 'ada.md', group: 'Files' },
+    ]
+    render(<TriggerPopover {...defaultProps({ suggestions, selectedIndex: 3, onSelect })} />)
+
+    const people = screen.getByRole('group', { name: 'People' })
+    const files = screen.getByRole('group', { name: 'Files' })
+    expect(within(people).getAllByRole('option')).toHaveLength(2)
+    expect(within(files).getByRole('option')).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getAllByRole('option')).toHaveLength(4)
+    expect(screen.getAllByRole('group')).toHaveLength(2)
+
+    fireEvent.mouseDown(within(files).getByRole('option'))
+    expect(onSelect).toHaveBeenCalledWith(suggestions[3])
+  })
+
+  it('renders no groups when no suggestion has one', () => {
+    render(<TriggerPopover {...defaultProps()} />)
+    expect(screen.queryByRole('group')).toBeNull()
   })
 })

@@ -7,6 +7,7 @@ import { usePromptArea } from './use-prompt-area'
 import { BLUR_DELAY_MS } from './use-prompt-area-events'
 import { TriggerPopover } from './trigger-popover'
 import { AnimatedPlaceholder } from './animated-placeholder'
+import { useFileDrop } from './use-file-drop'
 import { ImageStrip } from './image-strip'
 import { FileStrip } from './file-strip'
 
@@ -75,6 +76,7 @@ export function PromptArea({
   images = [],
   imagePosition = 'above',
   onImagePaste,
+  onFilesAdd,
   onImageRemove,
   onImageClick,
   files = [],
@@ -122,12 +124,15 @@ export function PromptArea({
     onUndo,
     onRedo,
     onImagePaste,
+    onFilesAdd: disabled ? undefined : onFilesAdd,
     markdown,
     markdownHeadings,
     normalizeBullets,
     submitOnEnter,
     maxLength,
   })
+
+  const { isDragging, dropProps } = useFileDrop({ onFilesAdd, disabled, onDropped: handle.focus })
 
   // Expose imperative handle via ref
   useImperativeHandle(ref, () => handle, [handle])
@@ -337,7 +342,14 @@ export function PromptArea({
   // it cascades to the editor AND the placeholder overlays — and a consumer can
   // override all three at once via `className` (e.g. `text-base leading-6`).
   return (
-    <div className={cn('prompt-area-container relative text-sm leading-relaxed', className)}>
+    <div
+      {...dropProps}
+      data-dragging={isDragging || undefined}
+      className={cn(
+        'prompt-area-container relative text-sm leading-relaxed',
+        isDragging && 'outline-ring rounded-md outline-2 outline-offset-4 outline-dashed',
+        className,
+      )}>
       {imagePosition === 'above' && imageStrip}
       {filePosition === 'above' && fileStrip}
 

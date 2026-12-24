@@ -2,14 +2,19 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { DocsLead, DocsP, DocsH2 } from '@/components/docs/docs-primitives'
 import { DocsExample } from '@/components/docs/docs-example'
-import { DxHelpersExample, dxHelpersCode } from '@/app/examples'
+import {
+  DxHelpersExample,
+  dxHelpersCode,
+  PromptHistoryExample,
+  promptHistoryCode,
+} from '@/app/examples'
 
 const SITE_URL = 'https://prompt-area.com'
 
 export const metadata: Metadata = {
   title: 'DX Helpers',
   description:
-    'Live example of the Prompt Area developer-experience layer: usePromptAreaState, the trigger presets, and getChipsByTrigger working together.',
+    'Live examples of the Prompt Area developer-experience layer: usePromptAreaState, the trigger presets, getChipsByTrigger, and usePromptHistory for recalling earlier prompts.',
   alternates: { canonical: `${SITE_URL}/docs/examples/dx-helpers` },
 }
 
@@ -22,13 +27,20 @@ export default function DxHelpersExamplesPage() {
         helpers to read structured data back out.
       </DocsLead>
 
-      <DocsH2 id="example">Example</DocsH2>
+      <DocsH2 id="example">Examples</DocsH2>
       <DocsExample
         id="demo"
         title="usePromptAreaState + presets + getChipsByTrigger"
         description="Manage state with usePromptAreaState(), wire triggers with mentionTrigger() / commandTrigger() / hashtagTrigger(), and inspect segments with getChipsByTrigger()."
         code={dxHelpersCode}>
         <DxHelpersExample />
+      </DocsExample>
+      <DocsExample
+        id="prompt-history"
+        title="Recall earlier prompts"
+        description="Press ↑ in an empty input to bring back the last prompt, and again for older ones. ↓ goes forward. Editing a recalled prompt gives the arrow keys back."
+        code={promptHistoryCode}>
+        <PromptHistoryExample />
       </DocsExample>
 
       <DocsP>

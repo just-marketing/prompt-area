@@ -127,6 +127,7 @@ A: Yes. Prompt Area is designed for Next.js and React projects and is a drop-in 
 
 - [usePromptAreaState Hook](https://prompt-area.com/docs/examples/dx-helpers): Convenience hook that manages segments, ref, and derived state (plainText, isEmpty, hasChips, chips) with a single `bind` spread
 - [useMarkdownMode Hook](https://prompt-area.com/docs/examples/formatting): Toggles PromptArea between its markdown and plain-text variants (non-destructive); returns `markdown`, `mode`, `toggle` — pair with the `a-large-small` (ALargeSmall) icon
+- [usePromptHistory Hook](https://prompt-area.com/docs/examples/dx-helpers): Recalls earlier prompts with ArrowUp in an empty input; returns `entries`, `add`, `clear`, `onKeyDown`
 - [Trigger Presets](https://prompt-area.com/docs/examples/dx-helpers): Pre-built factories — mentionTrigger(), commandTrigger(), hashtagTrigger(), callbackTrigger() — for common trigger patterns
 - [Segment Helpers](https://prompt-area.com/docs/examples/dx-helpers): Utility functions — text(), chip(), isSegmentsEmpty(), hasChips(), getChips(), getChipsByTrigger(), segmentsToPlainText()
 - [Imperative API](https://prompt-area.com/docs/components/prompt-area): Ref methods — focus(), blur(), insertChip(), getPlainText(), clear() — for programmatic control
@@ -137,6 +138,7 @@ A: Yes. Prompt Area is designed for Next.js and React projects and is a drop-in 
 - [Basic](https://prompt-area.com/docs/components/prompt-area): Plain text input with no triggers
 - [Rotating Placeholders](https://prompt-area.com/docs/examples/formatting): Animated cycling through placeholder texts
 - [@Mentions](https://prompt-area.com/docs/examples/triggers): Trigger-based user mentions with dropdown
+- [Grouped Suggestions](https://prompt-area.com/docs/examples/triggers): Suggestions listed under headings with `group`
 - [/Commands](https://prompt-area.com/docs/examples/triggers): Start-of-line command triggers
 - [#Tags](https://prompt-area.com/docs/examples/triggers): Auto-resolving hashtag triggers on space
 - [Callback](https://prompt-area.com/docs/examples/triggers): Callback mode triggers (e.g., file pickers)
@@ -144,7 +146,7 @@ A: Yes. Prompt Area is designed for Next.js and React projects and is a drop-in 
 - [Markdown](https://prompt-area.com/docs/examples/formatting): Inline bold, italic, URLs, and list formatting
 - [Copy & Paste](https://prompt-area.com/docs/examples/attachments): Chip data preservation and trigger auto-resolution
 - [Image Attachments](https://prompt-area.com/docs/examples/attachments): Paste screenshots with loading states, removal, and configurable placement
-- [File Attachments](https://prompt-area.com/docs/examples/attachments): Attach files with type icons, metadata, and a collapsible "+N more" strip
+- [File Attachments](https://prompt-area.com/docs/examples/attachments): Drop, paste or attach files with `onFilesAdd`; type icons, metadata, and a collapsible "+N more" strip
 - [Vercel AI SDK](https://prompt-area.com/docs/examples/vercel-ai-sdk): Stream chat completions with the Vercel AI SDK — PromptArea is the composer; read plain text and structured chips and send them to your model
 - [Collaborative Editing](https://prompt-area.com/docs/examples/collaborative): Real-time multi-user editing with shared PromptArea segment state synced over WebSockets
 - [Claude Code–Style Input](https://prompt-area.com/styles#claude-code): Full composition of PromptArea, ActionBar, and StatusBar replicating a Claude Code–style chat input with plan mode and model selector

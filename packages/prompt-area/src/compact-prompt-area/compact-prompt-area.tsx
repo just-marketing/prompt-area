@@ -88,6 +88,7 @@ export function CompactPromptArea({
   onPaste,
   images,
   onImagePaste,
+  onFilesAdd,
   onImageRemove,
   files,
   onFileRemove,
@@ -199,6 +200,7 @@ export function CompactPromptArea({
           onPaste={onPaste}
           images={images}
           onImagePaste={onImagePaste}
+          onFilesAdd={onFilesAdd}
           onImageRemove={onImageRemove}
           files={files}
           onFileRemove={onFileRemove}

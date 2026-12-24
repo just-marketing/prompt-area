@@ -227,6 +227,7 @@ function MentionsExample() {
 | `images`       | `PromptAreaImage[]`             | -              | Array of image attachments to display       |
 | `imagePosition`| `'above' \| 'below'`            | `'above'`      | Where to render images relative to text     |
 | `onImagePaste` | `(file: File) => void`          | -              | Called when user pastes an image             |
+| `onFilesAdd`   | `(files: File[], source: 'drop' \| 'paste') => void` | - | Called with every dropped or pasted file, images included. Makes the prompt area a drop target and replaces `onImagePaste`. Folders are skipped; nothing else is filtered |
 | `onImageRemove`| `(image: PromptAreaImage) => void` | -           | Called when user removes an image            |
 | `onImageClick` | `(image: PromptAreaImage) => void` | -           | Called when user clicks an image             |
 | `files`        | `PromptAreaFile[]`              | -              | Array of file attachments to display         |
@@ -293,6 +294,7 @@ type TriggerSuggestion = {
   description?: string    // Optional description below label
   icon?: React.ReactNode  // Optional icon before label
   data?: unknown          // Arbitrary data passed through on selection
+  group?: string          // Heading to list it under; keep one group's suggestions together
 }
 ```
 
@@ -349,6 +351,7 @@ type PromptAreaFile = {
 | `Tab`               | Indent list item (markdown mode only)    |
 | `Shift+Tab`         | Outdent list item (markdown mode only)   |
 | `ArrowUp/Down`      | Navigate dropdown suggestions            |
+| `ArrowUp` when empty | Recall earlier prompts (with `usePromptHistory`) |
 | `Backspace` on chip | Delete chip (or revert if auto-resolved) |
 | `Space`             | Auto-resolve trigger (if `resolveOnSpace: true` and query non-empty) |
 
@@ -511,6 +514,34 @@ function ChatInput() {
 ### Lower-level hook: usePromptArea
 
 For advanced cases, a lower-level `usePromptArea(options)` hook is also exported. It drives the editor's internal segment state and ref wiring directly. Most apps should prefer `usePromptAreaState` (above) or the controlled `value` / `onChange` props; reach for `usePromptArea` only when you need fine-grained control over the editor internals.
+
+## usePromptHistory Hook
+
+Recalls earlier prompts with the arrow keys, as in a terminal. ArrowUp in an empty input brings back the last prompt (chips and their data included), again for older ones; ArrowDown goes forward and ends on an empty input. Editing a recalled prompt, or moving the caret away from its end, returns the arrows to normal caret movement. Typed text is never replaced.
+
+```tsx
+import { PromptArea } from '@/components/prompt-area'
+import { usePromptAreaState } from '@/components/use-prompt-area-state'
+import { usePromptHistory } from '@/components/use-prompt-history'
+
+function Composer() {
+  const { bind, clear } = usePromptAreaState()
+  const history = usePromptHistory(bind)
+
+  return (
+    <PromptArea
+      {...bind}
+      onKeyDown={history.onKeyDown}
+      onSubmit={(segments) => {
+        history.add(segments)
+        clear()
+      }}
+    />
+  )
+}
+```
+
+`usePromptHistory(bind, { initialEntries?, maxEntries? = 50 })` returns `{ entries, add, clear, onKeyDown }`. `entries` is oldest first; save it and pass it back as `initialEntries` to keep prompts across visits. `add` skips empty prompts and immediate repeats.
 
 ## useMarkdownMode Hook
 
@@ -716,7 +747,7 @@ npx shadcn@latest add https://prompt-area.com/r/compact-prompt-area.json
 
 #### CompactPromptArea Props
 
-Accepts all core PromptArea props (`value`, `onChange`, `triggers`, `placeholder`, `disabled`, `markdown`, `onSubmit`, `onEscape`, `onChipClick`, `onChipAdd`, `onChipDelete`, `onPaste`, `images`, `onImagePaste`, `onImageRemove`, `files`, `onFileRemove`), plus:
+Accepts all core PromptArea props (`value`, `onChange`, `triggers`, `placeholder`, `disabled`, `markdown`, `onSubmit`, `onEscape`, `onChipClick`, `onChipAdd`, `onChipDelete`, `onPaste`, `images`, `onImagePaste`, `onFilesAdd`, `onImageRemove`, `files`, `onFileRemove`), plus:
 
 | Prop               | Type              | Default      | Description                                         |
 | ------------------ | ----------------- | ------------ | --------------------------------------------------- |
@@ -1069,7 +1100,7 @@ When `markdown={true}`:
 4. Internal paste uses the JSON format to preserve chip data (value, displayText, arbitrary payload)
 
 ### Paste Flow
-1. Check for image files first (via `files` or `items` on the clipboard event) → calls `onImagePaste`
+1. Check for files first (via `files` or `items` on the clipboard event) → calls `onFilesAdd` with all of them, or `onImagePaste` with the first image when `onFilesAdd` is not set. Office apps put a picture of copied text on the clipboard, so their text wins
 2. Check for internal segment JSON (`text/prompt-area-segments`) → restore chips with full data
 3. Fall back to plain text (`text/plain`)
 4. Multi-line paste: splits by `\n`, inserts BR elements between lines

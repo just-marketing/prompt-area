@@ -169,11 +169,13 @@ How Prompt Area stacks up against popular alternatives:
 - **Inline markdown** — Live preview of `**bold**`, `*italic*`, and `***bold-italic***`
 - **URL detection** — Auto-links URLs with Cmd/Ctrl+Click to open
 - **List auto-formatting** — Type `- ` or `* ` to start bullet lists with Tab/Shift+Tab indentation
+- **Grouped suggestions** — List suggestions under headings, such as People and Files under one `@`
+- **Prompt recall** — `usePromptHistory()` brings back earlier prompts with the up arrow
 - **Undo/redo** — Full history with debounced snapshots
 - **Copy/paste** — Preserves chip data internally, auto-resolves triggers on external paste
 - **IME support** — Proper composition handling for CJK input
 - **Auto-grow** — Expands on focus, shrinks on blur
-- **File & image attachments** — Paste screenshots or attach files with thumbnails, loading states, and remove buttons
+- **File & image attachments** — Drop, paste or attach files and screenshots, with thumbnails, loading states, and remove buttons
 - **Rotating placeholders** — Pass a `string[]` placeholder to animate between texts
 - **Keyboard shortcuts** — Bold, italic, submit, dismiss, and more
 - **Imperative API** — `focus()`, `blur()`, `insertChip()`, `getPlainText()`, `clear()`
@@ -183,39 +185,40 @@ How Prompt Area stacks up against popular alternatives:
 
 ### `PromptAreaProps`
 
-| Prop            | Type                               | Default        | Description                                                  |
-| --------------- | ---------------------------------- | -------------- | ------------------------------------------------------------ |
-| `value`         | `Segment[]`                        | required       | Controlled segment array                                     |
-| `onChange`      | `(segments: Segment[]) => void`    | required       | Called on content changes                                    |
-| `triggers`      | `TriggerConfig[]`                  | `[]`           | Trigger character configurations                             |
-| `placeholder`   | `string \| string[]`               | —              | Placeholder text when empty; an array animates between items |
-| `className`     | `string`                           | —              | CSS class for the container                                  |
-| `disabled`      | `boolean`                          | `false`        | Disable the input                                            |
-| `markdown`      | `boolean`                          | —              | Enable inline markdown rendering                             |
-| `onSubmit`      | `(segments: Segment[]) => void`    | —              | Called on Enter (without Shift)                              |
-| `onEscape`      | `() => void`                       | —              | Called on Escape                                             |
-| `onChipClick`   | `(chip: ChipSegment) => void`      | —              | Called when a chip is clicked                                |
-| `onChipAdd`     | `(chip: ChipSegment) => void`      | —              | Called when a chip is added                                  |
-| `onChipDelete`  | `(chip: ChipSegment) => void`      | —              | Called when a chip is deleted                                |
-| `onLinkClick`   | `(url: string) => void`            | —              | Called on Cmd/Ctrl+Click on a URL                            |
-| `onPaste`       | `(data) => void`                   | —              | Called after paste with segments and source                  |
-| `onUndo`        | `(segments: Segment[]) => void`    | —              | Called after undo                                            |
-| `onRedo`        | `(segments: Segment[]) => void`    | —              | Called after redo                                            |
-| `minHeight`     | `number`                           | `80`           | Minimum height in pixels                                     |
-| `maxHeight`     | `number`                           | —              | Maximum height in pixels                                     |
-| `autoFocus`     | `boolean`                          | `false`        | Auto-focus on mount                                          |
-| `autoGrow`      | `boolean`                          | `false`        | Expand on focus, shrink on blur                              |
-| `aria-label`    | `string`                           | `'Text input'` | Accessible label                                             |
-| `data-test-id`  | `string`                           | —              | Test ID for e2e testing                                      |
-| `images`        | `PromptAreaImage[]`                | —              | Image attachments to display                                 |
-| `imagePosition` | `'above' \| 'below'`               | `'above'`      | Image strip placement relative to the text                   |
-| `onImagePaste`  | `(file: File) => void`             | —              | Called when an image is pasted                               |
-| `onImageRemove` | `(image: PromptAreaImage) => void` | —              | Called when an image's remove button is clicked              |
-| `onImageClick`  | `(image: PromptAreaImage) => void` | —              | Called when an image thumbnail is clicked                    |
-| `files`         | `PromptAreaFile[]`                 | —              | File attachments to display                                  |
-| `filePosition`  | `'above' \| 'below'`               | `'above'`      | File strip placement relative to the text                    |
-| `onFileRemove`  | `(file: PromptAreaFile) => void`   | —              | Called when a file's remove button is clicked                |
-| `onFileClick`   | `(file: PromptAreaFile) => void`   | —              | Called when a file attachment is clicked                     |
+| Prop            | Type                                                 | Default        | Description                                                                         |
+| --------------- | ---------------------------------------------------- | -------------- | ----------------------------------------------------------------------------------- |
+| `value`         | `Segment[]`                                          | required       | Controlled segment array                                                            |
+| `onChange`      | `(segments: Segment[]) => void`                      | required       | Called on content changes                                                           |
+| `triggers`      | `TriggerConfig[]`                                    | `[]`           | Trigger character configurations                                                    |
+| `placeholder`   | `string \| string[]`                                 | —              | Placeholder text when empty; an array animates between items                        |
+| `className`     | `string`                                             | —              | CSS class for the container                                                         |
+| `disabled`      | `boolean`                                            | `false`        | Disable the input                                                                   |
+| `markdown`      | `boolean`                                            | —              | Enable inline markdown rendering                                                    |
+| `onSubmit`      | `(segments: Segment[]) => void`                      | —              | Called on Enter (without Shift)                                                     |
+| `onEscape`      | `() => void`                                         | —              | Called on Escape                                                                    |
+| `onChipClick`   | `(chip: ChipSegment) => void`                        | —              | Called when a chip is clicked                                                       |
+| `onChipAdd`     | `(chip: ChipSegment) => void`                        | —              | Called when a chip is added                                                         |
+| `onChipDelete`  | `(chip: ChipSegment) => void`                        | —              | Called when a chip is deleted                                                       |
+| `onLinkClick`   | `(url: string) => void`                              | —              | Called on Cmd/Ctrl+Click on a URL                                                   |
+| `onPaste`       | `(data) => void`                                     | —              | Called after paste with segments and source                                         |
+| `onUndo`        | `(segments: Segment[]) => void`                      | —              | Called after undo                                                                   |
+| `onRedo`        | `(segments: Segment[]) => void`                      | —              | Called after redo                                                                   |
+| `minHeight`     | `number`                                             | `80`           | Minimum height in pixels                                                            |
+| `maxHeight`     | `number`                                             | —              | Maximum height in pixels                                                            |
+| `autoFocus`     | `boolean`                                            | `false`        | Auto-focus on mount                                                                 |
+| `autoGrow`      | `boolean`                                            | `false`        | Expand on focus, shrink on blur                                                     |
+| `aria-label`    | `string`                                             | `'Text input'` | Accessible label                                                                    |
+| `data-test-id`  | `string`                                             | —              | Test ID for e2e testing                                                             |
+| `images`        | `PromptAreaImage[]`                                  | —              | Image attachments to display                                                        |
+| `imagePosition` | `'above' \| 'below'`                                 | `'above'`      | Image strip placement relative to the text                                          |
+| `onImagePaste`  | `(file: File) => void`                               | —              | Called when an image is pasted                                                      |
+| `onFilesAdd`    | `(files: File[], source: 'drop' \| 'paste') => void` | —              | Called with every dropped or pasted file, images included (replaces `onImagePaste`) |
+| `onImageRemove` | `(image: PromptAreaImage) => void`                   | —              | Called when an image's remove button is clicked                                     |
+| `onImageClick`  | `(image: PromptAreaImage) => void`                   | —              | Called when an image thumbnail is clicked                                           |
+| `files`         | `PromptAreaFile[]`                                   | —              | File attachments to display                                                         |
+| `filePosition`  | `'above' \| 'below'`                                 | `'above'`      | File strip placement relative to the text                                           |
+| `onFileRemove`  | `(file: PromptAreaFile) => void`                     | —              | Called when a file's remove button is clicked                                       |
+| `onFileClick`   | `(file: PromptAreaFile) => void`                     | —              | Called when a file attachment is clicked                                            |
 
 ### `PromptAreaHandle` (ref)
 
@@ -313,6 +316,24 @@ const { markdown, mode, toggle } = useMarkdownMode()
 </button>
 ```
 
+`usePromptHistory()` recalls earlier prompts with the arrow keys, as in a terminal. ArrowUp in an empty input brings back the last prompt, chips included, and typed text is never replaced:
+
+```tsx
+import { usePromptHistory } from '@/components/use-prompt-history'
+
+const { bind, clear } = usePromptAreaState()
+const history = usePromptHistory(bind)
+
+<PromptArea
+  {...bind}
+  onKeyDown={history.onKeyDown}
+  onSubmit={(segments) => {
+    history.add(segments)
+    clear()
+  }}
+/>
+```
+
 Also available: `callbackTrigger()` for callback-mode triggers, and segment helpers — `text()`, `chip()`, `isSegmentsEmpty()`, `hasChips()`, `getChips()`, `segmentsToPlainText()`, `plainTextToSegments()`. See [llms-full.txt](https://prompt-area.com/llms-full.txt) for the complete reference.
 
 ## Chip Customization
@@ -341,18 +362,19 @@ const triggers: TriggerConfig[] = [
 
 ## Keyboard Shortcuts
 
-| Shortcut            | Action                                         |
-| ------------------- | ---------------------------------------------- |
-| `Enter`             | Submit, or newline on touch (or continue list) |
-| `Shift+Enter`       | Insert newline                                 |
-| `Escape`            | Dismiss dropdown / fire onEscape               |
-| `Cmd/Ctrl+B`        | Toggle **bold**                                |
-| `Cmd/Ctrl+I`        | Toggle _italic_                                |
-| `Cmd/Ctrl+Z`        | Undo                                           |
-| `Cmd/Ctrl+Shift+Z`  | Redo (also `Ctrl+Y`)                           |
-| `Tab` / `Shift+Tab` | Indent / outdent list item                     |
-| `ArrowUp/Down`      | Navigate dropdown suggestions                  |
-| `Backspace` on chip | Delete chip (or revert if auto-resolved)       |
+| Shortcut             | Action                                           |
+| -------------------- | ------------------------------------------------ |
+| `Enter`              | Submit, or newline on touch (or continue list)   |
+| `Shift+Enter`        | Insert newline                                   |
+| `Escape`             | Dismiss dropdown / fire onEscape                 |
+| `Cmd/Ctrl+B`         | Toggle **bold**                                  |
+| `Cmd/Ctrl+I`         | Toggle _italic_                                  |
+| `Cmd/Ctrl+Z`         | Undo                                             |
+| `Cmd/Ctrl+Shift+Z`   | Redo (also `Ctrl+Y`)                             |
+| `Tab` / `Shift+Tab`  | Indent / outdent list item                       |
+| `ArrowUp/Down`       | Navigate dropdown suggestions                    |
+| `ArrowUp` when empty | Recall earlier prompts (with `usePromptHistory`) |
+| `Backspace` on chip  | Delete chip (or revert if auto-resolved)         |
 
 ## Development
 

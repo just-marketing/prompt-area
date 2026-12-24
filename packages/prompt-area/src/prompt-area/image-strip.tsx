@@ -29,6 +29,8 @@ export function ImageStrip({ images, onRemove, onClick, className }: ImageStripP
           <img
             src={image.url}
             alt={image.alt ?? 'Attached image'}
+            // Dragging the thumbnail would offer it back to the prompt area as a new file.
+            draggable={false}
             className="h-full w-full object-cover"
           />
           {image.loading && (

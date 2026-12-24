@@ -35,6 +35,13 @@ export function FileAttachmentsExample() {
   const [compactFiles, setCompactFiles] = useState<PromptAreaFile[]>(MANY_FILES)
   const [clickedFile, setClickedFile] = useState<string | null>(null)
 
+  const handleFilesAdd = useCallback((added: File[]) => {
+    setNormalFiles((prev) => [
+      ...prev,
+      ...added.map(({ name, size, type }) => ({ id: crypto.randomUUID(), name, size, type })),
+    ])
+  }, [])
+
   const handleFileClick = useCallback((file: PromptAreaFile) => {
     setClickedFile(file.name)
   }, [])
@@ -42,17 +49,20 @@ export function FileAttachmentsExample() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <div className="text-muted-foreground text-xs">Normal (1–3 files)</div>
+        <div className="text-muted-foreground text-xs">
+          Normal (1–3 files, drop or paste to add more)
+        </div>
         <div className="rounded-lg border p-4">
           <PromptArea
             value={normalSegments}
             onChange={setNormalSegments}
             files={normalFiles}
             filePosition="above"
+            onFilesAdd={handleFilesAdd}
             onFileRemove={(f) => setNormalFiles((prev) => prev.filter((x) => x.id !== f.id))}
             onFileClick={handleFileClick}
             onSubmit={() => setNormalSegments([])}
-            placeholder="Attach files to your message..."
+            placeholder="Drop or paste files here..."
             minHeight={48}
             maxHeight={200}
           />
@@ -96,6 +106,14 @@ function FileAttachmentsExample() {
   const [segments, setSegments] = useState<Segment[]>([])
   const [files, setFiles] = useState<PromptAreaFile[]>(SAMPLE_FILES)
 
+  // Called for dropped and pasted files. Check type, size and count here.
+  const handleFilesAdd = useCallback((added: File[]) => {
+    setFiles((prev) => [
+      ...prev,
+      ...added.map(({ name, size, type }) => ({ id: crypto.randomUUID(), name, size, type })),
+    ])
+  }, [])
+
   const handleFileClick = useCallback((file: PromptAreaFile) => {
     console.log('Clicked:', file.name)
   }, [])
@@ -106,10 +124,11 @@ function FileAttachmentsExample() {
       onChange={setSegments}
       files={files}
       filePosition="above"
+      onFilesAdd={handleFilesAdd}
       onFileRemove={(f) => setFiles((prev) => prev.filter((x) => x.id !== f.id))}
       onFileClick={handleFileClick}
       onSubmit={() => setSegments([])}
-      placeholder="Attach files to your message..."
+      placeholder="Drop or paste files here..."
       minHeight={48}
     />
   )

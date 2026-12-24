@@ -35,6 +35,8 @@ export type CompactPromptAreaProps = {
   images?: PromptAreaImage[]
   /** Called when the user pastes an image */
   onImagePaste?: (file: File) => void
+  /** Called with every dropped or pasted file; replaces `onImagePaste` when set */
+  onFilesAdd?: (files: File[], source: 'drop' | 'paste') => void
   /** Called when the user removes an image */
   onImageRemove?: (image: PromptAreaImage) => void
   /** Array of file attachments */
