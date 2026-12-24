@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { useEffect, useState } from 'react'
 import { PromptArea } from '../prompt-area'
 import type { Segment, TriggerConfig } from '../types'
+import { getCursorOffset, setCursorAtOffset } from '../cursor-helpers'
 import { placeCursorAtEnd } from './test-helpers'
 
 // ---------------------------------------------------------------------------
@@ -187,6 +188,26 @@ describe('external values', () => {
     expect(asked).toBe(1)
     expect(screen.getByRole('textbox').textContent).toBe('- item')
   })
+
+  it('draws the value as given when the parent ignores the normalization', () => {
+    const onChange = vi.fn()
+    const { rerender } = render(<PromptArea value={[text('abc')]} onChange={onChange} />)
+    rerender(<PromptArea value={[text('- item')]} onChange={onChange} />)
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('textbox').textContent).toBe('- item')
+  })
+
+  it('formats the text when markdown is turned on and the parent ignores the conversion', () => {
+    const value = [text('- **item**')]
+    const onChange = vi.fn()
+    const { rerender } = render(<PromptArea value={value} onChange={onChange} markdown={false} />)
+    const editor = screen.getByRole('textbox')
+    expect(editor.querySelector('[data-md]')).toBeNull()
+    rerender(<PromptArea value={value} onChange={onChange} markdown />)
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(editor.textContent).toBe('- **item**')
+    expect(editor.querySelector('[data-md]')).not.toBeNull()
+  })
 })
 
 describe('chip data', () => {
@@ -216,6 +237,24 @@ describe('chip data', () => {
     act(() => typeAtEnd(editor, 'y'))
     expect(onChange).toHaveBeenLastCalledWith([text('hi '), chip(), text(' xy')])
     expect(redraws()).toBe(0)
+  })
+})
+
+describe('chip data round trip', () => {
+  it('goes back to an earlier payload without typing in between', () => {
+    const chip = (role: string): Segment => ({
+      type: 'chip',
+      trigger: '@',
+      value: 'u1',
+      displayText: 'Ann',
+      data: { role },
+    })
+    const onChange = vi.fn()
+    const { rerender } = render(<PromptArea value={[chip('a')]} onChange={onChange} />)
+    rerender(<PromptArea value={[chip('b')]} onChange={onChange} />)
+    rerender(<PromptArea value={[chip('a')]} onChange={onChange} />)
+    act(() => typeAtEnd(screen.getByRole('textbox'), ' x'))
+    expect(onChange).toHaveBeenLastCalledWith([chip('a'), text(' x')])
   })
 })
 
@@ -278,6 +317,26 @@ describe('paste and cut', () => {
     expect(redraws()).toBe(0)
     expect(editor.textContent).toBe('me**keep** this')
     expect(editor.innerHTML).toBe(freshHTML(current()))
+  })
+
+  it('keeps the caret after pasted text in the middle of a line', () => {
+    const { editor } = renderEditor([text('ab cd')])
+    setCursorAtOffset(editor, 3)
+    fireEvent.paste(editor, clipboard({ 'text/plain': '**x** ' }))
+    expect(editor.textContent).toBe('ab **x** cd')
+    expect(getCursorOffset(editor)).toBe(9)
+  })
+
+  it('keeps the caret where text was cut from a formatted line', () => {
+    const { editor } = renderEditor([text('ab cut **x** cd')])
+    const range = document.createRange()
+    range.setStart(editor.childNodes[0], 3)
+    range.setEnd(editor.childNodes[0], 7)
+    window.getSelection()?.removeAllRanges()
+    window.getSelection()?.addRange(range)
+    fireEvent.cut(editor, clipboard())
+    expect(editor.textContent).toBe('ab **x** cd')
+    expect(getCursorOffset(editor)).toBe(3)
   })
 
   it('still normalizes a list prefix that a cut exposes', () => {
