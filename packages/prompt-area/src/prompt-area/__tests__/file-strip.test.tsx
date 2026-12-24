@@ -207,6 +207,12 @@ describe('FileStrip', () => {
       render(<FileStrip files={unknownFiles} />)
       expect(screen.getByRole('listitem')).toBeInTheDocument()
     })
+
+    it('renders the default icon when untyped data has a null type', () => {
+      const file: PromptAreaFile = JSON.parse('{"id":"1","name":"notes","type":null}')
+      const { container } = render(<FileStrip files={[file]} />)
+      expect(container.querySelector('svg')).toBeInTheDocument()
+    })
   })
 
   describe('file size formatting', () => {

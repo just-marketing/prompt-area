@@ -9,7 +9,7 @@
 @layer theme, base, components, utilities;
 
 @import 'tailwindcss/theme.css' layer(theme);
-@import 'tailwindcss/utilities.css' layer(utilities);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
 @import 'tw-animate-css';
 
 @import './styles/theme.css';
@@ -18,5 +18,9 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Scan the component source so only the utilities actually used are emitted. */
-@source './**/*.{ts,tsx}';
+/*
+ * Scan the built JS, as the tailwind.css preset does, so only the utilities the
+ * components use are emitted. Scanning the source also picks up plain words
+ * from comments and tests (`container`, `table`, `fixed`) as utilities.
+ */
+@source '../dist/**/*.js';

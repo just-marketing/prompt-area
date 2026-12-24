@@ -34,6 +34,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - With `autoGrow`, the editor no longer re-measures the whole prompt on every
   key once it reaches its maximum height.
 - Pasted and cut content is drawn once instead of twice.
+- The JavaScript is about 0.3 kB smaller and `styles.css` about 0.5 kB smaller
+  (brotli), with no change in behavior. `styles.css` no longer includes utility
+  classes that the components don't use, such as `.container` and `.table`,
+  which could also affect the rest of a page.
 
 ## 0.7.3
 

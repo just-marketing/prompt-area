@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit",
     "package:build": "pnpm --filter prompt-area build",
     "package:typecheck": "pnpm --filter prompt-area typecheck",
+    "package:compare": "node scripts/compare-builds.mjs",
     "package:check": "pnpm --filter prompt-area lint:exports",
     "release": "node scripts/release.mjs",
     "test": "vitest run",

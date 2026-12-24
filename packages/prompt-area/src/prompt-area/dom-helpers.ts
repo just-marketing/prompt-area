@@ -367,12 +367,7 @@ export function normalizeEditorDOM(editor: HTMLElement): boolean {
       tag === 'SPAN'
     ) {
       // Unwrap inline formatting/decoration elements (browser-inserted or markdown decorations)
-      const text = child.textContent ?? ''
-      if (text) {
-        editor.replaceChild(document.createTextNode(text), child)
-      } else {
-        editor.removeChild(child)
-      }
+      unwrapToText(editor, child)
       changed = true
     }
   }
@@ -463,12 +458,7 @@ export function stripDecorationsInRange(editor: HTMLElement, bounds: DecorateBou
     const next: Node | null = node.nextSibling
     // Chips carry data-chip-trigger and are never decorations — leave them.
     if (isDecorationElement(node)) {
-      const text = node.textContent ?? ''
-      if (text) {
-        editor.replaceChild(document.createTextNode(text), node)
-      } else {
-        editor.removeChild(node)
-      }
+      unwrapToText(editor, node)
       changed = true
     }
     node = next
@@ -502,12 +492,90 @@ export function stripDecorationsInRange(editor: HTMLElement, bounds: DecorateBou
 }
 
 // ---------------------------------------------------------------------------
+// Shared decoration rewrite
+// ---------------------------------------------------------------------------
+
+/** Replaces a decoration element with its plain text, or drops it when empty. */
+function unwrapToText(parent: HTMLElement, node: Node): void {
+  const text = node.textContent
+  if (text) {
+    parent.replaceChild(document.createTextNode(text), node)
+  } else {
+    parent.removeChild(node)
+  }
+}
+
+/** A `<span>` with a class and text, the building block of every decoration. */
+function createSpan(className: string, text = ''): HTMLSpanElement {
+  const span = document.createElement('span')
+  if (className) span.className = className
+  span.textContent = text
+  return span
+}
+
+/** {@link createSpan}, marked as a decoration that the next input cycle strips. */
+function createDecoration(className: string, text = ''): HTMLSpanElement {
+  const span = createSpan(className, text)
+  span.dataset.md = 'true'
+  return span
+}
+
+/** Swaps the characters `[start, end)` of a text node for a decoration element. */
+type Decoration = { start: number; end: number; element: HTMLElement }
+
+/**
+ * The one text-node rewrite behind every decoration pass: replaces the ranges
+ * `find` returns (ascending, non-overlapping) with their elements and keeps the
+ * text around them. `mightMatch` is a cheap pre-gate, so the text nodes a pass
+ * cannot apply to never reach its regex.
+ *
+ * @returns Whether any decorations were applied
+ */
+function decorateTextNodes(
+  editor: HTMLElement,
+  bounds: DecorateBounds | undefined,
+  mightMatch: (text: string) => boolean,
+  find: (text: string, node: Text) => Decoration[],
+): boolean {
+  // Collect text nodes first (avoid modifying while iterating).
+  const textNodes: Text[] = []
+  forEachChildInBounds(editor, bounds, (node) => {
+    if (isTextNode(node) && mightMatch(node.data)) textNodes.push(node)
+  })
+
+  let decorated = false
+  for (const textNode of textNodes) {
+    const text = textNode.data
+    const decorations = find(text, textNode)
+    if (decorations.length === 0) continue
+
+    decorated = true
+    const fragment = document.createDocumentFragment()
+    const appendText = (from: number, to?: number): void => {
+      const slice = text.slice(from, to)
+      if (slice) fragment.appendChild(document.createTextNode(slice))
+    }
+
+    let lastIndex = 0
+    for (const { start, end, element } of decorations) {
+      appendText(lastIndex, start)
+      fragment.appendChild(element)
+      lastIndex = end
+    }
+    appendText(lastIndex)
+    editor.replaceChild(fragment, textNode)
+  }
+
+  return decorated
+}
+
+// ---------------------------------------------------------------------------
 // URL decoration
 // ---------------------------------------------------------------------------
 
 /** URL pattern for detecting URLs in text content. Commas are allowed
- * mid-URL (e.g. Wikipedia paths); trailing punctuation is trimmed below. */
-const URL_PATTERN = /https?:\/\/[^\s)]+/g
+ * mid-URL (e.g. Wikipedia paths); trailing punctuation is left out. */
+const URL_PATTERN = /https?:\/\/[^\s)]*[^\s).,;:!?]/g
 
 /**
  * Walks direct-child text nodes in the editor and wraps URL text in
@@ -521,87 +589,33 @@ const URL_PATTERN = /https?:\/\/[^\s)]+/g
  * @returns Whether any decorations were applied
  */
 export function decorateURLsInEditor(editor: HTMLElement, bounds?: DecorateBounds): boolean {
-  let decorated = false
+  return decorateTextNodes(
+    editor,
+    bounds,
+    (text) => text.includes('http'),
+    (text) => {
+      const links: Decoration[] = []
+      for (const { 0: url, index } of text.matchAll(URL_PATTERN)) {
+        try {
+          // Only http(s) links are ever built (CWE-79)
+          const { protocol, href } = new URL(url)
+          if (protocol !== 'http:' && protocol !== 'https:') continue
 
-  // Collect text nodes first (avoid modifying while iterating). The includes
-  // check is a cheap pre-gate: URL_PATTERN can only match text containing
-  // "http", so everything else skips the regex entirely.
-  const textNodes: Text[] = []
-  forEachChildInBounds(editor, bounds, (node) => {
-    if (isTextNode(node) && node.textContent && node.textContent.includes('http')) {
-      textNodes.push(node)
-    }
-  })
-
-  for (const textNode of textNodes) {
-    const text = textNode.textContent ?? ''
-    URL_PATTERN.lastIndex = 0
-    const matches: Array<{ url: string; index: number }> = []
-    let match: RegExpExecArray | null
-
-    while ((match = URL_PATTERN.exec(text)) !== null) {
-      // Trim trailing punctuation that's likely not part of the URL
-      let url = match[0]
-      while (url.length > 0 && /[.,;:!?]$/.test(url)) {
-        url = url.slice(0, -1)
-      }
-      if (url.length > 0) {
-        matches.push({ url, index: match.index })
-      }
-    }
-
-    if (matches.length === 0) continue
-
-    const parent = textNode.parentNode
-    if (!parent) continue
-
-    // Validate URLs upfront – only keep those with safe protocols (CWE-79)
-    const safeMatches: Array<{ url: string; href: string; index: number }> = []
-    for (const { url, index } of matches) {
-      try {
-        const parsed = new URL(url)
-        if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
-          safeMatches.push({ url, href: parsed.href, index })
+          const anchor = document.createElement('a')
+          anchor.href = href
+          anchor.target = '_blank'
+          anchor.rel = 'noopener noreferrer'
+          anchor.dataset.url = 'true'
+          anchor.className = 'text-primary hover:text-primary/80 underline cursor-pointer'
+          anchor.textContent = url
+          links.push({ start: index, end: index + url.length, element: anchor })
+        } catch {
+          // skip malformed URLs
         }
-      } catch {
-        // skip malformed URLs
       }
-    }
-
-    if (safeMatches.length === 0) continue
-
-    decorated = true
-    const fragment = document.createDocumentFragment()
-    let lastIndex = 0
-
-    for (const { url, href, index } of safeMatches) {
-      // Text before this URL
-      if (index > lastIndex) {
-        fragment.appendChild(document.createTextNode(text.slice(lastIndex, index)))
-      }
-
-      // Create the link element
-      const anchor = document.createElement('a')
-      anchor.href = href
-      anchor.target = '_blank'
-      anchor.rel = 'noopener noreferrer'
-      anchor.dataset.url = 'true'
-      anchor.className = 'text-primary hover:text-primary/80 underline cursor-pointer'
-      anchor.textContent = url
-      fragment.appendChild(anchor)
-
-      lastIndex = index + url.length
-    }
-
-    // Text after the last URL
-    if (lastIndex < text.length) {
-      fragment.appendChild(document.createTextNode(text.slice(lastIndex)))
-    }
-
-    parent.replaceChild(fragment, textNode)
-  }
-
-  return decorated
+      return links
+    },
+  )
 }
 
 // ---------------------------------------------------------------------------
@@ -610,6 +624,9 @@ export function decorateURLsInEditor(editor: HTMLElement, bounds?: DecorateBound
 
 /** Pattern to find ***bold-italic***, **bold**, and *italic* markdown spans */
 const MARKDOWN_INLINE_PATTERN = /(\*{3})(.+?)\*{3}|(\*{2})(.+?)\*{2}|(\*)(.+?)\*/g
+
+/** Emphasis class by marker length: `*`, `**`, `***`. */
+const EMPHASIS_CLASSES = ['', 'italic', 'font-bold', 'font-bold italic']
 
 /**
  * Walks direct-child text nodes in the editor and wraps markdown-formatted
@@ -625,111 +642,24 @@ const MARKDOWN_INLINE_PATTERN = /(\*{3})(.+?)\*{3}|(\*{2})(.+?)\*{2}|(\*)(.+?)\*
  * @returns Whether any decorations were applied
  */
 export function decorateMarkdownInEditor(editor: HTMLElement, bounds?: DecorateBounds): boolean {
-  let decorated = false
-
-  // Collect text nodes first (avoid modifying while iterating). Emphasis
-  // needs at least one asterisk, so plain text skips the regex.
-  const textNodes: Text[] = []
-  forEachChildInBounds(editor, bounds, (node) => {
-    if (isTextNode(node) && node.textContent && node.textContent.includes('*')) {
-      textNodes.push(node)
-    }
-  })
-
-  for (const textNode of textNodes) {
-    const text = textNode.textContent ?? ''
-    MARKDOWN_INLINE_PATTERN.lastIndex = 0
-    const matches: Array<{
-      fullMatch: string
-      marker: string
-      content: string
-      index: number
-      className: string
-    }> = []
-    let match: RegExpExecArray | null
-
-    while ((match = MARKDOWN_INLINE_PATTERN.exec(text)) !== null) {
-      if (match[1] && match[2]) {
-        // ***bold-italic***
-        matches.push({
-          fullMatch: match[0],
-          marker: match[1],
-          content: match[2],
-          index: match.index,
-          className: 'font-bold italic',
-        })
-      } else if (match[3] && match[4]) {
-        // **bold**
-        matches.push({
-          fullMatch: match[0],
-          marker: match[3],
-          content: match[4],
-          index: match.index,
-          className: 'font-bold',
-        })
-      } else if (match[5] && match[6]) {
-        // *italic*
-        matches.push({
-          fullMatch: match[0],
-          marker: match[5],
-          content: match[6],
-          index: match.index,
-          className: 'italic',
-        })
-      }
-    }
-
-    if (matches.length === 0) continue
-
-    decorated = true
-    const parent = textNode.parentNode
-    if (!parent) continue
-
-    const fragment = document.createDocumentFragment()
-    let lastIndex = 0
-
-    for (const { fullMatch, marker, content, index, className } of matches) {
-      // Text before this match
-      if (index > lastIndex) {
-        fragment.appendChild(document.createTextNode(text.slice(lastIndex, index)))
-      }
-
-      // Parent span — textContent still returns full match (e.g. "**world**")
-      const span = document.createElement('span')
-      span.dataset.md = 'true'
-
-      // Opening marker (visually hidden)
-      const openMarker = document.createElement('span')
-      openMarker.className = 'prompt-area-md-marker'
-      openMarker.textContent = marker
-
-      // Styled content
-      const styledContent = document.createElement('span')
-      styledContent.className = className
-      styledContent.textContent = content
-
-      // Closing marker (visually hidden)
-      const closeMarker = document.createElement('span')
-      closeMarker.className = 'prompt-area-md-marker'
-      closeMarker.textContent = marker
-
-      span.appendChild(openMarker)
-      span.appendChild(styledContent)
-      span.appendChild(closeMarker)
-      fragment.appendChild(span)
-
-      lastIndex = index + fullMatch.length
-    }
-
-    // Text after the last match
-    if (lastIndex < text.length) {
-      fragment.appendChild(document.createTextNode(text.slice(lastIndex)))
-    }
-
-    parent.replaceChild(fragment, textNode)
-  }
-
-  return decorated
+  return decorateTextNodes(
+    editor,
+    bounds,
+    (text) => text.includes('*'),
+    (text) =>
+      Array.from(text.matchAll(MARKDOWN_INLINE_PATTERN), (match) => {
+        const marker = match[1] ?? match[3] ?? match[5]
+        const content = match[2] ?? match[4] ?? match[6]
+        // The span's textContent still returns the full match (e.g. "**world**")
+        const element = createDecoration('')
+        element.append(
+          createSpan('prompt-area-md-marker', marker),
+          createSpan(EMPHASIS_CLASSES[marker.length], content),
+          createSpan('prompt-area-md-marker', marker),
+        )
+        return { start: match.index, end: match.index + match[0].length, element }
+      }),
+  )
 }
 
 /** Matches a `•` bullet glyph at the start of a line (optionally indented). */
@@ -748,57 +678,20 @@ const LIST_BULLET_PATTERN = /(^|\n)([ \t]*)•/g
  * @returns Whether any decorations were applied
  */
 export function decorateBulletsInEditor(editor: HTMLElement, bounds?: DecorateBounds): boolean {
-  let decorated = false
-
-  const textNodes: Text[] = []
-  forEachChildInBounds(editor, bounds, (node) => {
-    if (isTextNode(node) && node.textContent?.includes('•')) {
-      textNodes.push(node)
-    }
-  })
-
-  for (const textNode of textNodes) {
-    const text = textNode.textContent ?? ''
-    LIST_BULLET_PATTERN.lastIndex = 0
-    const bulletIndices: number[] = []
-    let match: RegExpExecArray | null
-    while ((match = LIST_BULLET_PATTERN.exec(text)) !== null) {
-      bulletIndices.push(match.index + match[1].length + match[2].length)
-    }
-
-    if (bulletIndices.length === 0) continue
-
-    decorated = true
-    const parent = textNode.parentNode
-    if (!parent) continue
-
-    const fragment = document.createDocumentFragment()
-    let lastIndex = 0
-
-    for (const index of bulletIndices) {
-      if (index > lastIndex) {
-        fragment.appendChild(document.createTextNode(text.slice(lastIndex, index)))
-      }
-      const span = document.createElement('span')
-      span.dataset.md = 'true'
-      span.className = 'prompt-area-list-bullet'
-      span.textContent = '•'
-      fragment.appendChild(span)
-      lastIndex = index + 1 // the bullet is a single character
-    }
-
-    if (lastIndex < text.length) {
-      fragment.appendChild(document.createTextNode(text.slice(lastIndex)))
-    }
-
-    parent.replaceChild(fragment, textNode)
-  }
-
-  return decorated
+  return decorateTextNodes(
+    editor,
+    bounds,
+    (text) => text.includes('•'),
+    (text) =>
+      Array.from(text.matchAll(LIST_BULLET_PATTERN), (match) => {
+        const end = match.index + match[0].length // the bullet ends the match
+        return { start: end - 1, end, element: createDecoration('prompt-area-list-bullet', '•') }
+      }),
+  )
 }
 
 /** An ATX heading — `# ` through `###### ` — at the start of a line. */
-const HEADING_PATTERN = /^(#{1,6}) (.*)$/
+const HEADING_PATTERN = /(^|\n)(#{1,6} )(.*)(?=\n|$)/g
 
 /**
  * Renders markdown headings at their real size: `## Risks` becomes a heading
@@ -824,68 +717,32 @@ const HEADING_PATTERN = /^(#{1,6}) (.*)$/
  * @returns Whether any decorations were applied
  */
 export function decorateHeadingsInEditor(editor: HTMLElement, bounds?: DecorateBounds): boolean {
-  let decorated = false
+  return decorateTextNodes(
+    editor,
+    bounds,
+    (text) => text.includes('#'),
+    (text, node) => {
+      const previous = node.previousSibling
+      const opensLine = !previous || isBRElement(previous)
+      const headings: Decoration[] = []
+      for (const match of text.matchAll(HEADING_PATTERN)) {
+        const [, newline, marker, content] = match
+        if (!newline && !opensLine) continue
 
-  const textNodes: Text[] = []
-  forEachChildInBounds(editor, bounds, (node) => {
-    if (isTextNode(node) && node.textContent?.includes('#')) {
-      textNodes.push(node)
-    }
-  })
-
-  for (const textNode of textNodes) {
-    const text = textNode.textContent ?? ''
-    const previous = textNode.previousSibling
-    const opensLine = previous === null || isBRElement(previous)
-
-    const lines = text.split('\n')
-    const fragment = document.createDocumentFragment()
-    let touched = false
-
-    lines.forEach((line, index) => {
-      if (index > 0) fragment.appendChild(document.createTextNode('\n'))
-
-      const atLineStart = index === 0 ? opensLine : true
-      const match = atLineStart ? HEADING_PATTERN.exec(line) : null
-      if (!match) {
-        fragment.appendChild(document.createTextNode(line))
-        return
+        const element = createDecoration('prompt-area-md-heading')
+        element.dataset.mdHeading = String(marker.length - 1)
+        element.append(
+          // The trailing space belongs to the marker: it's syntax, and leaving it
+          // visible would indent every heading by a space.
+          createSpan('prompt-area-md-marker', marker),
+          createSpan('prompt-area-md-heading-text', content),
+        )
+        const start = match.index + newline.length
+        headings.push({ start, end: match.index + match[0].length, element })
       }
-
-      const hashes = match[1] ?? ''
-      const content = match[2] ?? ''
-      touched = true
-
-      const wrapper = document.createElement('span')
-      wrapper.dataset.md = 'true'
-      wrapper.dataset.mdHeading = String(hashes.length)
-      wrapper.className = 'prompt-area-md-heading'
-
-      const marker = document.createElement('span')
-      marker.className = 'prompt-area-md-marker'
-      // The trailing space belongs to the marker: it's syntax, and leaving it
-      // visible would indent every heading by a space.
-      marker.textContent = `${hashes} `
-
-      const body = document.createElement('span')
-      body.className = 'prompt-area-md-heading-text'
-      body.textContent = content
-
-      wrapper.appendChild(marker)
-      wrapper.appendChild(body)
-      fragment.appendChild(wrapper)
-    })
-
-    if (!touched) continue
-
-    const parent = textNode.parentNode
-    if (!parent) continue
-
-    decorated = true
-    parent.replaceChild(fragment, textNode)
-  }
-
-  return decorated
+      return headings
+    },
+  )
 }
 
 /**
@@ -912,62 +769,23 @@ const LIST_INDENT_PATTERN = /(^|\n)([ \t]+)(?=(?:[•\-*] |\d+\. ))/g
  * @returns Whether any decorations were applied
  */
 export function decorateListIndentInEditor(editor: HTMLElement, bounds?: DecorateBounds): boolean {
-  let decorated = false
-
-  // Pre-gate: the indent pattern only matches leading whitespace at the node
-  // start or after an embedded newline, so unindented single-line nodes (the
-  // overwhelming majority) skip the regex.
-  const textNodes: Text[] = []
-  forEachChildInBounds(editor, bounds, (node) => {
-    if (!isTextNode(node)) return
-    const text = node.textContent
-    if (text && (text[0] === ' ' || text[0] === '\t' || text.includes('\n'))) {
-      textNodes.push(node)
-    }
-  })
-
-  for (const textNode of textNodes) {
-    const text = textNode.textContent ?? ''
-    LIST_INDENT_PATTERN.lastIndex = 0
-    const runs: { start: number; end: number }[] = []
-    let match: RegExpExecArray | null
-    while ((match = LIST_INDENT_PATTERN.exec(text)) !== null) {
-      const start = match.index + match[1].length
-      runs.push({ start, end: start + match[2].length })
-    }
-
-    if (runs.length === 0) continue
-
-    decorated = true
-    const parent = textNode.parentNode
-    if (!parent) continue
-
-    const fragment = document.createDocumentFragment()
-    let lastIndex = 0
-
-    for (const { start, end } of runs) {
-      if (start > lastIndex) {
-        fragment.appendChild(document.createTextNode(text.slice(lastIndex, start)))
-      }
-      const whitespace = text.slice(start, end)
-      const level = Math.floor(whitespace.length / 2)
-      const span = document.createElement('span')
-      span.dataset.md = 'true'
-      span.className = 'prompt-area-list-indent'
-      span.style.width = `calc(var(--prompt-area-indent-size, 1.5em) * ${level})`
-      span.textContent = whitespace
-      fragment.appendChild(span)
-      lastIndex = end
-    }
-
-    if (lastIndex < text.length) {
-      fragment.appendChild(document.createTextNode(text.slice(lastIndex)))
-    }
-
-    parent.replaceChild(fragment, textNode)
-  }
-
-  return decorated
+  return decorateTextNodes(
+    editor,
+    bounds,
+    // The indent pattern only matches leading whitespace at the node start or
+    // after an embedded newline, so unindented single-line nodes (the
+    // overwhelming majority) skip the regex.
+    (text) => text[0] === ' ' || text[0] === '\t' || text.includes('\n'),
+    (text) =>
+      Array.from(text.matchAll(LIST_INDENT_PATTERN), (match) => {
+        const whitespace = match[2]
+        const level = Math.floor(whitespace.length / 2)
+        const element = createDecoration('prompt-area-list-indent', whitespace)
+        element.style.width = `calc(var(--prompt-area-indent-size, 1.5em) * ${level})`
+        const end = match.index + match[0].length
+        return { start: end - whitespace.length, end, element }
+      }),
+  )
 }
 
 /**
