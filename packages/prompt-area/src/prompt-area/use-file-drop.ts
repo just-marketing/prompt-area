@@ -90,6 +90,8 @@ export function useFileDrop({ onFilesAdd, disabled, onDropped, wrapper }: UseFil
     onDragOver: handleDragOver,
     onDragLeaveCapture: handleDragLeave,
     onDrop: handleDrop,
+    // No pointer moves during a drag, so this one ended without a dragleave.
+    ...(isDragging && { onPointerMove: () => setIsDragging(false) }),
     ...(wrapper && { onDragOverCapture: claim, onDropCapture: claim }),
   }
 

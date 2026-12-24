@@ -8,6 +8,7 @@ import { BLUR_DELAY_MS } from './use-prompt-area-events'
 import { TriggerPopover } from './trigger-popover'
 import { AnimatedPlaceholder } from './animated-placeholder'
 import { useFileDrop } from './use-file-drop'
+import { DropOverlay } from './drop-overlay'
 import { ImageStrip } from './image-strip'
 import { FileStrip } from './file-strip'
 
@@ -77,6 +78,7 @@ export function PromptArea({
   imagePosition = 'above',
   onImagePaste,
   onFilesAdd,
+  dropLabel,
   onImageRemove,
   onImageClick,
   files = [],
@@ -345,11 +347,7 @@ export function PromptArea({
     <div
       {...dropProps}
       data-dragging={isDragging || undefined}
-      className={cn(
-        'prompt-area-container relative text-sm leading-relaxed',
-        isDragging && 'outline-ring rounded-md outline-2 outline-offset-4 outline-dashed',
-        className,
-      )}>
+      className={cn('prompt-area-container relative text-sm leading-relaxed', className)}>
       {imagePosition === 'above' && imageStrip}
       {filePosition === 'above' && fileStrip}
 
@@ -421,6 +419,8 @@ export function PromptArea({
 
       {filePosition === 'below' && fileStrip}
       {imagePosition === 'below' && imageStrip}
+
+      {isDragging && <DropOverlay label={dropLabel} className="-inset-2 rounded-lg" />}
 
       {/* Trigger suggestion popover */}
       {activeTrigger && activeTrigger.config.mode === 'dropdown' && (

@@ -11,7 +11,7 @@
     "path": "dist/prompt-area/index.js",
     "import": "*",
     "ignore": ["react", "react-dom", "react/jsx-runtime", "cn"],
-    "limit": "20 KB"
+    "limit": "20.5 KB"
   },
   {
     "name": "helpers (RSC-safe)",

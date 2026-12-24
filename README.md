@@ -185,40 +185,41 @@ How Prompt Area stacks up against popular alternatives:
 
 ### `PromptAreaProps`
 
-| Prop            | Type                                                 | Default        | Description                                                                         |
-| --------------- | ---------------------------------------------------- | -------------- | ----------------------------------------------------------------------------------- |
-| `value`         | `Segment[]`                                          | required       | Controlled segment array                                                            |
-| `onChange`      | `(segments: Segment[]) => void`                      | required       | Called on content changes                                                           |
-| `triggers`      | `TriggerConfig[]`                                    | `[]`           | Trigger character configurations                                                    |
-| `placeholder`   | `string \| string[]`                                 | —              | Placeholder text when empty; an array animates between items                        |
-| `className`     | `string`                                             | —              | CSS class for the container                                                         |
-| `disabled`      | `boolean`                                            | `false`        | Disable the input                                                                   |
-| `markdown`      | `boolean`                                            | —              | Enable inline markdown rendering                                                    |
-| `onSubmit`      | `(segments: Segment[]) => void`                      | —              | Called on Enter (without Shift)                                                     |
-| `onEscape`      | `() => void`                                         | —              | Called on Escape                                                                    |
-| `onChipClick`   | `(chip: ChipSegment) => void`                        | —              | Called when a chip is clicked                                                       |
-| `onChipAdd`     | `(chip: ChipSegment) => void`                        | —              | Called when a chip is added                                                         |
-| `onChipDelete`  | `(chip: ChipSegment) => void`                        | —              | Called when a chip is deleted                                                       |
-| `onLinkClick`   | `(url: string) => void`                              | —              | Called on Cmd/Ctrl+Click on a URL                                                   |
-| `onPaste`       | `(data) => void`                                     | —              | Called after paste with segments and source                                         |
-| `onUndo`        | `(segments: Segment[]) => void`                      | —              | Called after undo                                                                   |
-| `onRedo`        | `(segments: Segment[]) => void`                      | —              | Called after redo                                                                   |
-| `minHeight`     | `number`                                             | `80`           | Minimum height in pixels                                                            |
-| `maxHeight`     | `number`                                             | —              | Maximum height in pixels                                                            |
-| `autoFocus`     | `boolean`                                            | `false`        | Auto-focus on mount                                                                 |
-| `autoGrow`      | `boolean`                                            | `false`        | Expand on focus, shrink on blur                                                     |
-| `aria-label`    | `string`                                             | `'Text input'` | Accessible label                                                                    |
-| `data-test-id`  | `string`                                             | —              | Test ID for e2e testing                                                             |
-| `images`        | `PromptAreaImage[]`                                  | —              | Image attachments to display                                                        |
-| `imagePosition` | `'above' \| 'below'`                                 | `'above'`      | Image strip placement relative to the text                                          |
-| `onImagePaste`  | `(file: File) => void`                               | —              | Called when an image is pasted                                                      |
-| `onFilesAdd`    | `(files: File[], source: 'drop' \| 'paste') => void` | —              | Called with every dropped or pasted file, images included (replaces `onImagePaste`) |
-| `onImageRemove` | `(image: PromptAreaImage) => void`                   | —              | Called when an image's remove button is clicked                                     |
-| `onImageClick`  | `(image: PromptAreaImage) => void`                   | —              | Called when an image thumbnail is clicked                                           |
-| `files`         | `PromptAreaFile[]`                                   | —              | File attachments to display                                                         |
-| `filePosition`  | `'above' \| 'below'`                                 | `'above'`      | File strip placement relative to the text                                           |
-| `onFileRemove`  | `(file: PromptAreaFile) => void`                     | —              | Called when a file's remove button is clicked                                       |
-| `onFileClick`   | `(file: PromptAreaFile) => void`                     | —              | Called when a file attachment is clicked                                            |
+| Prop            | Type                                                 | Default                  | Description                                                                         |
+| --------------- | ---------------------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------- |
+| `value`         | `Segment[]`                                          | required                 | Controlled segment array                                                            |
+| `onChange`      | `(segments: Segment[]) => void`                      | required                 | Called on content changes                                                           |
+| `triggers`      | `TriggerConfig[]`                                    | `[]`                     | Trigger character configurations                                                    |
+| `placeholder`   | `string \| string[]`                                 | —                        | Placeholder text when empty; an array animates between items                        |
+| `className`     | `string`                                             | —                        | CSS class for the container                                                         |
+| `disabled`      | `boolean`                                            | `false`                  | Disable the input                                                                   |
+| `markdown`      | `boolean`                                            | —                        | Enable inline markdown rendering                                                    |
+| `onSubmit`      | `(segments: Segment[]) => void`                      | —                        | Called on Enter (without Shift)                                                     |
+| `onEscape`      | `() => void`                                         | —                        | Called on Escape                                                                    |
+| `onChipClick`   | `(chip: ChipSegment) => void`                        | —                        | Called when a chip is clicked                                                       |
+| `onChipAdd`     | `(chip: ChipSegment) => void`                        | —                        | Called when a chip is added                                                         |
+| `onChipDelete`  | `(chip: ChipSegment) => void`                        | —                        | Called when a chip is deleted                                                       |
+| `onLinkClick`   | `(url: string) => void`                              | —                        | Called on Cmd/Ctrl+Click on a URL                                                   |
+| `onPaste`       | `(data) => void`                                     | —                        | Called after paste with segments and source                                         |
+| `onUndo`        | `(segments: Segment[]) => void`                      | —                        | Called after undo                                                                   |
+| `onRedo`        | `(segments: Segment[]) => void`                      | —                        | Called after redo                                                                   |
+| `minHeight`     | `number`                                             | `80`                     | Minimum height in pixels                                                            |
+| `maxHeight`     | `number`                                             | —                        | Maximum height in pixels                                                            |
+| `autoFocus`     | `boolean`                                            | `false`                  | Auto-focus on mount                                                                 |
+| `autoGrow`      | `boolean`                                            | `false`                  | Expand on focus, shrink on blur                                                     |
+| `aria-label`    | `string`                                             | `'Text input'`           | Accessible label                                                                    |
+| `data-test-id`  | `string`                                             | —                        | Test ID for e2e testing                                                             |
+| `images`        | `PromptAreaImage[]`                                  | —                        | Image attachments to display                                                        |
+| `imagePosition` | `'above' \| 'below'`                                 | `'above'`                | Image strip placement relative to the text                                          |
+| `onImagePaste`  | `(file: File) => void`                               | —                        | Called when an image is pasted                                                      |
+| `onFilesAdd`    | `(files: File[], source: 'drop' \| 'paste') => void` | —                        | Called with every dropped or pasted file, images included (replaces `onImagePaste`) |
+| `dropLabel`     | `string`                                             | `'Drop files to attach'` | Text shown while files are dragged over the prompt area                             |
+| `onImageRemove` | `(image: PromptAreaImage) => void`                   | —                        | Called when an image's remove button is clicked                                     |
+| `onImageClick`  | `(image: PromptAreaImage) => void`                   | —                        | Called when an image thumbnail is clicked                                           |
+| `files`         | `PromptAreaFile[]`                                   | —                        | File attachments to display                                                         |
+| `filePosition`  | `'above' \| 'below'`                                 | `'above'`                | File strip placement relative to the text                                           |
+| `onFileRemove`  | `(file: PromptAreaFile) => void`                     | —                        | Called when a file's remove button is clicked                                       |
+| `onFileClick`   | `(file: PromptAreaFile) => void`                     | —                        | Called when a file attachment is clicked                                            |
 
 ### `PromptAreaHandle` (ref)
 
