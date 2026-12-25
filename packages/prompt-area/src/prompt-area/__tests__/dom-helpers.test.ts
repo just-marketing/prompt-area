@@ -1650,6 +1650,17 @@ describe('adoptFillerAsSentinel', () => {
     expect(adopt('a', br(), '\n')).toBe('a<br><br data-sentinel="true">')
   })
 
+  it('adds the sentinel when the caret is behind the last <br>', () => {
+    const editor = document.createElement('div')
+    editor.append('a', br(), br())
+    document.body.append(editor)
+    getSelection()?.collapse(editor, 3)
+    adoptFillerAsSentinel(editor)
+    expect(editor.innerHTML).toBe('a<br><br><br data-sentinel="true">')
+    expect(getSelectionRange()?.startOffset).toBe(3)
+    editor.remove()
+  })
+
   it('leaves other content alone', () => {
     expect(adopt('a', br(), 'b')).toBe('a<br>b')
     expect(adopt('a', br())).toBe('a<br>')
