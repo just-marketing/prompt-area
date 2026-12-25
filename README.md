@@ -249,6 +249,7 @@ How Prompt Area stacks up against popular alternatives:
 | `imagePosition`    | `'above' \| 'below'`                                 | `'above'`                | Image strip placement relative to the text                                                                                                                                                |
 | `onImagePaste`     | `(file: File) => void`                               | —                        | Called when an image is pasted                                                                                                                                                            |
 | `onFilesAdd`       | `(files: File[], source: 'drop' \| 'paste') => void` | —                        | Called with every dropped or pasted file, images included (replaces `onImagePaste`)                                                                                                       |
+| `uploadStatus`     | `ComponentType<UploadStatusProps>`                   | —                        | Pass `UploadStatus` to show the `progress` and `error` of files and images                                                                                                                |
 | `dropLabel`        | `string`                                             | `'Drop files to attach'` | Text shown while files are dragged over the prompt area                                                                                                                                   |
 | `onImageRemove`    | `(image: PromptAreaImage) => void`                   | —                        | Called when an image's remove button is clicked                                                                                                                                           |
 | `onImageClick`     | `(image: PromptAreaImage) => void`                   | —                        | Called when an image is clicked, also with the keyboard                                                                                                                                   |
@@ -392,6 +393,7 @@ usePromptDraft(bind, { key: `draft-${chatId}` })
 ```tsx
 import { checkFiles } from '@/components/file-limits'
 import { pasteLongTextAsFile } from '@/components/long-paste'
+import { UploadStatus } from '@/components/upload-status'
 
 const addFiles = (added: File[]) => {
   const limits = { accept: 'image/*,.pdf,.txt', maxSize: 10_000_000, maxFiles: 5 }
@@ -404,6 +406,7 @@ const addFiles = (added: File[]) => {
   files={files}
   onFilesAdd={addFiles}
   onRawPaste={pasteLongTextAsFile({ onFilesAdd: addFiles })}
+  uploadStatus={UploadStatus} // shows the `progress` (0 to 1) and the `error` of a file
 />
 ```
 

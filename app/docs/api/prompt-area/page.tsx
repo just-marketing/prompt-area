@@ -191,7 +191,7 @@ export default function PromptAreaApiPage() {
             name: 'images',
             type: 'PromptAreaImage[]',
             description:
-              'Image attachments to display. Set progress (0 to 1) while it uploads, or error with a reason when it fails.',
+              'Image attachments to display. Set progress (0 to 1) while it uploads, or error with a reason when it fails. uploadStatus shows both.',
           },
           {
             name: 'imagePosition',
@@ -221,7 +221,13 @@ export default function PromptAreaApiPage() {
             name: 'files',
             type: 'PromptAreaFile[]',
             description:
-              'File attachments to display. Set progress (0 to 1) while it uploads, or error with a reason when it fails.',
+              'File attachments to display. Set progress (0 to 1) while it uploads, or error with a reason when it fails. uploadStatus shows both.',
+          },
+          {
+            name: 'uploadStatus',
+            type: 'ComponentType<UploadStatusProps>',
+            description:
+              'Pass UploadStatus to show the progress and the error of files and images. Without it, neither is shown and your app does not download it.',
           },
           {
             name: 'filePosition',

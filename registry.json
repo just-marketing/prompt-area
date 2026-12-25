@@ -71,7 +71,11 @@
           "type": "registry:component"
         },
         {
-          "path": "packages/prompt-area/src/prompt-area/attachment-state.tsx",
+          "path": "packages/prompt-area/src/prompt-area/open-button.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "packages/prompt-area/src/prompt-area/upload-status.tsx",
           "type": "registry:component"
         },
         {

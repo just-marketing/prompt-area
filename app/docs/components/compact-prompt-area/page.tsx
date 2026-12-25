@@ -43,11 +43,13 @@ export default function CompactPromptAreaPage() {
 
       <DocsH2 id="stop">Stop button</DocsH2>
       <DocsP>
-        Pass <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">busy</code> and{' '}
-        <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">onStop</code> to show a
-        stop button while an answer is on its way. With text in the input, the submit button stays
+        Pass a <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">SendButton</code> as{' '}
+        <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">submitButton</code> to show
+        a stop button while an answer is on its way. With text in the input, the send button stays
         next to it, so that people can queue a message with{' '}
         <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">usePromptQueue</code>.
+        Without <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">submitButton</code>{' '}
+        the input keeps its own submit button, and your app doesn&apos;t download this one.
       </DocsP>
     </>
   )

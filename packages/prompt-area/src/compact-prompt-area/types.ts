@@ -4,6 +4,7 @@ import type {
   ChipSegment,
   PromptAreaImage,
   PromptAreaFile,
+  UploadStatusProps,
 } from '../prompt-area/types'
 
 export type CompactPromptAreaProps = {
@@ -61,17 +62,12 @@ export type CompactPromptAreaProps = {
   /** Slot rendered immediately before the submit button (e.g., mic button) */
   beforeSubmitSlot?: React.ReactNode
   /**
-   * Whether an answer is on its way. Adds a stop button, which takes the place
-   * of the submit button while the input is empty. Needs `onStop`.
+   * Replaces the submit button, for example with a `SendButton` that can stop the
+   * answer. Enter still calls `onSubmit`.
    */
-  busy?: boolean
-  /** Called when the stop button is pressed */
-  onStop?: () => void
-  /**
-   * Keeps the submit button enabled while the input is empty, for example when
-   * attached files can be sent without text.
-   */
-  canSubmitEmpty?: boolean
+  submitButton?: React.ReactNode
+  /** Pass `UploadStatus` to show the `progress` and the `error` of files and images */
+  uploadStatus?: React.ComponentType<UploadStatusProps>
   /** Maximum height the expanded area can reach in pixels. Defaults to 320. */
   maxHeight?: number
   /** Additional CSS class for the outer container */

@@ -194,9 +194,9 @@ export type PromptAreaImage = {
   alt?: string
   /** When true, shows a loading indicator over the thumbnail */
   loading?: boolean
-  /** Upload progress from 0 to 1, shown as a bar. Leave it out when the upload is done. */
+  /** Upload progress from 0 to 1. Leave it out when the upload is done. Shown by `uploadStatus`. */
   progress?: number
-  /** Why the upload failed (e.g., "Too large"). Shown in place of the progress and the spinner. */
+  /** Why the upload failed (e.g., "Too large"). Shown by `uploadStatus`, in place of the progress. */
   error?: string
 }
 
@@ -215,10 +215,20 @@ export type PromptAreaFile = {
   type?: string
   /** When true, shows a loading indicator over the file card */
   loading?: boolean
-  /** Upload progress from 0 to 1, shown as a bar. Leave it out when the upload is done. */
+  /** Upload progress from 0 to 1. Leave it out when the upload is done. Shown by `uploadStatus`. */
   progress?: number
-  /** Why the upload failed (e.g., "Too large"). Shown in place of the progress and the spinner. */
+  /** Why the upload failed (e.g., "Too large"). Shown by `uploadStatus`, in place of the progress. */
   error?: string
+}
+
+/** What the strips of attachments pass to `uploadStatus`. */
+export type UploadStatusProps = {
+  kind: 'file' | 'image'
+  name: string
+  progress?: number
+  error?: string
+  /** The details of the file, which an error replaces. */
+  children?: React.ReactNode
 }
 
 /**
@@ -315,6 +325,11 @@ export type PromptAreaProps = {
    * type, size and count here, for example with `checkFiles`: nothing is filtered.
    */
   onFilesAdd?: (files: File[], source: 'drop' | 'paste') => void
+  /**
+   * Pass `UploadStatus` to show the `progress` and the `error` of files and
+   * images, or your own component. An app that leaves it out doesn't download it.
+   */
+  uploadStatus?: React.ComponentType<UploadStatusProps>
   /** Shown over the prompt area while files are dragged over it. Defaults to 'Drop files to attach'. */
   dropLabel?: string
   /** Called when the user clicks the remove button on an image */

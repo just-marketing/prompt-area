@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { FileStrip } from '../file-strip'
+import { UploadStatus } from '../upload-status'
 import type { PromptAreaFile } from '../types'
 
 const sampleFiles: PromptAreaFile[] = [
@@ -83,6 +84,7 @@ describe('FileStrip', () => {
   it('shows upload progress, kept between 0 and 100%', () => {
     render(
       <FileStrip
+        uploadStatus={UploadStatus}
         files={[
           { id: '1', name: 'a.pdf', progress: 0.424 },
           { id: '2', name: 'b.pdf', progress: 1.5 },
@@ -96,18 +98,30 @@ describe('FileStrip', () => {
   })
 
   it('shows no progress for an empty file, where 0 of 0 bytes is not a number', () => {
-    render(<FileStrip files={[{ id: '1', name: 'a.txt', progress: 0 / 0 }]} />)
+    render(
+      <FileStrip
+        uploadStatus={UploadStatus}
+        files={[{ id: '1', name: 'a.txt', progress: 0 / 0 }]}
+      />,
+    )
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0')
   })
 
   it.each([1, 5])('shows an error instead of progress and spinner (%i files)', (count) => {
     const files = Array.from({ length: count }, (_, i) => ({ id: `${i}`, name: `${i}.pdf` }))
     const failed = { ...files[0], size: 10, loading: true, progress: 0.5, error: 'Too large' }
-    render(<FileStrip files={[failed, ...files.slice(1)]} />)
+    render(<FileStrip files={[failed, ...files.slice(1)]} uploadStatus={UploadStatus} />)
     expect(screen.getByText('Too large')).toBeInTheDocument()
     expect(screen.queryByText(/10 B/)).not.toBeInTheDocument()
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
     expect(document.querySelector('.animate-spin')).not.toBeInTheDocument()
+  })
+
+  it('shows neither without UploadStatus', () => {
+    render(<FileStrip files={[{ id: '1', name: 'a.pdf', progress: 0.5, error: 'Too large' }]} />)
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+    expect(screen.queryByText('Too large')).not.toBeInTheDocument()
+    expect(screen.getByText('PDF')).toBeInTheDocument()
   })
 
   it('has accessible list structure', () => {

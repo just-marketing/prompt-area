@@ -7,6 +7,7 @@ import {
   PromptArea,
   PromptRequestInput,
   StatusBar,
+  UploadStatus,
   segmentsToPlainText,
   usePromptAreaState,
   usePromptHistory,
@@ -57,6 +58,7 @@ function Composer() {
     files,
     onFileRemove: (file) => setFiles((all) => all.filter((f) => f.id !== file.id)),
     images,
+    uploadStatus: UploadStatus,
     onImageRemove: (image) => setImages((all) => all.filter((i) => i.id !== image.id)),
     ...(config.takesFiles && {
       onFilesAdd: (added, source) => {

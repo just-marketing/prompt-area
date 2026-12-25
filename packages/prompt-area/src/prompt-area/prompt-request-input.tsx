@@ -31,6 +31,7 @@ import { SendButton } from './send-button'
 import type { PromptAreaProps } from './types'
 import { useFileDrop } from './use-file-drop'
 import { useIsomorphicLayoutEffect } from './use-isomorphic-layout-effect'
+import { UploadStatus } from './upload-status'
 import { usePromptAreaState } from './use-prompt-area-state'
 
 /** What was meant for one of the two must not reach the other that just took its place. */
@@ -223,6 +224,7 @@ function RequestForm<Request extends InputRequest>({
             {...attachmentProps}
             files={files}
             images={images}
+            uploadStatus={UploadStatus}
             onSubmit={submit}
             placeholder={placeholder ?? defaultPlaceholder}
             minHeight={24}

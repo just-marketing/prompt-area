@@ -82,6 +82,7 @@ export function PromptAreaCore({
   filePosition = 'above',
   onFileRemove,
   onFileClick,
+  uploadStatus,
   onKeyDown,
   onBlur,
   spellCheck,
@@ -292,6 +293,7 @@ export function PromptAreaCore({
         images={images}
         onRemove={onImageRemove}
         onClick={onImageClick}
+        uploadStatus={uploadStatus}
         className={imagePosition === 'above' ? 'pb-2' : 'pt-2'}
       />
     ) : null
@@ -302,6 +304,7 @@ export function PromptAreaCore({
         files={files}
         onRemove={onFileRemove}
         onClick={onFileClick}
+        uploadStatus={uploadStatus}
         className={filePosition === 'above' ? 'pb-2' : 'pt-2'}
       />
     ) : null

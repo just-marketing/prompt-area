@@ -1,18 +1,25 @@
 'use client'
 
 import { cn } from '@/lib/utils'
-import { AttachmentState, OpenButton } from './attachment-state'
+import { OpenButton } from './open-button'
 import { RemoveButton } from './remove-button'
-import type { PromptAreaImage } from './types'
+import type { PromptAreaImage, UploadStatusProps } from './types'
 
 type ImageStripProps = {
   images: PromptAreaImage[]
   onRemove?: (image: PromptAreaImage) => void
   onClick?: (image: PromptAreaImage) => void
+  uploadStatus?: React.ComponentType<UploadStatusProps>
   className?: string
 }
 
-export function ImageStrip({ images, onRemove, onClick, className }: ImageStripProps) {
+export function ImageStrip({
+  images,
+  onRemove,
+  onClick,
+  uploadStatus: UploadStatus,
+  className,
+}: ImageStripProps) {
   if (images.length === 0) return null
 
   return (
@@ -23,10 +30,8 @@ export function ImageStrip({ images, onRemove, onClick, className }: ImageStripP
           role="listitem"
           className={cn(
             'border-border relative box-border h-16 w-16 flex-shrink-0 overflow-hidden rounded-lg border',
-            image.error && 'border-destructive',
             onClick && 'cursor-pointer',
           )}
-          title={image.error}
           onClick={() => onClick?.(image)}>
           {/* eslint-disable-next-line @next/next/no-img-element -- registry component used outside Next.js */}
           <img
@@ -36,19 +41,20 @@ export function ImageStrip({ images, onRemove, onClick, className }: ImageStripP
             draggable={false}
             className="h-full w-full object-cover"
           />
-          {image.error ? (
-            <div className="text-destructive bg-background/80 absolute inset-0 flex items-center justify-center text-xl font-bold">
-              <span aria-hidden="true">!</span>
-              <span className="sr-only">{image.error}</span>
+          {image.loading && !image.error && (
+            <div className="absolute inset-0 flex items-center justify-center bg-black/40">
+              <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
             </div>
-          ) : (
-            <AttachmentState
+          )}
+          {UploadStatus && (
+            <UploadStatus
+              kind="image"
               name={image.alt ?? 'image'}
-              loading={image.loading}
               progress={image.progress}
+              error={image.error}
             />
           )}
-          {onClick && <OpenButton name={image.alt ?? 'image'} />}
+          {onClick && <OpenButton name={image.alt ?? 'image'} title={image.error} />}
           {onRemove && (
             <RemoveButton
               onClick={() => onRemove(image)}

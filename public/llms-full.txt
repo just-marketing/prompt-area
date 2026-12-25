@@ -268,6 +268,7 @@ function MentionsExample() {
 | `imagePosition`| `'above' \| 'below'`            | `'above'`      | Where to render images relative to text     |
 | `onImagePaste` | `(file: File) => void`          | -              | Called when user pastes an image             |
 | `onFilesAdd`   | `(files: File[], source: 'drop' \| 'paste') => void` | - | Called with every dropped or pasted file, images included. Makes the prompt area a drop target and replaces `onImagePaste`. Folders are skipped; nothing else is filtered |
+| `uploadStatus` | `ComponentType<UploadStatusProps>` | - | Pass `UploadStatus` to show the `progress` and `error` of files and images. Without it, neither is shown and it isn't downloaded |
 | `dropLabel` | `string` | `'Drop files to attach'` | Text shown over the prompt area while files are dragged over it |
 | `onImageRemove`| `(image: PromptAreaImage) => void` | -           | Called when user removes an image            |
 | `onImageClick` | `(image: PromptAreaImage) => void` | -           | Called when user clicks an image or opens it with the keyboard             |
@@ -377,8 +378,8 @@ type PromptAreaImage = {
   url: string      // Display URL (CDN or blob URL)
   alt?: string     // Alt text for accessibility
   loading?: boolean // Show loading indicator
-  progress?: number // Upload progress from 0 to 1, shown as a bar
-  error?: string   // Why the upload failed; replaces progress and loading
+  progress?: number // Upload progress from 0 to 1, shown as a bar by `uploadStatus`
+  error?: string   // Why the upload failed; shown by `uploadStatus`
 }
 
 type PromptAreaFile = {
@@ -387,8 +388,8 @@ type PromptAreaFile = {
   size?: number    // File size in bytes
   type?: string    // MIME type (e.g., "application/pdf")
   loading?: boolean // Show loading indicator
-  progress?: number // Upload progress from 0 to 1, shown as a bar
-  error?: string   // Why the upload failed; replaces progress and loading
+  progress?: number // Upload progress from 0 to 1, shown as a bar by `uploadStatus`
+  error?: string   // Why the upload failed; shown by `uploadStatus`
 }
 ```
 
@@ -639,7 +640,7 @@ const send = () => {
 ```
 
 - `submit(segments, data?)` sends the message, or queues it while `busy`; `data` (such as its files) goes to `onSend`. `stop()` calls `onStop` and holds the queue until the next message is sent; it does nothing unless busy. `sendNext()` sends the next message now, `remove(id)` takes one out. `items` is the queue and `isWaiting` is true when messages are left but nothing is being answered.
-- `CompactPromptArea` has the stop button built in (`busy`, `onStop`).
+- In `CompactPromptArea`, pass the `SendButton` as `submitButton`.
 
 ## usePromptBlanks Hook
 
@@ -724,10 +725,10 @@ Fields of a request:
 | `required?` | `boolean` | Can't be skipped, and words alone don't answer a request for files or a choice |
 
 - `onAnswer(answer, request)` gets `{ text, segments, values }`; `values` holds the picked options, and the attachments are your own state. For `url`, `text` is the full address. Clear the input and close the request there.
-- Uploads that are running (`loading`, `progress`) or failed (`error`) hold the answer back.
+- Uploads that are running (`loading`, `progress`) or failed (`error`) hold the answer back. Pass `uploadStatus={UploadStatus}` to the prompt area, so that people see why.
 - `validate(answer, request)` returns a message to refuse an answer, e.g. for numbers or dates. `getMessage(problem, request)` replaces the English messages.
 - `<PromptRequest>` takes `addLabel`, `children` (other ways to answer, such as a date picker) and `className`.
-- With `CompactPromptArea`, pass `canSubmitEmpty={canSubmit}`, so that files can be sent without text.
+- With `CompactPromptArea`, pass `submitButton={<SendButton onSend={submit} empty={!canSubmit} />}`, so that files can be sent without text.
 - Check answers on the server as well.
 
 ## PromptRequestInput Component
@@ -792,6 +793,7 @@ const addFiles = (added: File[]) => {
   files={files}
   onFilesAdd={addFiles}
   onRawPaste={pasteLongTextAsFile({ onFilesAdd: addFiles })}
+  uploadStatus={UploadStatus} // shows the `progress` and `error` of the files
 />
 ```
 
@@ -1003,7 +1005,7 @@ npx shadcn@latest add https://prompt-area.com/r/compact-prompt-area.json
 
 #### CompactPromptArea Props
 
-Accepts all core PromptArea props (`value`, `onChange`, `triggers`, `placeholder`, `disabled`, `markdown`, `onSubmit`, `onEscape`, `onChipClick`, `onChipAdd`, `onChipDelete`, `onPaste`, `images`, `onImagePaste`, `onFilesAdd`, `onRawPaste`, `onKeyDown`, `dropLabel`, `onImageRemove`, `files`, `onFileRemove`), plus:
+Accepts all core PromptArea props (`value`, `onChange`, `triggers`, `placeholder`, `disabled`, `markdown`, `onSubmit`, `onEscape`, `onChipClick`, `onChipAdd`, `onChipDelete`, `onPaste`, `images`, `onImagePaste`, `onFilesAdd`, `onRawPaste`, `onKeyDown`, `dropLabel`, `onImageRemove`, `files`, `onFileRemove`, `uploadStatus`), plus:
 
 | Prop               | Type              | Default      | Description                                         |
 | ------------------ | ----------------- | ------------ | --------------------------------------------------- |
@@ -1011,9 +1013,7 @@ Accepts all core PromptArea props (`value`, `onChange`, `triggers`, `placeholder
 | `onPlusClick`      | `() => void`      | -            | Click handler for the plus button                   |
 | `submitButtonIcon` | `React.ReactNode` | `<ArrowUp />`| Icon for the circular submit button                 |
 | `beforeSubmitSlot` | `React.ReactNode` | -            | Slot rendered before the submit button (e.g., mic)  |
-| `busy`             | `boolean`         | `false`      | An answer is on its way. Shows a stop button; needs `onStop` |
-| `onStop`           | `() => void`      | -            | Called when the stop button is pressed              |
-| `canSubmitEmpty`   | `boolean`         | `false`      | Keeps the submit button enabled while the input is empty |
+| `submitButton`     | `React.ReactNode` | -            | Replaces the submit button, e.g. with a `SendButton` that can stop the answer |
 | `maxHeight`        | `number`          | `320`        | Maximum height the expanded area can reach          |
 | `className`        | `string`          | -            | CSS class for the outer container                   |
 | `aria-label`       | `string`          | -            | Accessible label                                    |
