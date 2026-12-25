@@ -183,6 +183,16 @@ export function detectActiveTrigger(
   return null
 }
 
+/** Says whether the character at a plain-text offset belongs to a chip. */
+export function isInsideChip(segments: Segment[], offset: number): boolean {
+  let end = 0
+  for (const seg of segments) {
+    end += seg.type === 'text' ? seg.text.length : seg.trigger.length + seg.displayText.length
+    if (offset < end) return seg.type === 'chip'
+  }
+  return false
+}
+
 // ---------------------------------------------------------------------------
 // Chip resolution
 // ---------------------------------------------------------------------------
@@ -396,7 +406,8 @@ function splitTextByTriggerPatterns(
           }
 
           const query = text.slice(i + 1, end)
-          if (query.length > 0) {
+          // A run of the trigger itself is not a query: "## Title" is a heading.
+          if (Array.from(query).some((c) => c !== char)) {
             // Treat both undefined and '' from onSelect as "no custom label"
             // and fall back to the query — an empty displayText would render
             // a blank chip.

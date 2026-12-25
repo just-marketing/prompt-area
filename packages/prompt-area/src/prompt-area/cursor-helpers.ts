@@ -403,3 +403,189 @@ export function findDOMPosition(
   // Fallback: end of container
   return { node: container, offset: container.childNodes.length }
 }
+
+// ---------------------------------------------------------------------------
+// Moving the caret around chips
+//
+// A caret position next to a chip with no text on its other side (a chip that
+// starts or ends a line, or two chips in a row) exists only as a boundary of
+// the editor element. Browsers disagree on it: Firefox puts the caret inside
+// the chip, where typing does nothing, and arrow keys skip the position.
+// Between a line break and a chip, Chromium and Safari have no caret position
+// at all: they show it after the chip. Moving there is left to the browser.
+// ---------------------------------------------------------------------------
+
+/** The next node on one side, passing the empty text nodes that editing leaves behind. */
+function getVisibleSibling(node: Node, forward: boolean): Node | null {
+  let sibling = forward ? node.nextSibling : node.previousSibling
+  while (sibling && isTextNode(sibling) && sibling.length === 0) {
+    sibling = forward ? sibling.nextSibling : sibling.previousSibling
+  }
+  return sibling
+}
+
+function setCaretBesideChip(editor: HTMLElement, chip: Node, after: boolean): void {
+  const range = document.createRange()
+  if (after) range.setStartAfter(chip)
+  else range.setStartBefore(chip)
+  range.collapse(true)
+  applySelectionRange(editor, range)
+}
+
+function getCaretRange(editor: HTMLElement): Range | null {
+  const range = getSelectionRange()
+  return range?.collapsed && editor.contains(range.startContainer) ? range : null
+}
+
+/** Moves each end of the selection that the browser put inside a chip beside it. */
+export function moveSelectionOutOfChips(editor: HTMLElement): void {
+  const sel = window.getSelection()
+  if (!sel) return
+  const { anchorNode, anchorOffset, focusNode, focusOffset } = sel
+
+  const moveOut = (point: Node | null, offset: number): [Node | null, number] => {
+    let node = point
+    while (node && node !== editor && !isChipElement(node)) node = node.parentNode
+    if (!node || node === editor || !node.parentNode) return [point, offset]
+    const index = Array.prototype.indexOf.call(node.parentNode.childNodes, node)
+    return [node.parentNode, offset > 0 ? index + 1 : index]
+  }
+
+  const [anchor, anchorAt] = moveOut(anchorNode, anchorOffset)
+  const [focus, focusAt] = moveOut(focusNode, focusOffset)
+  if (!anchor || !focus || (anchor === anchorNode && focus === focusNode)) return
+  if (!editor.contains(anchor) || !editor.contains(focus)) return
+  // Not a Range, which would lose the direction of a backward selection.
+  sel.setBaseAndExtent(anchor, anchorAt, focus, focusAt)
+}
+
+/**
+ * Moves the caret over the chip next to it. Returns false, leaving the key to
+ * the browser, unless there is a chip with no text on its far side.
+ */
+function moveCaretOverChip(editor: HTMLElement, forward: boolean): boolean {
+  const range = getCaretRange(editor)
+  if (!range) return false
+  const caret = getTextOffsetAtPoint(editor, range.startContainer, range.startOffset)
+  if (caret === null) return false
+
+  let start = 0
+  for (let node = editor.firstChild; node && start <= caret; node = node.nextSibling) {
+    const end = start + nodeTextContribution(node)
+    if (isChipElement(node) && (forward ? start : end) === caret) {
+      const beyond = getVisibleSibling(node, forward)
+      if (beyond && !isChipElement(beyond) && !(forward && isBRElement(beyond))) return false
+      setCaretBesideChip(editor, node, forward)
+      return true
+    }
+    start = end
+  }
+  return false
+}
+
+/** Whether `rect` is on the same row as the chip. Without layout, it counts as one row. */
+function isOnRowOf(chip: HTMLElement, rect: DOMRect | null): boolean {
+  if (!rect) return true
+  const { top, bottom } = chip.getBoundingClientRect()
+  const middle = (rect.top + rect.bottom) / 2
+  return middle >= top && middle <= bottom
+}
+
+function firstVisibleRect(range: Range): DOMRect | null {
+  return Array.from(range.getClientRects?.() ?? []).find((rect) => rect.width > 0) ?? null
+}
+
+/**
+ * Chromium gets stuck in front of a chip: End and the down arrow only go past
+ * the chip. Moves the caret, or the end of the selection, past the chips there
+ * first, so that the browser starts from a place it can handle. Returns whether
+ * the row ends there, because the line wraps.
+ */
+function leaveChipFront(editor: HTMLElement, extend: boolean): boolean {
+  const sel = window.getSelection()
+  if (!sel || sel.focusNode !== editor) return false
+  const front = editor.childNodes[sel.focusOffset]
+  if (!front || !isChipElement(front)) return false
+  let last: Node = front
+  let next = getVisibleSibling(last, true)
+  while (next && isChipElement(next) && isOnRowOf(front, next.getBoundingClientRect())) {
+    last = next
+    next = getVisibleSibling(last, true)
+  }
+  const offset = Array.prototype.indexOf.call(editor.childNodes, last) + 1
+  if (extend) sel.extend(editor, offset)
+  else sel.collapse(editor, offset)
+
+  if (!next || isBRElement(next)) return false
+  const after = document.createRange()
+  after.selectNode(next)
+  return !isOnRowOf(front, firstVisibleRect(after))
+}
+
+/**
+ * Moves the caret to the start or end of its line when a chip is there.
+ * Returns false, leaving the key to the browser, otherwise.
+ */
+function moveCaretToEdgeChip(editor: HTMLElement, forward: boolean): boolean {
+  const range = getCaretRange(editor)
+  if (!range) return false
+
+  let node: Node | null = range.startContainer
+  let ahead: Node | null
+  if (node === editor) {
+    ahead = editor.childNodes[range.startOffset] ?? null
+    node = forward ? ahead : (editor.childNodes[range.startOffset - 1] ?? null)
+  } else {
+    while (node && node.parentNode !== editor) node = node.parentNode
+    ahead = node
+  }
+  let edge: Node | null = null
+  while (node && !isBRElement(node)) {
+    edge = node
+    node = getVisibleSibling(node, forward)
+  }
+  if (!edge || !isChipElement(edge) || (node && !forward)) return false
+
+  // A wrapped line has several rows, and the key only goes to the end of one.
+  if (!isOnRowOf(edge, caretLineRect(range))) return false
+  // Where a line wraps, the caret is measured on the row above it, but may be
+  // at the start of the one below, with the text that follows it.
+  if (!forward) {
+    const rest = range.cloneRange()
+    while (ahead && !isBRElement(ahead)) {
+      rest.setEndAfter(ahead)
+      ahead = ahead.nextSibling
+    }
+    if (!isOnRowOf(edge, firstVisibleRect(rest))) return false
+  }
+
+  setCaretBesideChip(editor, edge, forward)
+  return true
+}
+
+/**
+ * Handles a caret key next to a chip. Returns false, leaving it to the browser,
+ * for every other key and place.
+ */
+export function moveCaretByKey(
+  editor: HTMLElement,
+  e: Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey'>,
+): boolean {
+  if (e.ctrlKey || e.altKey) return false
+  const isSideways = e.key === 'ArrowLeft' || e.key === 'ArrowRight'
+  const forward = isSideways
+    ? (e.key === 'ArrowRight') !== (getComputedStyle(editor).direction === 'rtl')
+    : e.key === 'End' || e.key === 'ArrowDown'
+  // Cmd+arrow is the macOS way to the start or end of a line. Home and End
+  // scroll there and leave the caret where it is.
+  const toLineEdge = isSideways
+    ? e.metaKey
+    : (e.key === 'Home' || e.key === 'End') && !e.metaKey && !/Mac/.test(navigator.platform)
+
+  if (!e.shiftKey) {
+    if (isSideways && !e.metaKey) return moveCaretOverChip(editor, forward)
+    if (toLineEdge && moveCaretToEdgeChip(editor, forward)) return true
+  }
+  if (!forward || (!toLineEdge && (e.key !== 'ArrowDown' || e.metaKey))) return false
+  return leaveChipFront(editor, e.shiftKey) && toLineEdge
+}
