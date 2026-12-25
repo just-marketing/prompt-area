@@ -22,7 +22,7 @@
 - One component replaces five libraries: mentions + commands + tags + markdown + file attachments
 - Zero extra dependencies — just React and the DOM, no ProseMirror, Slate, or Lexical
 - Two ways to install from the same source — a versioned npm package, or the shadcn registry to copy the source into your project
-- Small download: the full editor is 19.4 kB of JavaScript (brotli, without React), and `createPromptArea` builds one from only the features you use, starting at 11.9 kB (npm package only)
+- Small download: the full editor is 19.8 kB of JavaScript (brotli, without React), and `createPromptArea` builds one from only the features you use, starting at 12.1 kB (npm package only)
 - Purpose-built for AI chat: includes Action Bar, Status Bar, Compact variant, and Chat Prompt Layout
 - Production-tested at Juma.ai, an AI workspace serving marketing teams
 - Structured data output — every chip is a typed segment, call getChipsByTrigger() instead of parsing HTML

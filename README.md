@@ -37,7 +37,7 @@ import 'prompt-area/styles.css'
 
 The package ships a prebuilt, self-contained `styles.css` (no Tailwind required) plus an optional `prompt-area/tailwind.css` preset for token-level theming. The [`cn`](https://www.npmjs.com/package/cn) class-merging package is a peer dependency (zero bundled runtime deps) — npm/pnpm/bun install it automatically; on yarn run `yarn add prompt-area cn`. See [`packages/prompt-area/README.md`](packages/prompt-area/README.md) for the full guide.
 
-The full editor is 19.4 kB of JavaScript (brotli, without React). To download less, build one from only the features you use with `createPromptArea` from `prompt-area/core`, starting at 11.9 kB. See [Only the features you use](packages/prompt-area/README.md#only-the-features-you-use).
+The full editor is 19.8 kB of JavaScript (brotli, without React). To download less, build one from only the features you use with `createPromptArea` from `prompt-area/core`, starting at 12.1 kB. See [Only the features you use](packages/prompt-area/README.md#only-the-features-you-use).
 
 ### shadcn registry
 
