@@ -58,12 +58,28 @@ If you installed with shadcn, add the three `::highlight` rules from the README 
   that rejects. Before, the list kept saying "Loading suggestions...".
 - Deleting the only character on the last line no longer adds a second line break to
   the value.
+- With `autoGrow`, the editor refits its text when its width changes while you type,
+  for example when a phone is turned.
+- Without Tailwind, `CompactPromptArea` has the theme's `--border` color, not a black or
+  white outline, and file cards and thumbnails have the same size as with Tailwind.
+- A file that is loading shows a spinner in place of its icon. Before, a grey cover made
+  its name hard to read.
 - Suggestions stay at the edge of the editor when their trigger is scrolled out of view.
   Before, the list moved on over the rest of the page.
 - `focus()` on the ref puts the caret back where it was. Before, it went to the start
   after `blur()` in Safari, and after another field had the focus in every browser.
 - In Safari, the up and down arrows reach a line that holds only chips.
 - The description of the selected suggestion is easier to read.
+
+### Changed
+
+- Chips take the size of the text around them, so they match when `className` makes the
+  text larger or smaller. Nothing changes at the default size.
+- Chips with `chipStyle: 'inline'` show their background only while pointed at.
+- The remove buttons of files and images are larger, easier to press, and no longer
+  cover the end of a long file name.
+- The buttons of `CompactPromptArea` are round, and the corners of images and of the
+  suggestion list match the parts around them.
 
 ## 0.8.0
 

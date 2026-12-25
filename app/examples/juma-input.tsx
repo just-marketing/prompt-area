@@ -145,7 +145,7 @@ type JumaModel = { id: string; name: string; desc: string; advanced?: boolean }
 
 const MODELS: JumaModel[] = [
   { id: 'juma-agent', name: 'Juma Agent', desc: 'Most optimized for Juma' },
-  { id: 'gpt-5.6-terra', name: 'GPT-5.6 Terra', desc: "Free during World Cup '26" },
+  { id: 'gpt-5.6-terra', name: 'GPT-5.6 Terra', desc: 'Quick everyday tasks' },
 ]
 // Tucked behind the "Advanced" disclosure at the bottom of the model menu.
 const ADVANCED_MODELS: JumaModel[] = [
@@ -495,7 +495,7 @@ function AddMenu({
 
 // The connected-integrations cluster — the product's "Tools & Settings" pill: a
 // flat row of brand marks plus a "+N" overflow. Acts as a shortcut into the add
-// menu's integrations fly-out.
+// menu's integrations fly-out, so phones leave it out to fit the send button.
 function ToolsCluster({ onOpen }: { onOpen: () => void }) {
   const shown = INTEGRATIONS.slice(0, 3)
   const overflow = INTEGRATIONS.length - shown.length
@@ -505,7 +505,7 @@ function ToolsCluster({ onOpen }: { onOpen: () => void }) {
       onClick={onOpen}
       title="Tools & Settings"
       aria-label="Tools and settings"
-      className="flex h-9 min-w-9 shrink-0 items-center gap-1 rounded-full px-2 transition-colors hover:bg-black/[0.05] dark:hover:bg-white/[0.08]">
+      className="hidden h-9 min-w-9 shrink-0 items-center gap-1 rounded-full px-2 transition-colors hover:bg-black/[0.05] sm:flex dark:hover:bg-white/[0.08]">
       {shown.map((it) => (
         <span key={it.id} className="flex shrink-0 items-center">
           {it.glyph({ className: 'size-3.5' })}
@@ -698,27 +698,14 @@ function ModelMenu({
   )
 }
 
-// Each model's leading glyph: Juma Agent wears the brand spark, GPT-5.6 Terra a World
-// Cup ball (its "Free during World Cup" promo), and the Advanced models their
+// Each model's leading glyph: Juma Agent wears the brand spark, and the others their
 // real vendor marks — so the selector button reflects the picked vendor, just
 // like the product (whose button showed the Anthropic mark for Claude).
 function ModelGlyph({ id, className }: { id: string; className?: string }) {
   if (id === 'juma-agent') {
     return <JumaSpark className={cn('text-[#0f8bab] dark:text-[#40c4d3]', className)} />
   }
-  if (id === 'gpt-5.6-terra') {
-    return (
-      <span
-        aria-hidden
-        className={cn(
-          'inline-flex items-center justify-center text-[13px] leading-none',
-          className,
-        )}>
-        ⚽
-      </span>
-    )
-  }
-  if (id === 'gpt-6-astra') {
+  if (id === 'gpt-5.6-terra' || id === 'gpt-6-astra') {
     return <OpenAiMark className={cn('text-[#0d0d0d] dark:text-white', className)} />
   }
   if (id === 'opus-5') {
@@ -1045,7 +1032,7 @@ function CursorIcon({ className }: { className?: string }) {
 type JumaModel = { id: string; name: string; desc: string }
 const MODELS: JumaModel[] = [
   { id: 'juma-agent', name: 'Juma Agent', desc: 'Most optimized for Juma' },
-  { id: 'gpt-5.6-terra', name: 'GPT-5.6 Terra', desc: "Free during World Cup '26" },
+  { id: 'gpt-5.6-terra', name: 'GPT-5.6 Terra', desc: "Quick everyday tasks" },
 ]
 const ADVANCED_MODELS: JumaModel[] = [
   { id: 'gpt-6-astra', name: 'GPT-6 Astra', desc: 'Frontier reasoning and code' },

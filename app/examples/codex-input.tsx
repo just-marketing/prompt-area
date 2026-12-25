@@ -256,7 +256,9 @@ export function CodexInputExample({
                     selected={permission}
                     getKey={(p) => p}
                     onSelect={setPermission}
-                    renderLabel={(p) => p}
+                    renderLabel={(p, inMenu) => (
+                      <span className={cn(!inMenu && 'max-sm:sr-only')}>{p}</span>
+                    )}
                     menuClass="bottom-full left-0 mb-1.5 w-48"
                   />
                 </div>
@@ -279,7 +281,7 @@ export function CodexInputExample({
                         {inMenu ? (
                           <span className="text-muted-foreground">{m.effort}</span>
                         ) : (
-                          m.effort
+                          <span className="max-sm:sr-only">{m.effort}</span>
                         )}
                       </>
                     )}
@@ -444,7 +446,7 @@ function CodexInputExample() {
                 <button className={ICON_BTN} aria-label="Add"><Plus className="size-4" /></button>
                 <div className="relative">
                   <button onClick={() => toggleMenu('permissions')} className={TOOLBAR_PILL}>
-                    <Hand className="size-4" /> Default permissions <ChevronDown className="size-3.5 opacity-60" />
+                    <Hand className="size-4" /> <span className="max-sm:sr-only">Default permissions</span> <ChevronDown className="size-3.5 opacity-60" />
                   </button>
                   {openMenu === 'permissions' && (
                     <div className={cn(MENU, 'bottom-full left-0 mb-1.5 w-48')}>
@@ -464,7 +466,7 @@ function CodexInputExample() {
                   <button onClick={() => toggleMenu('model')} className={TOOLBAR_PILL}>
                     <Zap className="size-4" />
                     <span className="text-foreground font-semibold">{model.version}</span>
-                    {model.effort}
+                    <span className="max-sm:sr-only">{model.effort}</span>
                     <ChevronDown className="size-3.5 opacity-60" />
                   </button>
                   {openMenu === 'model' && (

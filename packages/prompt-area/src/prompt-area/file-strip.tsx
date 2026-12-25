@@ -66,37 +66,48 @@ function FileCard({
   const sizeStr = file.size != null ? formatFileSize(file.size) : null
   const { error } = file
   const meta = error || [ext, sizeStr].filter(Boolean).join(' · ')
+  const iconClass = cn(
+    'flex-shrink-0',
+    error ? 'text-destructive' : 'text-muted-foreground',
+    compact ? 'h-4 w-4' : 'h-5 w-5',
+  )
 
   return (
     <div
       role="listitem"
       className={cn(
-        'border-border relative flex flex-shrink-0 items-center gap-2 overflow-hidden rounded-lg border transition-colors',
+        'border-border relative box-border flex flex-shrink-0 items-center gap-2 overflow-hidden rounded-lg border transition-colors',
         'hover:bg-accent',
         error && 'border-destructive',
-        compact ? 'h-10 w-36 px-2' : 'h-14 w-48 px-3',
+        compact ? 'h-10 w-40 px-2' : 'h-14 w-52 px-3',
+        onRemove && 'pr-6',
         onClick && 'cursor-pointer',
       )}
       title={error}
       onClick={() => onClick?.(file)}>
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        width="24"
-        height="24"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-        className={cn(
-          'flex-shrink-0',
-          error ? 'text-destructive' : 'text-muted-foreground',
-          compact ? 'h-4 w-4' : 'h-5 w-5',
-        )}>
-        <path d={getFileIconPath(file.type)} />
-      </svg>
+      {file.loading && !error ? (
+        <div
+          className={cn(
+            iconClass,
+            'box-border animate-spin rounded-full border-2 border-current border-t-transparent',
+          )}
+        />
+      ) : (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          className={iconClass}>
+          <path d={getFileIconPath(file.type)} />
+        </svg>
+      )}
       <div className="min-w-0 flex-1">
         <div
           className={cn('truncate font-medium', compact ? 'text-xs' : 'text-sm')}
@@ -114,9 +125,7 @@ function FileCard({
         )}
       </div>
 
-      {!error && (
-        <AttachmentState name={file.name} loading={file.loading} progress={file.progress} />
-      )}
+      {!error && <AttachmentState name={file.name} progress={file.progress} />}
 
       {onRemove && <RemoveButton onClick={() => onRemove(file)} label={`Remove ${file.name}`} />}
     </div>

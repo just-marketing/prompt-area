@@ -53,7 +53,7 @@ export function DictationControls({ dictation, disabled, className }: DictationC
       disabled={disabled && !isListening}
       aria-label={label}
       className={cn(
-        'prompt-area-button text-muted-foreground hover:bg-accent hover:text-foreground flex size-9 shrink-0 items-center justify-center rounded-xl transition-colors',
+        'prompt-area-button text-muted-foreground hover:bg-accent hover:text-foreground flex size-9 shrink-0 items-center justify-center rounded-full transition-colors',
         'disabled:pointer-events-none disabled:opacity-50',
         className,
       )}>

@@ -30,6 +30,7 @@ import {
   type TriggerConfig,
   type PromptAreaFile,
 } from 'prompt-area'
+import { useStackedInput } from './use-stacked-input'
 import { useSubmittablePrompt } from './use-submittable-prompt'
 import { SubmittedPreview } from './submitted-preview'
 
@@ -408,6 +409,7 @@ export function GeminiInputExample({
   const rootRef = useRef<HTMLDivElement>(null)
 
   const isEmpty = isSegmentsEmpty(segments)
+  const { inputRef, stacked } = useStackedInput(isEmpty, 28)
 
   const toggleTool = (id: string) =>
     setActiveTools((prev) => {
@@ -449,7 +451,7 @@ export function GeminiInputExample({
           '[--prompt-area-surface:#ffffff] dark:[--prompt-area-surface:#1e1f20]',
           '[--prompt-area-placeholder:#5e5e5e] dark:[--prompt-area-placeholder:#969ba1]',
         )}>
-        <div className="flex items-center gap-1 px-2.5 py-[9px]">
+        <div className={cn('flex items-center gap-1 px-2.5 py-[9px]', stacked && 'flex-wrap')}>
           <PlusMenu
             open={openMenu === 'plus'}
             setOpen={(next) => setOpenMenu(next ? 'plus' : null)}
@@ -457,7 +459,9 @@ export function GeminiInputExample({
             toggleTool={toggleTool}
           />
 
-          <div className="min-w-0 flex-1 px-1 [&_.prompt-area-editor]:text-[18px] [&_.prompt-area-editor]:leading-7 [&_[aria-hidden=true]]:text-[18px] [&_[aria-hidden=true]]:leading-7">
+          <div
+            ref={inputRef}
+            className={cn('min-w-0 flex-1 px-1', stacked && 'order-first basis-full px-3 pt-2')}>
             <PromptArea
               ref={promptRef}
               value={segments}
@@ -466,35 +470,38 @@ export function GeminiInputExample({
               placeholder="Ask Gemini"
               onSubmit={submit}
               markdown={markdown}
+              className="text-[18px] leading-7"
               autoGrow
               minHeight={28}
               maxHeight={240}
             />
           </div>
 
-          <ModelMenu
-            open={openMenu === 'model'}
-            setOpen={(next) => setOpenMenu(next ? 'model' : null)}
-            model={model}
-            onSelect={setModel}
-            thinking={thinking}
-            setThinking={setThinking}
-          />
+          <div className="ms-auto flex items-center gap-1">
+            <ModelMenu
+              open={openMenu === 'model'}
+              setOpen={(next) => setOpenMenu(next ? 'model' : null)}
+              model={model}
+              onSelect={setModel}
+              thinking={thinking}
+              setThinking={setThinking}
+            />
 
-          <button type="button" className={ICON_BTN} aria-label="Use microphone">
-            <Mic className="size-6" />
-          </button>
-
-          {!isEmpty && (
-            <button
-              type="button"
-              onClick={() => submit(segments)}
-              aria-label="Send message"
-              className="flex size-11 shrink-0 items-center justify-center rounded-full text-white transition-opacity hover:opacity-90"
-              style={{ backgroundColor: BLUE }}>
-              <ArrowUp className="size-6" />
+            <button type="button" className={ICON_BTN} aria-label="Use microphone">
+              <Mic className="size-6" />
             </button>
-          )}
+
+            {!isEmpty && (
+              <button
+                type="button"
+                onClick={() => submit(segments)}
+                aria-label="Send message"
+                className="flex size-11 shrink-0 items-center justify-center rounded-full text-white transition-opacity hover:opacity-90"
+                style={{ backgroundColor: BLUE }}>
+                <ArrowUp className="size-6" />
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Active tools collapse into removable accent chips under the input. */}
@@ -581,6 +588,26 @@ const NEW_BADGE = 'rounded-md bg-black/[0.06] px-1.5 py-0.5 text-[11px] font-med
 // Fly-out: stacks below its trigger on mobile, swings out right from ≥sm.
 const SUBMENU = cn(MENU, 'left-0 top-full mt-1.5 w-full sm:left-full sm:top-0 sm:ml-2 sm:mt-0 sm:w-[260px]')
 
+// Moves the buttons to a row below the text once it wraps to a second line,
+// until the input is empty again.
+function useStackedInput(isEmpty: boolean, lineHeight: number) {
+  const inputRef = useRef<HTMLDivElement>(null)
+  const [wrapped, setWrapped] = useState(false)
+  if (isEmpty && wrapped) setWrapped(false)
+
+  useEffect(() => {
+    const input = inputRef.current
+    if (!input) return
+    const observer = new ResizeObserver(() => {
+      if (input.clientHeight > lineHeight * 1.5) setWrapped(true)
+    })
+    observer.observe(input)
+    return () => observer.disconnect()
+  }, [lineHeight])
+
+  return { inputRef, stacked: wrapped && !isEmpty }
+}
+
 function GeminiInputExample() {
   const [segments, setSegments] = useState<Segment[]>([])
   // Snapshot of the last submission so Reset can restore it for another send.
@@ -595,6 +622,7 @@ function GeminiInputExample() {
   const promptRef = useRef<PromptAreaHandle>(null)
 
   const isEmpty = isSegmentsEmpty(segments)
+  const { inputRef, stacked } = useStackedInput(isEmpty, 28)
   const toggleTool = (id: string) =>
     setActiveTools((prev) => {
       const next = new Set(prev)
@@ -652,7 +680,7 @@ function GeminiInputExample() {
           '[--prompt-area-surface:#ffffff] dark:[--prompt-area-surface:#1e1f20]',
           '[--prompt-area-placeholder:#5e5e5e] dark:[--prompt-area-placeholder:#969ba1]',
         )}>
-        <div className="flex items-center gap-1 px-2.5 py-[9px]">
+        <div className={cn('flex items-center gap-1 px-2.5 py-[9px]', stacked && 'flex-wrap')}>
           {/* "+" Upload & tools menu — opens above; the trigger flips to an X while open */}
           <div className="relative">
             <button
@@ -703,7 +731,12 @@ function GeminiInputExample() {
             )}
           </div>
 
-          <div className="min-w-0 flex-1 px-1 [&_.prompt-area-editor]:text-[18px] [&_.prompt-area-editor]:leading-7 [&_[aria-hidden=true]]:text-[18px] [&_[aria-hidden=true]]:leading-7">
+          <div
+            ref={inputRef}
+            className={cn(
+              'min-w-0 flex-1 px-1',
+              stacked && 'order-first basis-full px-3 pt-2',
+            )}>
             <PromptArea
               ref={promptRef}
               value={segments}
@@ -711,6 +744,7 @@ function GeminiInputExample() {
               placeholder="Ask Gemini"
               onSubmit={submit}
               markdown
+              className="text-[18px] leading-7"
               autoGrow
               minHeight={28}
               maxHeight={240}
