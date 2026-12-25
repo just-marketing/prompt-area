@@ -56,9 +56,13 @@ creates tags by hand.
 
 1. Describe user-facing changes under a `## Unreleased` heading at the top of
    [`packages/prompt-area/CHANGELOG.md`](packages/prompt-area/CHANGELOG.md).
-2. On a branch, run `pnpm release 0.8.0`. It bumps the version and turns that
+2. Do a size pass, and merge it before the release. Run
+   `pnpm package:build && pnpm --filter prompt-area size`, trim what you can
+   without changing behavior, and lower the limits in
+   [`.size-limit.json`](packages/prompt-area/.size-limit.json) to match.
+3. On a branch, run `pnpm release 0.8.0`. It bumps the version and turns that
    heading into `## 0.8.0`.
-3. Commit as `chore(release): prompt-area@0.8.0`, open a pull request and merge it.
+4. Commit as `chore(release): prompt-area@0.8.0`, open a pull request and merge it.
 
 [`release.yml`](.github/workflows/release.yml) then publishes to npm and creates
 the `v0.8.0` tag and GitHub release with the changelog section as its notes. If a
