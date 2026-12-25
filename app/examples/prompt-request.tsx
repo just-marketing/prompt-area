@@ -121,7 +121,7 @@ export function PromptRequestExample() {
           Start again
         </button>
       )}
-      <div className="rounded-lg border p-4">
+      <div className="rounded-xl border p-4">
         <PromptArea
           {...bind}
           {...area}

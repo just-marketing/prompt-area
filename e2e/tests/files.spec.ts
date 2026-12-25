@@ -17,6 +17,17 @@ test.describe('files', () => {
     await expect(editor.box).toBeFocused()
   })
 
+  test('says what went wrong with a file, also on small cards', async ({ editor, page }) => {
+    const files = Array.from({ length: 4 }, (_, i) => ({ id: `${i}`, name: `${i}.pdf` }))
+    await editor.open({
+      props: { files: [{ ...files[0], error: 'Too large' }, ...files.slice(1)] },
+    })
+    const card = await page.getByRole('listitem').first().boundingBox()
+    const error = await page.getByText('Too large').boundingBox()
+    expect(error!.width).toBeGreaterThan(40)
+    expect(error!.y + error!.height).toBeLessThanOrEqual(card!.y + card!.height)
+  })
+
   test('shows where to drop only while files are over it', async ({ editor, page }) => {
     await editor.open({ takesFiles: true, props: { dropLabel: 'Drop it here' } })
     await editor.dragFiles([pdf], 'stay')

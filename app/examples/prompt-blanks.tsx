@@ -56,7 +56,8 @@ export function PromptBlanksExample() {
           left={
             left > 0 && (
               <span className="text-muted-foreground text-xs">
-                {left} {left === 1 ? 'blank' : 'blanks'} left, Tab for the next
+                {left} {left === 1 ? 'blank' : 'blanks'} left
+                <span className="pointer-coarse:hidden">, Tab for the next</span>
               </span>
             )
           }
