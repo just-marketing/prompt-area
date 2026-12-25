@@ -80,7 +80,7 @@ test.describe('files', () => {
     })
     await page.getByRole('button', { name: 'Remove a.txt' }).click()
     await editor.expectCalls('fileClick', [])
-    await page.getByText('b.txt').click()
+    await page.getByRole('button', { name: 'Open b.txt' }).click()
     await editor.expectCalls('fileClick', ['b.txt'])
   })
 
@@ -88,11 +88,12 @@ test.describe('files', () => {
     const files = [{ id: '1', name: 'report.pdf', loading: true }]
     await editor.open({ props: { files } })
     const name = page.getByText('report.pdf')
-    // Nothing covers the name.
+    // Nothing covers the name, apart from the invisible button that opens the file.
     expect(
       await name.evaluate((el) => {
         const { left, top, height } = el.getBoundingClientRect()
-        return document.elementFromPoint(left + 5, top + height / 2) === el
+        const onTop = document.elementsFromPoint(left + 5, top + height / 2)
+        return onTop.find((other) => !other.matches('button')) === el
       }),
     ).toBe(true)
   })
