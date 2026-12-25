@@ -36,10 +36,12 @@ const COLLAPSE_THRESHOLD = 3
 
 /** Format bytes into a human-readable string. */
 function formatFileSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-  return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`
+  let unit = 0
+  while (bytes >= 1024 && unit < 3) {
+    bytes /= 1024
+    unit++
+  }
+  return `${unit ? bytes.toFixed(1) : bytes} ${['B', 'KB', 'MB', 'GB'][unit]}`
 }
 
 /** Extract a short extension label from a filename (e.g., "PDF", "CSV"). */
@@ -146,33 +148,29 @@ export function FileStrip({ files, onRemove, onClick, className }: FileStripProp
   if (files.length === 0) return null
 
   const collapsible = files.length > COLLAPSE_THRESHOLD
-  const compact = collapsible
-  const hiddenCount = files.length - COLLAPSE_THRESHOLD
-  const visibleFiles = files.slice(0, COLLAPSE_THRESHOLD)
+  const renderCards = (shown: PromptAreaFile[]) =>
+    shown.map((file) => (
+      <FileCard
+        key={file.id}
+        file={file}
+        compact={collapsible}
+        onRemove={onRemove}
+        onClick={onClick}
+      />
+    ))
 
   return (
     <div className={cn('relative', className)}>
       <div className="flex flex-wrap gap-2" role="list" aria-label="Attached files">
-        {(collapsible ? visibleFiles : files).map((file) => (
-          <FileCard
-            key={file.id}
-            file={file}
-            compact={compact}
-            onRemove={onRemove}
-            onClick={onClick}
-          />
-        ))}
+        {renderCards(files.slice(0, COLLAPSE_THRESHOLD))}
         {collapsible && (
           <div role="listitem">
             <button
               ref={toggleRef}
               type="button"
               onClick={() => setExpanded((v) => !v)}
-              className={cn(
-                'prompt-area-button border-border text-muted-foreground hover:bg-accent flex flex-shrink-0 cursor-pointer items-center justify-center rounded-lg border transition-colors',
-                compact ? 'h-10 px-3 text-xs' : 'h-14 px-4 text-sm',
-              )}>
-              {expanded ? 'Show less' : `+${hiddenCount} more`}
+              className="prompt-area-button border-border text-muted-foreground hover:bg-accent flex h-10 flex-shrink-0 cursor-pointer items-center justify-center rounded-lg border px-3 text-xs transition-colors">
+              {expanded ? 'Show less' : `+${files.length - COLLAPSE_THRESHOLD} more`}
             </button>
           </div>
         )}
@@ -181,19 +179,9 @@ export function FileStrip({ files, onRemove, onClick, className }: FileStripProp
       {expanded && (
         <div
           ref={popoverRef}
-          className={cn(
-            'bg-popover border-border absolute bottom-full left-0 z-10 mb-2 max-h-48 overflow-y-auto rounded-lg border p-2 shadow-lg',
-          )}>
+          className="bg-popover border-border absolute bottom-full left-0 z-10 mb-2 max-h-48 overflow-y-auto rounded-lg border p-2 shadow-lg">
           <div className="flex flex-wrap gap-2" role="list" aria-label="More attached files">
-            {files.slice(COLLAPSE_THRESHOLD).map((file) => (
-              <FileCard
-                key={file.id}
-                file={file}
-                compact={compact}
-                onRemove={onRemove}
-                onClick={onClick}
-              />
-            ))}
+            {renderCards(files.slice(COLLAPSE_THRESHOLD))}
           </div>
         </div>
       )}

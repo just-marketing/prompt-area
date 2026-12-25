@@ -116,17 +116,15 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
 
   const isExpanded = isFocused || !isEmpty
 
-  const handleContainerFocus = useCallback(() => {
-    setIsFocused(true)
-  }, [])
+  const handleContainerFocus = () => setIsFocused(true)
 
-  const handleContainerBlur = useCallback(() => {
+  const handleContainerBlur = () => {
     setTimeout(() => {
       if (!containerRef.current?.contains(document.activeElement)) {
         setIsFocused(false)
       }
     }, BLUR_DELAY_MS)
-  }, [])
+  }
 
   // The whole box takes files, padding and buttons included. The inner
   // PromptArea still gets `onFilesAdd` for pasted ones.

@@ -14,15 +14,12 @@ import {
   maskCodeAsterisks,
 } from './prompt-area-engine'
 
-const COARSE_POINTER_QUERY = '(pointer: coarse)'
-
 /**
  * True when the primary input is a touch screen. Safe where `matchMedia` is
  * missing (SSR, jsdom).
  */
 export function isCoarsePrimaryPointer(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
-  return window.matchMedia(COARSE_POINTER_QUERY).matches
+  return typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches
 }
 
 // ---------------------------------------------------------------------------
@@ -257,7 +254,7 @@ export function chipNodeToSegment(node: Node): ChipSegment | null {
  * Finds the index of a direct child node within a parent element.
  * Returns -1 if not found.
  */
-export function indexOfChildNode(parent: HTMLElement, child: Node): number {
+export function indexOfChildNode(parent: Node, child: Node): number {
   const children = parent.childNodes
   for (let i = 0; i < children.length; i++) {
     if (children[i] === child) return i
@@ -278,11 +275,9 @@ export function indexOfChildNode(parent: HTMLElement, child: Node): number {
  * chip missing a required attribute (trigger/value/display), so this must too.
  */
 export function childProducesSegment(child: Node): boolean {
-  if (child.nodeType === Node.TEXT_NODE) return (child.textContent ?? '') !== ''
   if (isBRElement(child)) return !child.dataset.sentinel
   if (isChipElement(child)) return chipNodeToSegment(child) !== null
-  if (isHTMLElement(child)) return (child.textContent ?? '') !== ''
-  return false
+  return (isTextNode(child) || isHTMLElement(child)) && !!child.textContent
 }
 
 /**
@@ -903,10 +898,13 @@ export function decorateMarkdownBlocks(
   bounds?: DecorateBounds,
   insideCode = false,
 ): boolean {
-  let changed = decorateCodeBlocksInEditor(editor, bounds, insideCode)
-  if (headingsEnabled) changed = decorateHeadingsInEditor(editor, bounds) || changed
-  changed = decorateListIndentInEditor(editor, bounds) || changed
-  return decorateBulletsInEditor(editor, bounds) || changed
+  // An array, so that every pass runs whatever the ones before it changed.
+  return [
+    decorateCodeBlocksInEditor(editor, bounds, insideCode),
+    headingsEnabled && decorateHeadingsInEditor(editor, bounds),
+    decorateListIndentInEditor(editor, bounds),
+    decorateBulletsInEditor(editor, bounds),
+  ].includes(true)
 }
 
 /** Inline code and emphasis, inside headings too. */
@@ -958,11 +956,12 @@ export function createDecorator(
   { markdown, links }: Pick<PromptAreaFeatures, 'markdown' | 'links'>,
   headingsEnabled: boolean,
 ): Decorate {
-  return (editor, bounds, insideCode) => {
-    let changed = !!markdown?.decorateBlocks(editor, headingsEnabled, bounds, insideCode)
-    changed = !!links?.decorate(editor, bounds) || changed
-    return !!markdown?.decorateText(editor, headingsEnabled, bounds) || changed
-  }
+  return (editor, bounds, insideCode) =>
+    [
+      markdown?.decorateBlocks(editor, headingsEnabled, bounds, insideCode),
+      links?.decorate(editor, bounds),
+      markdown?.decorateText(editor, headingsEnabled, bounds),
+    ].includes(true)
 }
 
 /**

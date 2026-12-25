@@ -5,11 +5,10 @@ import {
   createRangeAtOffset,
   getSelectionOffsets,
   setSelectionAtOffsets,
-  getTextLengthInRange,
   findDOMPosition,
   scrollCaretIntoView,
 } from '../cursor-helpers'
-import { mockEditorGeometry, restoreRangeRect } from './test-helpers'
+import { getTextLengthInRange, mockEditorGeometry, restoreRangeRect } from './test-helpers'
 
 // ---------------------------------------------------------------------------
 // Helpers

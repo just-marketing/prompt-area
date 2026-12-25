@@ -18,7 +18,7 @@
     "path": "dist/helpers/index.js",
     "import": "*",
     "ignore": ["react", "react-dom", "react/jsx-runtime", "cn"],
-    "limit": "2.5 KB"
+    "limit": "1.75 KB"
   },
   {
     "name": "core without features",

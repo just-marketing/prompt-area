@@ -22,15 +22,34 @@ import {
   isPlainLineEdit,
   normalizeListPrefixes,
   normalizePastedLists,
-  remapOffset,
   removeListPrefix,
   renumberEdit,
-  renumberOrderedListSegments,
   shiftListItem,
+  type ListEdit,
 } from './prompt-area-list-ops'
 import { TriggerPopover } from './trigger-popover'
 import { getTransferFiles } from './use-file-drop'
 import { useTriggerSearch } from './use-trigger-search'
+
+/**
+ * {@link renumberEdit} for typed input, or null when no number changes.
+ *
+ * Only a genuine ordered-list run is renumbered (1,2,4 → 1,2,3); incidental
+ * numeric prose ("1985. Born / 2020. Died") stays. `settledText` is the text
+ * before this input if its lists were checked: a keystroke on a plain line of
+ * it cannot have changed the list structure, so the per-line scan of the whole
+ * document is skipped.
+ */
+function renumberInput(edit: ListEdit, plainText: string, settledText?: string): ListEdit | null {
+  if (
+    (settledText !== undefined && isPlainLineEdit(settledText, plainText, edit.cursorOffset)) ||
+    !hasOrderedListRun(plainText)
+  ) {
+    return null
+  }
+  const renumbered = renumberEdit(edit, plainText)
+  return renumbered.segments === edit.segments ? null : renumbered
+}
 
 const markdownFeature = {
   decorateBlocks: decorateMarkdownBlocks,
@@ -46,11 +65,8 @@ const markdownFeature = {
   removeListPrefix,
   normalizeListPrefixes,
   normalizePastedLists,
-  renumberOrderedListSegments,
   renumberEdit,
-  hasOrderedListRun,
-  isPlainLineEdit,
-  remapOffset,
+  renumberInput,
 }
 
 // Named interfaces, so an app that exports its editor can emit declarations
