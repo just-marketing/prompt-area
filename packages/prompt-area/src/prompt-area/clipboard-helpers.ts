@@ -10,12 +10,11 @@ import {
   chipNodeToSegment,
   getChipDisplay,
   getChipTrigger,
-  getSelectionRange,
   isChipElement,
   isHTMLElement,
 } from './dom-helpers'
 import { mergeAdjacentTextSegments, segmentText } from './prompt-area-engine'
-import { getTextLengthInRange } from './cursor-helpers'
+import { getCursorOffset } from './cursor-helpers'
 
 /**
  * Visitor callbacks for {@link walkFragmentNodes}. Each fires for the
@@ -173,13 +172,8 @@ export function insertSegmentsAtCursor(
   pastedSegments: Segment[],
   editor: HTMLElement,
 ): Segment[] {
-  const range = getSelectionRange()
-  if (!range) return [...currentSegments, ...pastedSegments]
-
-  const preRange = document.createRange()
-  preRange.selectNodeContents(editor)
-  preRange.setEnd(range.startContainer, range.startOffset)
-  const cursorOffset = getTextLengthInRange(preRange)
+  const cursorOffset = getCursorOffset(editor)
+  if (cursorOffset === null) return [...currentSegments, ...pastedSegments]
 
   const result: Segment[] = []
   let offset = 0

@@ -1,5 +1,6 @@
 import { act, fireEvent } from '@testing-library/react'
 import { vi } from 'vitest'
+import { nodeTextContribution } from '../cursor-helpers'
 import { createDecorator, type DecorateBounds } from '../dom-helpers'
 import { links, markdown } from '../features'
 
@@ -123,4 +124,12 @@ export function decorateEditor(
     { links, markdown: markdownEnabled ? markdown : undefined },
     headingsEnabled,
   )(editor, bounds, insideCode)
+}
+
+/** Text length of a range, measured on a clone of its contents. */
+export function getTextLengthInRange(range: Range): number {
+  return Array.from(range.cloneContents().childNodes).reduce(
+    (length, node) => length + nodeTextContribution(node),
+    0,
+  )
 }

@@ -40,7 +40,6 @@ export function chip(opts: Omit<ChipSegment, 'type'>): ChipSegment {
 
 /** Returns `true` when the segment array is empty or contains only whitespace text. */
 export function isSegmentsEmpty(segments: Segment[]): boolean {
-  if (segments.length === 0) return true
   return segments.every((seg) => seg.type === 'text' && seg.text.trim() === '')
 }
 

@@ -36,9 +36,7 @@ function getStyleValue(style: string, prop: string): string {
 
 /** Whether a CSS font-weight value is bold (`bold`, `bolder`, or >= 600). */
 function isBoldWeight(value: string): boolean {
-  if (value === 'bold' || value === 'bolder') return true
-  const numeric = Number.parseInt(value, 10)
-  return !Number.isNaN(numeric) && numeric >= 600
+  return value === 'bold' || value === 'bolder' || Number.parseInt(value, 10) >= 600
 }
 
 /**
@@ -47,7 +45,7 @@ function isBoldWeight(value: string): boolean {
  * than `<b>`, and wraps everything in `<b style="font-weight:normal">`, so an
  * explicit `font-weight`/`font-style` always wins over the tag name.
  */
-function inlineEmphasis(node: HTMLElement): { prefix: string; suffix: string } {
+function openingMarkers(node: HTMLElement): string {
   const tag = node.tagName
   const style = node.getAttribute('style') ?? ''
 
@@ -63,9 +61,7 @@ function inlineEmphasis(node: HTMLElement): { prefix: string; suffix: string } {
   const strike =
     tag === 'S' || tag === 'DEL' || tag === 'STRIKE' || decoration.includes('line-through')
 
-  const prefix = (strike ? '~~' : '') + (bold ? '**' : '') + (italic ? '*' : '')
-  const suffix = (italic ? '*' : '') + (bold ? '**' : '') + (strike ? '~~' : '')
-  return { prefix, suffix }
+  return (strike ? '~~' : '') + (bold ? '**' : '') + (italic ? '*' : '')
 }
 
 // ---------------------------------------------------------------------------
@@ -240,6 +236,10 @@ function serializeBlockquote(node: HTMLElement, depth: number): string {
   return `\n\n${quoted}\n\n`
 }
 
+function isList(node: Node): node is HTMLElement {
+  return isHTMLElement(node) && (node.tagName === 'UL' || node.tagName === 'OL')
+}
+
 /**
  * Serializes a `<ul>`/`<ol>` at nesting `depth` (0 = top level). Each `<li>`'s
  * own inline content becomes the marker line; a nested `<ul>`/`<ol>` is
@@ -259,18 +259,16 @@ function serializeList(list: HTMLElement, depth: number): string {
   const lines: string[] = []
 
   for (const child of Array.from(list.childNodes)) {
-    if (!isHTMLElement(child)) continue
-
     // Sublist emitted as a sibling of its parent item — indent it one level
     // deeper and keep it in document order. It is not an item of THIS list,
     // so it must not advance the ordered counter.
-    if (child.tagName === 'UL' || child.tagName === 'OL') {
+    if (isList(child)) {
       const nestedSibling = serializeList(child, depth + 1)
       if (nestedSibling) lines.push(nestedSibling)
       continue
     }
 
-    if (child.tagName !== 'LI') continue
+    if (!isHTMLElement(child) || child.tagName !== 'LI') continue
 
     const marker = ordered ? `${index}. ` : '- '
     index++
@@ -278,7 +276,7 @@ function serializeList(list: HTMLElement, depth: number): string {
     let label = ''
     let nested = ''
     for (const liChild of Array.from(child.childNodes)) {
-      if (isHTMLElement(liChild) && (liChild.tagName === 'UL' || liChild.tagName === 'OL')) {
+      if (isList(liChild)) {
         nested += `\n${serializeList(liChild, depth + 1)}`
       } else {
         label += serializeNode(liChild, depth)
@@ -411,8 +409,9 @@ function serializeNode(node: Node, depth: number): string {
       // Inline emphasis (B/STRONG/I/EM/S/DEL + styled SPAN/FONT) and the
       // "span soup" unwrap case both resolve here: emphasis markers when the
       // tag or inline style is meaningful, otherwise a bare unwrap.
-      const { prefix, suffix } = inlineEmphasis(node)
-      return prefix + serializeChildren(node, depth) + suffix
+      const opening = openingMarkers(node)
+      const closing = opening.split('').reverse().join('')
+      return opening + serializeChildren(node, depth) + closing
     }
   }
 }

@@ -637,7 +637,7 @@ export function findCodeRanges(text: string): TextRange[] {
     const isFence = FENCE_LINE.test(line)
     if (isFence || inside) {
       ranges.push({ start, end: start + line.length })
-    } else if (line.includes('`')) {
+    } else {
       for (const match of line.matchAll(CODE_SPAN_PATTERN)) {
         // Without a second group it is an unpaired run of backticks.
         if (match[2]) {
