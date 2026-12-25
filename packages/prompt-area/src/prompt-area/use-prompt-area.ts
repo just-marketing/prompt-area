@@ -13,7 +13,6 @@ import type {
 import type { OnFilesAdd } from './use-file-drop'
 import {
   detectActiveTrigger,
-  isInsideCodeBlock,
   isValidTriggerPosition,
   segmentText,
   segmentsToPlainText,
@@ -24,22 +23,8 @@ import {
   removeChipAtIndex,
   revertChipAtIndex,
   replaceTextRange,
-  toggleMarkdownWrap,
   truncateSegmentsToLength,
 } from './prompt-area-engine'
-import {
-  getListContext,
-  autoFormatListPrefix,
-  insertListContinuation,
-  indentListItem,
-  outdentListItem,
-  removeListPrefix,
-  normalizeListPrefixes,
-  renumberOrderedListSegments,
-  remapOffset,
-  hasOrderedListRun,
-  isPlainLineEdit,
-} from './prompt-area-list-ops'
 import {
   isHTMLElement,
   isChipElement,
@@ -54,8 +39,7 @@ import {
   segmentIndexOfNode,
   appendLines,
   normalizeEditorDOM,
-  decorateEditor,
-  isCodeDecorationCurrent,
+  createDecorator,
   stripDecorationsInRange,
   redecorateLine,
   safeJsonStringify,
@@ -68,6 +52,7 @@ import {
   isCoarsePrimaryPointer,
 } from './dom-helpers'
 import type { DecorateBounds } from './dom-helpers'
+import { allFeatures, type PromptAreaFeatures } from './features'
 import {
   getCursorOffset,
   setCursorAtOffset,
@@ -83,7 +68,7 @@ import {
   moveCaretByKey,
 } from './cursor-helpers'
 import { usePromptAreaEvents, getHistoryShortcut } from './use-prompt-area-events'
-import { useTriggerSearch } from './use-trigger-search'
+import type { UseTriggerSearchReturn } from './use-trigger-search'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -145,6 +130,17 @@ const UNDO_DEBOUNCE_MS = 300
 
 /** Default for `triggers`: one identity, so callbacks built on it stay stable. */
 const NO_TRIGGERS: TriggerConfig[] = []
+
+const noop = () => {}
+const NO_SEARCH: UseTriggerSearchReturn = {
+  suggestions: [],
+  suggestionsLoading: false,
+  suggestionsError: null,
+  search: noop,
+  reset: noop,
+}
+/** Stands in for the search of the `suggestions` feature. */
+const useNoSearch = () => NO_SEARCH
 
 /** `useLayoutEffect`, minus the warning React 18 logs for it during SSR. */
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
@@ -339,32 +335,52 @@ export function findLineBounds(
 // Hook
 // ---------------------------------------------------------------------------
 
-export function usePromptArea({
-  value,
-  onChange,
-  triggers = NO_TRIGGERS,
-  disabled = false,
-  onSubmit,
-  onEscape,
-  onChipClick,
-  onChipAdd,
-  onChipDelete,
-  onLinkClick,
-  onPaste,
-  onRawPaste,
-  onUndo,
-  onRedo,
-  onImagePaste,
-  onFilesAdd,
-  markdown: markdownEnabled = true,
-  markdownHeadings: headingsEnabled = false,
-  normalizeBullets = true,
-  submitOnEnter,
-  maxLength,
-}: UsePromptAreaOptions): UsePromptAreaReturn {
+/** The editor with every feature. */
+export function usePromptArea(options: UsePromptAreaOptions): UsePromptAreaReturn {
+  return usePromptAreaCore(options, allFeatures)
+}
+
+/**
+ * The editor with the features it is given, which must stay the same object.
+ * Everything a feature adds is reached through that object only, so an app that
+ * leaves the feature out doesn't bundle its code.
+ */
+export function usePromptAreaCore(
+  {
+    value,
+    onChange,
+    triggers = NO_TRIGGERS,
+    disabled = false,
+    onSubmit,
+    onEscape,
+    onChipClick,
+    onChipAdd,
+    onChipDelete,
+    onLinkClick,
+    onPaste,
+    onRawPaste,
+    onUndo,
+    onRedo,
+    onImagePaste,
+    onFilesAdd,
+    markdown: markdownEnabled = true,
+    markdownHeadings: headingsEnabled = false,
+    normalizeBullets = true,
+    submitOnEnter,
+    maxLength,
+  }: UsePromptAreaOptions,
+  features: PromptAreaFeatures,
+): UsePromptAreaReturn {
+  const markdown = markdownEnabled ? features.markdown : undefined
+  const decorate = useMemo(
+    () => createDecorator({ markdown, links: features.links }, headingsEnabled),
+    [markdown, features, headingsEnabled],
+  )
+
   const editorRef = useRef<HTMLDivElement | null>(null)
   const [activeTrigger, setActiveTrigger] = useState<ActiveTrigger | null>(null)
   const [selectedSuggestionIndex, setSelectedSuggestionIndex] = useState(0)
+  const useSuggestionSearch = features.suggestions?.useSearch ?? useNoSearch
   const [triggerRect, setTriggerRect] = useState<DOMRect | null>(null)
 
   // Chip whose dropdown was reopened via `reopenOnChipClick`. While set, the
@@ -406,7 +422,7 @@ export function usePromptArea({
     suggestionsError,
     search: runSearch,
     reset: resetSearch,
-  } = useTriggerSearch()
+  } = useSuggestionSearch()
 
   // Guard against circular DOM <-> model syncs
   const isSyncing = useRef(false)
@@ -467,24 +483,6 @@ export function usePromptArea({
     [],
   )
 
-  /**
-   * Adding or removing a code fence flips every line below it between code and
-   * prose. Restyles those lines when the edit in `bounds` did that; `offset`
-   * is any position on the last line of `bounds`.
-   */
-  const restyleCodeBelow = useCallback(
-    (editor: HTMLElement, plainText: string, offset: number, bounds: DecorateBounds) => {
-      const lineEnd = plainText.indexOf('\n', offset)
-      if (!markdownEnabled || !bounds.before || lineEnd === -1) return
-      const insideCode = isInsideCodeBlock(plainText, lineEnd + 1)
-      if (isCodeDecorationCurrent(bounds.before, insideCode)) return
-      const below: DecorateBounds = { after: bounds.before, before: null }
-      stripDecorationsInRange(editor, below)
-      decorateEditor(editor, markdownEnabled, headingsEnabled, below, insideCode)
-    },
-    [markdownEnabled, headingsEnabled],
-  )
-
   // -----------------------------------------------------------------------
   // Model -> DOM: render segments into the contentEditable div
   // -----------------------------------------------------------------------
@@ -542,7 +540,7 @@ export function usePromptArea({
       appendSentinelIfNeeded(editor)
 
       // Decorate URLs, markdown formatting, and list bullets in text nodes
-      decorateEditor(editor, markdownEnabled, headingsEnabled)
+      decorate(editor)
       imeDirty.current = false
 
       // The child-clear above collapsed scrollHeight, which clamped scrollTop
@@ -561,7 +559,7 @@ export function usePromptArea({
       lastRenderedValue.current = segments
       isSyncing.current = false
     },
-    [triggers, markdownEnabled, headingsEnabled],
+    [triggers, decorate],
   )
 
   // -----------------------------------------------------------------------
@@ -652,7 +650,7 @@ export function usePromptArea({
         if (rect) setTriggerRect(rect)
 
         // Fetch suggestions for dropdown mode
-        if (detected.config.mode === 'dropdown' && detected.config.onSearch) {
+        if (features.suggestions && detected.config.mode === 'dropdown') {
           runSearch(detected.query, detected.config)
         }
 
@@ -669,7 +667,7 @@ export function usePromptArea({
         resetSearch()
       }
     },
-    [triggers, readSegmentsFromDOM, buildInsertChip, resetSearch, runSearch],
+    [features, triggers, readSegmentsFromDOM, buildInsertChip, resetSearch, runSearch],
   )
 
   // -----------------------------------------------------------------------
@@ -704,7 +702,9 @@ export function usePromptArea({
     runTriggerDetection,
     dismissTrigger,
     triggers,
-    markdownEnabled,
+    markdown,
+    htmlToMarkdown: features.richPaste?.htmlToMarkdown,
+    getTransferFiles: features.attachments?.getTransferFiles,
     normalizeBullets,
     onPaste,
     onRawPaste,
@@ -751,11 +751,11 @@ export function usePromptArea({
     // so externally-provided segments render bullet characters correctly.
     // Asked after drawing the value as given, which is what stays if the parent
     // declines. An accepted conversion is drawn in this commit, before paint.
-    if (markdownEnabled && normalizeBullets) {
-      const normalized = normalizeListPrefixes(value, true)
+    if (markdown && normalizeBullets) {
+      const normalized = markdown.normalizeListPrefixes(value, true)
       if (normalized !== value) onChange(normalized)
     }
-  }, [value, renderSegmentsToDOM, markdownEnabled, normalizeBullets, onChange])
+  }, [value, renderSegmentsToDOM, markdown, normalizeBullets, onChange])
 
   // Re-render when markdown mode changes to apply/strip decorations
   // Also convert bullet characters: • ↔ - in text segments. A layout effect for
@@ -767,9 +767,10 @@ export function usePromptArea({
 
     // Drawn before asking, as above: the parent may decline the conversion.
     renderSegmentsToDOM(value)
-    const converted = normalizeBullets ? normalizeListPrefixes(value, markdownEnabled) : value
-    if (converted !== value) onChange(converted)
-  }, [markdownEnabled, normalizeBullets, renderSegmentsToDOM, value, onChange])
+    const converted =
+      normalizeBullets && features.markdown?.normalizeListPrefixes(value, markdownEnabled)
+    if (converted && converted !== value) onChange(converted)
+  }, [features, markdownEnabled, normalizeBullets, renderSegmentsToDOM, value, onChange])
 
   // Clean up undo debounce timer on unmount
   useEffect(() => {
@@ -871,8 +872,8 @@ export function usePromptArea({
     }
 
     // Check for list auto-formatting (e.g., "- " -> "bullet ")
-    if (markdownEnabled && normalizeBullets && savedCursorOffset !== null) {
-      const formatted = autoFormatListPrefix(segments, savedCursorOffset, plainText)
+    if (markdown && normalizeBullets && savedCursorOffset !== null) {
+      const formatted = markdown.autoFormatListPrefix(segments, savedCursorOffset, plainText)
       if (formatted) {
         replaceContent(formatted.segments, formatted.cursorOffset)
         return
@@ -887,7 +888,7 @@ export function usePromptArea({
     let nextSegments = segments
     let nextPlainText = plainText
     let renumberedCursor: number | null = null
-    if (markdownEnabled && savedCursorOffset !== null) {
+    if (markdown && savedCursorOffset !== null) {
       // A keystroke on a plain line of an already-settled model cannot have
       // changed the list structure, so the per-line scan of the whole
       // document is skipped: a settled model with no run stays run-free, and
@@ -896,13 +897,13 @@ export function usePromptArea({
       const structureUnchanged =
         settled !== null &&
         settled.segments === lastRenderedValue.current &&
-        isPlainLineEdit(settled.plainText, plainText, savedCursorOffset)
-      if (!structureUnchanged && hasOrderedListRun(plainText)) {
-        const renumbered = renumberOrderedListSegments(segments, plainText)
+        markdown.isPlainLineEdit(settled.plainText, plainText, savedCursorOffset)
+      if (!structureUnchanged && markdown.hasOrderedListRun(plainText)) {
+        const renumbered = markdown.renumberOrderedListSegments(segments, plainText)
         if (renumbered.edits.length > 0) {
           nextSegments = renumbered.segments
           nextPlainText = segmentsToPlainText(renumbered.segments)
-          renumberedCursor = remapOffset(savedCursorOffset, renumbered.edits)
+          renumberedCursor = markdown.remapOffset(savedCursorOffset, renumbered.edits)
         }
       }
     }
@@ -933,7 +934,7 @@ export function usePromptArea({
 
     lastRenderedValue.current = nextSegments
     settledListRun.current =
-      markdownEnabled && savedCursorOffset !== null
+      markdown && savedCursorOffset !== null
         ? { segments: nextSegments, plainText: nextPlainText }
         : null
     if (contentChanged) onChange(nextSegments)
@@ -975,17 +976,16 @@ export function usePromptArea({
         const { startContainer, startOffset } = selRange
         const { mutated, decorated } = redecorateLine(
           editor,
-          markdownEnabled,
-          headingsEnabled,
+          decorate,
           bounds,
-          isInsideCodeBlock(nextPlainText, savedCursorOffset ?? 0),
+          markdown?.isInsideCodeBlock(nextPlainText, savedCursorOffset ?? 0),
         )
-        restyleCodeBelow(editor, nextPlainText, savedCursorOffset ?? 0, bounds)
+        markdown?.restyleCodeBelow(editor, nextPlainText, savedCursorOffset ?? 0, bounds, decorate)
         needsCaretRestore =
           mutated || !isTextNode(startContainer) || (decorated && startOffset === 0)
       } else {
         if (!domNormalized) normalizeEditorDOM(editor)
-        decorateEditor(editor, markdownEnabled, headingsEnabled)
+        decorate(editor)
         imeDirty.current = false
       }
       if (savedCursorOffset !== null && needsCaretRestore) {
@@ -1007,9 +1007,8 @@ export function usePromptArea({
     readSegmentsFromDOM,
     runTriggerDetection,
     renderSegmentsToDOM,
-    markdownEnabled,
-    headingsEnabled,
-    restyleCodeBelow,
+    markdown,
+    decorate,
     normalizeBullets,
     maxLength,
     events,
@@ -1072,6 +1071,7 @@ export function usePromptArea({
             const wasOpenForThisChip = suppressReopenChip.current === node
             suppressReopenChip.current = null
             if (
+              features.suggestions &&
               !disabled &&
               !wasOpenForThisChip &&
               config?.reopenOnChipClick &&
@@ -1092,7 +1092,7 @@ export function usePromptArea({
         node = node.parentNode
       }
     },
-    [onChipClick, onLinkClick, triggers, runSearch, disabled],
+    [features, onChipClick, onLinkClick, triggers, runSearch, disabled],
   )
 
   // -----------------------------------------------------------------------
@@ -1252,26 +1252,22 @@ export function usePromptArea({
 
       const applyEdit = (
         before: Segment[],
-        { segments, cursorOffset }: { segments: Segment[]; cursorOffset: number },
+        edit: { segments: Segment[]; cursorOffset: number },
       ) => {
         events.pushUndo(before)
         // Ordered-list numbers are a projection of position: rebuild them on
         // every structural edit and remap the caret across any digit-run width
         // changes. No-op (same reference) when there are no ordered lists.
-        if (markdownEnabled) {
-          const renumbered = renumberOrderedListSegments(segments)
-          segments = renumbered.segments
-          cursorOffset = remapOffset(cursorOffset, renumbered.edits)
-        }
+        const { segments, cursorOffset } = markdown?.renumberEdit(edit) ?? edit
         lastRenderedValue.current = segments
         applySegments(segments, cursorOffset)
       }
 
       const tryListContinuation = (): boolean => {
         const cursorPos = getCursorOffset(editor)
-        if (!markdownEnabled || cursorPos === null) return false
+        if (!markdown || cursorPos === null) return false
         const segments = readSegmentsFromDOM()
-        const result = insertListContinuation(segments, cursorPos)
+        const result = markdown.insertListContinuation(segments, cursorPos)
         if (result) applyEdit(segments, result)
         return !!result
       }
@@ -1286,19 +1282,14 @@ export function usePromptArea({
       if (events.handleKeyDownForUndoRedo(e)) return
 
       // 1.5 Markdown formatting shortcuts (Cmd+B bold, Cmd+I italic)
-      if (
-        markdownEnabled &&
-        (e.metaKey || e.ctrlKey) &&
-        !e.shiftKey &&
-        (e.key === 'b' || e.key === 'i')
-      ) {
+      if (markdown && (e.metaKey || e.ctrlKey) && !e.shiftKey && (e.key === 'b' || e.key === 'i')) {
         e.preventDefault()
         const offsets = getSelectionOffsets(editor)
         if (!offsets) return
 
         const segments = readSegmentsFromDOM()
         const marker = e.key === 'b' ? '**' : '*'
-        const result = toggleMarkdownWrap(segments, offsets.start, offsets.end, marker)
+        const result = markdown.toggleMarkdownWrap(segments, offsets.start, offsets.end, marker)
         if (!result) return
 
         lastRenderedValue.current = result.segments
@@ -1342,6 +1333,7 @@ export function usePromptArea({
       // empty-query search resolves) lets Enter fall through to onSubmit and
       // Escape fall through to onEscape while still visibly on screen.
       const dropdownVisible =
+        features.suggestions &&
         activeTrigger &&
         activeTrigger.config.mode === 'dropdown' &&
         (suggestions.length > 0 ||
@@ -1393,13 +1385,12 @@ export function usePromptArea({
       }
 
       // 2.6. Tab/Shift+Tab for list indentation (only when trigger dropdown is NOT open)
-      if (markdownEnabled && e.key === 'Tab' && !activeTrigger) {
+      if (markdown && e.key === 'Tab' && !activeTrigger) {
         const cursorPos = getCursorOffset(editor)
         const segments = readSegmentsFromDOM()
-        if (cursorPos !== null && getListContext(segmentsToPlainText(segments), cursorPos)) {
+        const result = cursorPos !== null && markdown.shiftListItem(segments, cursorPos, e.shiftKey)
+        if (result !== false) {
           e.preventDefault()
-          const shiftItem = e.shiftKey ? outdentListItem : indentListItem
-          const result = shiftItem(segments, cursorPos)
           if (result) applyEdit(segments, result)
           return
         }
@@ -1429,8 +1420,8 @@ export function usePromptArea({
           // fast path is only taken when that renumber provably does nothing
           // (renumberOrderedListLines has its own cheap no-list pre-gate, so
           // this is string work only).
-          const renumbers =
-            markdownEnabled && renumberOrderedListSegments(newSegments, plainAfter).edits.length > 0
+          const renumbers = markdown?.renumberOrderedListSegments(newSegments, plainAfter).edits
+            .length
           if (!renumbers && insertNewlineSurgically(start, plainAfter)) {
             events.pushUndo(currentSegments)
             lastRenderedValue.current = newSegments
@@ -1489,14 +1480,8 @@ export function usePromptArea({
         // user exposed by deleting a previous sentinel.
         appendSentinelIfNeeded(editor)
 
-        decorateEditor(
-          editor,
-          markdownEnabled,
-          headingsEnabled,
-          bounds,
-          isInsideCodeBlock(plainAfter, offset),
-        )
-        restyleCodeBelow(editor, plainAfter, offset + 1, bounds)
+        decorate(editor, bounds, markdown?.isInsideCodeBlock(plainAfter, offset))
+        markdown?.restyleCodeBelow(editor, plainAfter, offset + 1, bounds, decorate)
         return true
       }
 
@@ -1560,12 +1545,12 @@ export function usePromptArea({
         if (!offsets) return false
         const { start, end } = offsets
         // A plain key press deletes natively, without reading the document.
-        if (start === end && !(isBackspace && markdownEnabled)) return false
+        if (start === end && !(isBackspace && markdown)) return false
 
         const segments = readSegmentsFromDOM()
         const result =
           start === end
-            ? removeListPrefix(segments, start)
+            ? markdown?.removeListPrefix(segments, start)
             : { segments: replaceTextRange(segments, start, end, ''), cursorOffset: start }
         if (!result) return false
         // Before the callbacks run, so a throwing one can't let the browser delete too.
@@ -1595,9 +1580,9 @@ export function usePromptArea({
       onChange,
       applySegments,
       insertTriggerChip,
-      markdownEnabled,
-      headingsEnabled,
-      restyleCodeBelow,
+      features,
+      markdown,
+      decorate,
       dismissTrigger,
       onChipDelete,
       runTriggerDetection,
@@ -1681,7 +1666,11 @@ export function usePromptArea({
       const editor = editorRef.current
       if (!editor || emitted.length === 0 || emitted === lastRenderedValue.current) return
       // The value-sync effect owns list-prefix normalization.
-      if (markdownEnabled && normalizeBullets && normalizeListPrefixes(emitted, true) !== emitted) {
+      if (
+        normalizeBullets &&
+        markdown &&
+        markdown.normalizeListPrefixes(emitted, true) !== emitted
+      ) {
         return
       }
       // A consumer callback may have edited the content since.
@@ -1689,7 +1678,7 @@ export function usePromptArea({
 
       const caret = getCursorOffset(editor)
       if (!restoreRenderedShape(editor)) return
-      decorateEditor(editor, markdownEnabled, headingsEnabled)
+      decorate(editor)
       if (caret !== null) setCursorAtOffset(editor, caret)
 
       lastRenderedValue.current = emitted
@@ -1763,8 +1752,8 @@ export function usePromptArea({
     readSegmentsFromDOM,
     takePendingUndoBase,
     handleInput,
-    markdownEnabled,
-    headingsEnabled,
+    markdown,
+    decorate,
     normalizeBullets,
     events,
   ])

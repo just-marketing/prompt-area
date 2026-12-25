@@ -3,14 +3,9 @@
 import { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import type { PromptAreaProps, PromptAreaHandle } from './types'
-import { usePromptArea } from './use-prompt-area'
+import { allFeatures, type PromptAreaFeatures } from './features'
+import { usePromptAreaCore } from './use-prompt-area'
 import { afterFocusLeaves } from './use-prompt-area-events'
-import { TriggerPopover } from './trigger-popover'
-import { AnimatedPlaceholder } from './animated-placeholder'
-import { useFileDrop } from './use-file-drop'
-import { DropOverlay } from './drop-overlay'
-import { ImageStrip } from './image-strip'
-import { FileStrip } from './file-strip'
 
 /**
  * Whether the editor's rendered height is at its `max-height`. Both values are
@@ -49,7 +44,19 @@ function isAtMaxHeight(el: HTMLElement): boolean {
  * />
  * ```
  */
-export function PromptArea({
+export function PromptArea(props: PromptAreaProps & { ref?: React.Ref<PromptAreaHandle> }) {
+  return <PromptAreaCore {...props} features={allFeatures} />
+}
+
+type PromptAreaCoreProps = PromptAreaProps & {
+  ref?: React.Ref<PromptAreaHandle>
+  /** Must stay the same object. */
+  features: PromptAreaFeatures
+}
+
+/** PromptArea with the given features only. See `createPromptArea`. */
+export function PromptAreaCore({
+  features,
   value,
   placeholder,
   className,
@@ -78,7 +85,8 @@ export function PromptArea({
   ref,
   // The rest is for the editor itself.
   ...editorProps
-}: PromptAreaProps & { ref?: React.Ref<PromptAreaHandle> }) {
+}: PromptAreaCoreProps) {
+  const { suggestions: suggestionList, attachments, animatedPlaceholder } = features
   const {
     editorRef,
     activeTrigger,
@@ -95,15 +103,16 @@ export function PromptArea({
     handle,
     triggerRect,
     eventHandlers,
-  } = usePromptArea({
-    ...editorProps,
-    value,
-    disabled,
-    onImagePaste: onFilesAdd ? undefined : onImagePaste,
-    onFilesAdd: disabled ? undefined : onFilesAdd,
-  })
-
-  const { isDragging, dropProps } = useFileDrop({ onFilesAdd, disabled, onDropped: handle.focus })
+  } = usePromptAreaCore(
+    {
+      ...editorProps,
+      value,
+      disabled,
+      onImagePaste: onFilesAdd ? undefined : onImagePaste,
+      onFilesAdd: disabled ? undefined : onFilesAdd,
+    },
+    features,
+  )
 
   // Expose imperative handle via ref
   useImperativeHandle(ref, () => handle, [handle])
@@ -268,8 +277,8 @@ export function PromptArea({
     value.length === 0 || (value.length === 1 && value[0].type === 'text' && value[0].text === '')
 
   const imageStrip =
-    images.length > 0 ? (
-      <ImageStrip
+    attachments && images.length > 0 ? (
+      <attachments.ImageStrip
         images={images}
         onRemove={onImageRemove}
         onClick={onImageClick}
@@ -278,8 +287,8 @@ export function PromptArea({
     ) : null
 
   const fileStrip =
-    files.length > 0 ? (
-      <FileStrip
+    attachments && files.length > 0 ? (
+      <attachments.FileStrip
         files={files}
         onRemove={onFileRemove}
         onClick={onFileClick}
@@ -290,11 +299,8 @@ export function PromptArea({
   // Typography (font-size/line-height) lives on the container, not the editor, so
   // it cascades to the editor AND the placeholder overlays — and a consumer can
   // override all three at once via `className` (e.g. `text-base leading-6`).
-  return (
-    <div
-      {...dropProps}
-      data-dragging={isDragging || undefined}
-      className={cn('prompt-area-container relative text-sm leading-relaxed', className)}>
+  const content = (
+    <>
       {imagePosition === 'above' && imageStrip}
       {filePosition === 'above' && fileStrip}
 
@@ -352,8 +358,8 @@ export function PromptArea({
         {/* Placeholder overlay */}
         {isEmpty &&
           placeholder &&
-          (Array.isArray(placeholder) ? (
-            <AnimatedPlaceholder texts={placeholder} />
+          (animatedPlaceholder && Array.isArray(placeholder) ? (
+            <animatedPlaceholder.Placeholder texts={placeholder} />
           ) : (
             <div
               className="pointer-events-none absolute top-0 left-0 select-none"
@@ -367,11 +373,9 @@ export function PromptArea({
       {filePosition === 'below' && fileStrip}
       {imagePosition === 'below' && imageStrip}
 
-      {isDragging && <DropOverlay label={dropLabel} className="-inset-2 rounded-lg" />}
-
       {/* Trigger suggestion popover */}
-      {activeTrigger && activeTrigger.config.mode === 'dropdown' && (
-        <TriggerPopover
+      {suggestionList && activeTrigger && activeTrigger.config.mode === 'dropdown' && (
+        <suggestionList.Popover
           suggestions={suggestions}
           loading={suggestionsLoading}
           error={suggestionsError}
@@ -383,6 +387,20 @@ export function PromptArea({
           triggerChar={activeTrigger.config.char}
         />
       )}
-    </div>
+    </>
+  )
+
+  const containerClass = cn('prompt-area-container relative text-sm leading-relaxed', className)
+  return attachments ? (
+    <attachments.DropArea
+      onFilesAdd={onFilesAdd}
+      disabled={disabled}
+      onDropped={handle.focus}
+      label={dropLabel}
+      className={containerClass}>
+      {content}
+    </attachments.DropArea>
+  ) : (
+    <div className={containerClass}>{content}</div>
   )
 }

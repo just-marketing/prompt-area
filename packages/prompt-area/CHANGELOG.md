@@ -21,6 +21,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
   typed: no emphasis, links, headings, bullets or list renumbering. Lists after
   a code block that isn't closed yet are renumbered once it is.
 
+- **Download only the features you use.** `createPromptArea` from the new
+  `prompt-area/core` builds an editor with the features you pass from
+  `prompt-area/features`, and is up to 39% smaller than the full one. Nothing
+  changes for `import { PromptArea } from 'prompt-area'`.
+
 ### Changed
 
 - `parseInlineMarkdown` returns `` `code` `` as a new `code` token, without its

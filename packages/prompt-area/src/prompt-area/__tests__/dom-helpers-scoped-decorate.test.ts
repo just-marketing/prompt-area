@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest'
+import { decorateEditor } from './test-helpers'
 import {
-  decorateEditor,
   decorateBulletsInEditor,
   decorateURLsInEditor,
   stripDecorationsInRange,

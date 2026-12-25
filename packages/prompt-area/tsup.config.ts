@@ -39,6 +39,8 @@ export default defineConfig({
     'status-bar/index': 'src/status-bar/index.ts',
     'compact-prompt-area/index': 'src/compact-prompt-area/index.ts',
     'chat-prompt-layout/index': 'src/chat-prompt-layout/index.ts',
+    'core/index': 'src/core/index.ts',
+    'features/index': 'src/features/index.ts',
     'helpers/index': 'src/helpers/index.ts',
   },
 } satisfies Options)

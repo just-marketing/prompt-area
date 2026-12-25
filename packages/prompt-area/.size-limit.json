@@ -19,5 +19,12 @@
     "import": "*",
     "ignore": ["react", "react-dom", "react/jsx-runtime", "cn"],
     "limit": "2.5 KB"
+  },
+  {
+    "name": "core without features",
+    "path": "dist/core/index.js",
+    "import": "{ createPromptArea }",
+    "ignore": ["react", "react-dom", "react/jsx-runtime", "cn"],
+    "limit": "12.8 KB"
   }
 ]

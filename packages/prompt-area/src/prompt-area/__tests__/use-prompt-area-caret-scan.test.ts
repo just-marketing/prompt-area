@@ -2,7 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
 import { scanEditorDOM, usePromptArea } from '../use-prompt-area'
 import { getCursorOffset } from '../cursor-helpers'
-import { decorateEditor, stripDecorationsInRange } from '../dom-helpers'
+import { decorateEditor } from './test-helpers'
+import { stripDecorationsInRange } from '../dom-helpers'
 import type { Segment, TriggerConfig } from '../types'
 
 // ---------------------------------------------------------------------------

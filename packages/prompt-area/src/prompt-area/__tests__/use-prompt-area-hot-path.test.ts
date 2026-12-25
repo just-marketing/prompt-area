@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
 import { usePromptArea } from '../use-prompt-area'
-import { decorateEditor } from '../dom-helpers'
+import { decorateEditor } from './test-helpers'
 import type { Segment, TriggerConfig } from '../types'
 
 // ---------------------------------------------------------------------------
