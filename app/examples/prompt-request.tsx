@@ -13,7 +13,7 @@ import {
 } from 'prompt-area'
 
 /** What a support assistant might ask for, one request after another. */
-const REQUESTS: InputRequest[] = [
+export const REQUESTS: InputRequest[] = [
   {
     id: 'text',
     type: 'text',
@@ -37,7 +37,7 @@ const REQUESTS: InputRequest[] = [
     id: 'image',
     type: 'image',
     question: 'Can you show me the screen?',
-    description: 'Add screenshots, or paste them into the input.',
+    description: 'Add screenshots, or paste them here.',
     max: 3,
   },
   {
@@ -57,7 +57,17 @@ const REQUESTS: InputRequest[] = [
   },
 ]
 
-type Attachment = PromptAreaFile & { url: string }
+export type Attachment = PromptAreaFile & { url: string }
+
+export const toAttachment = (file: File): Attachment => ({
+  id: crypto.randomUUID(),
+  name: file.name,
+  size: file.size,
+  type: file.type,
+  url: URL.createObjectURL(file),
+})
+
+export const isImage = ({ type }: Attachment) => type?.startsWith('image/')
 
 export function PromptRequestExample() {
   const { bind, clear } = usePromptAreaState()
@@ -78,23 +88,11 @@ export function PromptRequestExample() {
   const { card, area, submit, canSubmit } = usePromptRequest(bind, {
     request,
     attachments,
-    onFilesAdd: (files) =>
-      setAttachments((prev) => [
-        ...prev,
-        ...files.map((file) => ({
-          id: crypto.randomUUID(),
-          name: file.name,
-          size: file.size,
-          type: file.type,
-          url: URL.createObjectURL(file),
-        })),
-      ]),
+    onFilesAdd: (files) => setAttachments((prev) => [...prev, ...files.map(toAttachment)]),
     onAnswer: ({ text, values }) =>
       reply([...values, ...attachments.map(({ name }) => name), text].filter(Boolean).join(', ')),
     onSkip: () => reply('Skipped'),
   })
-
-  const isImage = ({ type }: Attachment) => type?.startsWith('image/')
 
   return (
     <div>

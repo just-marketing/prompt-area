@@ -29,6 +29,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
   a link, one or more choices, images, videos, audio or other files. The person answers in
   the input, and only what fits the request is accepted. `usePromptQuestion` takes `picked`
   for questions with several answers.
+- **Requests in place of the input.** `PromptRequestInput` swaps the input for the AI's
+  request, and brings it back with the text, caret and undo history once it is answered
+  or skipped. This is the recommended way; `PromptRequest` shows it above the input.
 - `CompactPromptArea` has `canSubmitEmpty`, to send files without text.
 - **Dictation.** `usePromptDictation` and `DictationControls` type speech at the caret,
   with the browser's speech recognition or your own `engine`.

@@ -409,6 +409,28 @@ const send = () => {
         <code className="font-mono">CompactPromptArea</code> so that files can be sent without text.
       </DocsP>
 
+      <DocsH2 id="prompt-request-input">PromptRequestInput</DocsH2>
+      <DocsP>
+        The recommended way to show a request: in place of the input. Wrap the input in it: the
+        input is hidden while the AI waits, and comes back with its text, caret and undo history. It
+        takes the options of <code className="font-mono">usePromptRequest</code>, and the
+        attachments of the answer as <code className="font-mono">files</code> and{' '}
+        <code className="font-mono">images</code>. Keys typed in the first half second are ignored,
+        so that they don&apos;t answer by accident. A second Enter or click right after the answer
+        doesn&apos;t send the input either.
+      </DocsP>
+      <CodeBlock
+        code={`<PromptRequestInput
+  request={request}
+  files={answerFiles}
+  onFilesAdd={addAnswerFiles}
+  onFileRemove={removeAnswerFile}
+  onAnswer={({ text, values }) => reply(request.id, { text, values, files: answerFiles })}
+  onSkip={() => reply(request.id, { skipped: true })}>
+  <PromptArea {...bind} onSubmit={send} />
+</PromptRequestInput>`}
+      />
+
       <DocsH2 id="use-prompt-dictation">usePromptDictation()</DocsH2>
       <DocsP>
         Types what the person says at the caret, with{' '}

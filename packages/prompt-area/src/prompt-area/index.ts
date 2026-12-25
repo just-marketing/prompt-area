@@ -61,6 +61,9 @@ export type {
   PromptRequestProps,
 } from './prompt-request'
 
+export { PromptRequestInput } from './prompt-request-input'
+export type { PromptRequestInputProps } from './prompt-request-input'
+
 export { usePromptDictation } from './use-prompt-dictation'
 export type { UsePromptDictationOptions, PromptDictation } from './use-prompt-dictation'
 export type { DictationEngine, DictationEvents } from './browser-dictation'

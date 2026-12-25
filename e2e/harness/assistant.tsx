@@ -140,6 +140,7 @@ export function Assistant({
         return bind.ref.current
       },
       setValue: bind.onChange,
+      ask: () => {},
       setProps: () => {},
       assistant: {
         setBusy,
