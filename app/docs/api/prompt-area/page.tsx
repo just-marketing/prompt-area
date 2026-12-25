@@ -94,7 +94,7 @@ export default function PromptAreaApiPage() {
             name: 'maxLength',
             type: 'number',
             description:
-              'Maximum number of characters when typing. Longer text is cut back to this length. Chips count as their trigger plus display text. Pasted text, setText() and appendText() are not capped.',
+              'Maximum number of characters when typing. Longer text is cut back to this length. Chips count as their trigger plus display text. Picked suggestions, pasted text, setText() and appendText() are not capped. While a chip is past the limit, nothing more can be typed.',
           },
           {
             name: 'autoGrow',

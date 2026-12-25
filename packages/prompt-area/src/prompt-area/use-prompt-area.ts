@@ -898,11 +898,21 @@ export function usePromptAreaCore(
     // implementation did.
     if (maxLength != null && plainText.length > maxLength) {
       const caret = domNormalized ? getCursorOffset(editor) : savedCursorOffset
-      replaceContent(
-        truncateSegmentsToLength(segments, maxLength),
-        Math.min(caret ?? maxLength, maxLength),
-      )
-      return
+      const capped = truncateSegmentsToLength(segments, maxLength)
+      const countChips = (all: Segment[]) => all.filter((segment) => segment.type === 'chip').length
+      if (countChips(capped) === countChips(segments)) {
+        replaceContent(capped, Math.min(caret ?? maxLength, maxLength))
+        return
+      }
+      // A chip can be past the cap, because picking one is not capped. Typing
+      // must not take it away, so refuse the new text. Deleting is fine.
+      const previous =
+        compositionBaseState.current ?? afterComposition?.base ?? lastRenderedValue.current
+      const added = plainText.length - segmentsToPlainText(previous).length
+      if (added > 0) {
+        replaceContent(previous, Math.max(0, (caret ?? 0) - added))
+        return
+      }
     }
 
     // Check for list auto-formatting (e.g., "- " -> "bullet ")

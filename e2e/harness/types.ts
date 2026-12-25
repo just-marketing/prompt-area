@@ -41,6 +41,7 @@ export type HarnessConfig = {
       | 'images'
       | 'files'
       | 'dropLabel'
+      | 'aria-label'
     >
   >
 }

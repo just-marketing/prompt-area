@@ -286,6 +286,9 @@ export type PromptAreaProps = {
    * `onRawPaste` if needed — and the imperative `setText` / `appendText` also
    * bypass it, so a programmatic write can exceed the cap until the next
    * keystroke truncates.
+   *
+   * Picking a suggestion is not capped either. Truncating never removes a chip:
+   * while a chip is past the cap, typed text is refused, and deleting works.
    */
   maxLength?: number
   /** Auto-focus on mount */
