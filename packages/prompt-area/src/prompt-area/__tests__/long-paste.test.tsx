@@ -1,7 +1,9 @@
 import { describe, it, expect, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
+import { rememberCopiedSegments } from '../clipboard-helpers'
 import { PromptArea } from '../prompt-area'
 import { pasteLongTextAsFile, type LongPasteOptions } from '../long-paste'
+import { chip, text } from '../segment-helpers'
 import { usePromptAreaState } from '../use-prompt-area-state'
 
 function setup(options: Partial<LongPasteOptions> = {}) {
@@ -72,9 +74,17 @@ describe('pasteLongTextAsFile', () => {
     expect(onFilesAdd.mock.calls[0][0][0].name).toBe('notes.txt')
   })
 
-  it('keeps text with chips copied from a PromptArea in the input', () => {
+  it('keeps text with chips copied on this page in the input', () => {
     const { onFilesAdd, paste } = setup()
-    paste({ 'text/plain': 'hi @Anna', 'text/prompt-area-segments': 'reference' })
+    const anna = chip({ trigger: '@', value: 'anna', displayText: 'Anna' })
+    const reference = rememberCopiedSegments([text('hi '), anna], 'hi @Anna')
+    paste({ 'text/plain': 'hi @Anna', 'text/prompt-area-segments': reference })
     expect(onFilesAdd).not.toHaveBeenCalled()
+  })
+
+  it('takes a copy from another page, whose chips cannot be restored', () => {
+    const { onFilesAdd, paste } = setup()
+    paste({ 'text/plain': 'hi @Anna', 'text/prompt-area-segments': 'elsewhere' })
+    expect(onFilesAdd).toHaveBeenCalledTimes(1)
   })
 })

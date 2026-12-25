@@ -62,22 +62,35 @@ export function usePromptDraft(
     latest.current = { ref, value, onChange, storage }
   })
 
-  // Declared before the effect that saves, so a change that comes together with
-  // a new key is saved under that key.
+  // Declared before the effect that saves, which skips the value it has seen.
   useEffect(() => {
-    const isFirst = loadedKey.current === null
-    if (loadedKey.current !== key) {
+    const oldKey = loadedKey.current
+    if (oldKey !== key) {
       loadedKey.current = key
+      const { value, onChange } = latest.current
       let draft: Segment[] = []
       try {
         draft = parseDraft((latest.current.storage ?? localStorage).getItem(key))
       } catch {
         // Storage is blocked, or holds something else under this key.
       }
+      if (oldKey !== null) {
+        // Emptied together with the switch, like a prompt sent to a new chat.
+        if (seenValue.current !== value && isSegmentsEmpty(value)) {
+          try {
+            ;(latest.current.storage ?? localStorage).removeItem(oldKey)
+          } catch {
+            // Storage is blocked.
+          }
+        }
+        seenValue.current = value
+        // Undo must not bring the prompt of the old key into this one.
+        latest.current.ref.current?.clear()
+      }
       // On load, a prompt that the app starts with wins over the draft.
-      if (!isFirst || (draft.length > 0 && isSegmentsEmpty(latest.current.value))) {
+      if (oldKey !== null || (draft.length > 0 && isSegmentsEmpty(value))) {
         moveCaret.current = draft.length > 0
-        latest.current.onChange(draft)
+        onChange(draft)
       }
     }
     const flush = () => save.current?.()

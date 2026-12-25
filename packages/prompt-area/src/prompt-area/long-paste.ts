@@ -1,4 +1,4 @@
-import { SEGMENTS_CLIPBOARD_TYPE } from './clipboard-helpers'
+import { recallCopiedSegments, SEGMENTS_CLIPBOARD_TYPE } from './clipboard-helpers'
 import { isOfficeHtml } from './html-to-markdown'
 import type { OnFilesAdd } from './use-file-drop'
 
@@ -14,7 +14,7 @@ export type LongPasteOptions = {
 /**
  * Turns a long paste into a text file instead of filling the input with it.
  * Pass the result to `<PromptArea onRawPaste={...} />`. Shorter texts, files, and
- * text with chips copied from a PromptArea are pasted as usual.
+ * text with chips copied on the same page are pasted as usual.
  *
  * To put the text back into the input, use `ref.current.appendText(await file.text())`.
  *
@@ -37,7 +37,7 @@ export function pasteLongTextAsFile({
     const { clipboardData } = e
     const text = clipboardData.getData('text/plain')
     if (e.defaultPrevented || text.length <= maxLength) return
-    if (clipboardData.getData(SEGMENTS_CLIPBOARD_TYPE)) return
+    if (recallCopiedSegments(clipboardData.getData(SEGMENTS_CLIPBOARD_TYPE), text)) return
     // Office apps add a picture of the copied text, which is no file to attach.
     const hasFiles = Array.from(clipboardData.types).includes('Files')
     if (hasFiles && !isOfficeHtml(clipboardData.getData('text/html'))) return

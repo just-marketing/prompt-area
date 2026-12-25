@@ -95,6 +95,11 @@ describe('FileStrip', () => {
     expect(bars[0]).toHaveAccessibleName('Uploading a.pdf')
   })
 
+  it('shows no progress for an empty file, where 0 of 0 bytes is not a number', () => {
+    render(<FileStrip files={[{ id: '1', name: 'a.txt', progress: 0 / 0 }]} />)
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0')
+  })
+
   it.each([1, 5])('shows an error instead of progress and spinner (%i files)', (count) => {
     const files = Array.from({ length: count }, (_, i) => ({ id: `${i}`, name: `${i}.pdf` }))
     const failed = { ...files[0], size: 10, loading: true, progress: 0.5, error: 'Too large' }

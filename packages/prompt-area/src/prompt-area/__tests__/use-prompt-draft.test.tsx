@@ -1,6 +1,6 @@
 import { StrictMode, useEffect } from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { PromptArea } from '../prompt-area'
 import { chip, text } from '../segment-helpers'
 import type { Segment } from '../types'
@@ -97,6 +97,29 @@ describe('usePromptDraft', () => {
       [text('for b')],
       null,
     ])
+  })
+
+  it('forgets a prompt that is sent together with a new key', () => {
+    localStorage.setItem('b', JSON.stringify([text('for b')]))
+    const { rerender } = render(<DraftHost draftKey="a" />)
+    write([text('sent')])
+    act(() => {
+      state.clear()
+      rerender(<DraftHost draftKey="b" />)
+    })
+    expect(stored('a')).toBeNull()
+    expect(state.plainText).toBe('for b')
+    expect(stored('b')).toEqual([text('for b')])
+  })
+
+  it('does not undo into the prompt of another key', () => {
+    const { rerender } = render(<DraftHost draftKey="a" />)
+    const editor = screen.getByRole('textbox')
+    act(() => state.bind.ref.current?.setText('for a'))
+    act(() => state.bind.ref.current?.setText('more for a'))
+    rerender(<DraftHost draftKey="b" />)
+    fireEvent.keyDown(editor, { key: 'z', ctrlKey: true })
+    expect(state.plainText).toBe('')
   })
 
   it('does not replace a prompt that the app starts with', () => {
