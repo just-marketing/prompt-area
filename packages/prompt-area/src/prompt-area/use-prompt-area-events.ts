@@ -1,14 +1,9 @@
 'use client'
 
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import type { Segment, ChipSegment, TriggerConfig } from './types'
 import { resolveTriggersInSegments, segmentsEqual, segmentsToPlainText } from './prompt-area-engine'
-import {
-  appendLines,
-  normalizeEditorDOM,
-  safeJsonStringify,
-  getSelectionRange,
-} from './dom-helpers'
+import { appendLines, normalizeEditorDOM, getSelectionRange } from './dom-helpers'
 import {
   applySelectionRange,
   getCursorOffset,
@@ -18,7 +13,12 @@ import {
 import {
   serializeFragmentToPlainText,
   serializeFragmentToSegments,
-  parseSegmentsFromClipboard,
+  SEGMENTS_CLIPBOARD_TYPE,
+  rememberCopiedSegments,
+  forgetCopiedSegments,
+  recallCopiedSegments,
+  selectionIncludes,
+  selectionIncludesChip,
   insertSegmentsAtCursor,
 } from './clipboard-helpers'
 import type { OnFilesAdd } from './use-file-drop'
@@ -37,6 +37,8 @@ type EventHandlerDeps = {
   runTriggerDetection: () => void
   dismissTrigger: () => void
   triggers: TriggerConfig[]
+  /** When true, paste, cut and undo/redo leave the content alone; copy still works. */
+  disabled?: boolean
   /** Set while markdown is on. */
   markdown: PromptAreaFeatures['markdown']
   /** Converts rich `text/html` on the clipboard while markdown is on. */
@@ -170,6 +172,7 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
     runTriggerDetection,
     dismissTrigger,
     triggers,
+    disabled = false,
     markdown,
     htmlToMarkdown,
     getTransferFiles,
@@ -195,6 +198,56 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
   // -----------------------------------------------------------------------
   const undoState = useRef<UndoState>({ undoStack: [], redoStack: [] })
 
+  // -----------------------------------------------------------------------
+  // Native copy and drag: a selection can also start outside the editor or be
+  // dragged, where the React handlers above never see it. Selections with
+  // chips then leave as plain text too, the same text an in-editor copy gives.
+  // -----------------------------------------------------------------------
+
+  useEffect(() => {
+    const getChipSelection = (): Selection | null => {
+      const editor = editorRef.current
+      const selection = window.getSelection()
+      return editor && selection && selectionIncludesChip(selection, editor) ? selection : null
+    }
+
+    // Copies inside an editor were already handled by handleCopy. Form fields
+    // copy their own selection, which can coexist with the document's.
+    const onDocumentCopy = (e: ClipboardEvent) => {
+      if (e.defaultPrevented || !e.clipboardData) return
+      if (e.target instanceof Element && e.target.closest('input, textarea')) return
+      const selection = getChipSelection()
+      if (!selection) return
+      e.preventDefault()
+      e.clipboardData.setData('text/plain', selection.toString())
+    }
+
+    // Capture phase, so an app's own dragstart handler can still set its data.
+    const onDocumentDragStart = (e: DragEvent) => {
+      const { target, dataTransfer } = e
+      if (!dataTransfer || !(target instanceof Node)) return
+      const element = target instanceof Element ? target : target.parentElement
+      if (element?.closest('[draggable="true"]')) return
+      const selection = getChipSelection()
+      // A link or image outside the selection is dragged on its own.
+      if (!selection || !selectionIncludes(selection, target)) return
+      dataTransfer.clearData()
+      dataTransfer.setData('text/plain', selection.toString())
+    }
+
+    document.addEventListener('copy', onDocumentCopy)
+    document.addEventListener('dragstart', onDocumentDragStart, true)
+    return () => {
+      document.removeEventListener('copy', onDocumentCopy)
+      document.removeEventListener('dragstart', onDocumentDragStart, true)
+    }
+  }, [editorRef])
+
+  // A suggestion list left open would still insert a chip when clicked.
+  useEffect(() => {
+    if (disabled) dismissTrigger()
+  }, [disabled, dismissTrigger])
+
   // One stable object: downstream hooks — handleInput, the imperative handle,
   // the eventHandlers memo — list `events` in their deps. A fresh literal on
   // every keystroke's render would rebuild all of them (and re-run
@@ -217,6 +270,8 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
     // -----------------------------------------------------------------------
 
     const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
+      if (disabled) return
+
       // Let a consumer take over the paste entirely (e.g. divert large text or
       // arbitrary files to an upload pipeline) by calling preventDefault().
       onRawPaste?.(e)
@@ -253,11 +308,11 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
       const currentSegments = readSegmentsFromDOM()
       pushUndo(currentSegments)
 
-      // Check for internal segment data (copy/paste within the editor)
-      const segmentJson = e.clipboardData.getData('text/prompt-area-segments')
-      if (segmentJson) {
-        const parsed = parseSegmentsFromClipboard(segmentJson)
-        if (parsed && parsed.length > 0) {
+      // Restore chips copied from a PromptArea on this page
+      const reference = e.clipboardData.getData(SEGMENTS_CLIPBOARD_TYPE)
+      if (reference) {
+        const copied = recallCopiedSegments(reference, e.clipboardData.getData('text/plain'))
+        if (copied && copied.length > 0) {
           // Insert the copied segments at cursor position
           const range = getSelectionRange()
           if (!range) return
@@ -267,14 +322,14 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
           // Merge pasted segments into current segments at cursor position
           const caret = getCursorOffset(editor) ?? 0
           const beforePaste = readSegmentsFromDOM()
-          const merged = insertSegmentsAtCursor(beforePaste, parsed, editor)
+          const merged = insertSegmentsAtCursor(beforePaste, copied, editor)
           onChange(merged)
           renderSegmentsToDOM(merged)
-          setCursorAtOffset(editor, caret + segmentsToPlainText(parsed).length)
+          setCursorAtOffset(editor, caret + segmentsToPlainText(copied).length)
 
           // Notify: internal paste with chip data preserved
           onPasteCallback?.({ segments: merged, source: 'internal' })
-          for (const seg of parsed) {
+          for (const seg of copied) {
             if (seg.type === 'chip') {
               onChipAdd?.(seg)
             }
@@ -406,14 +461,15 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
       const plainText = serializeFragmentToPlainText(fragment)
       e.clipboardData.setData('text/plain', plainText)
 
-      // Also serialize chip segments as JSON for internal paste
-      const fragmentSegments = serializeFragmentToSegments(fragment)
-      const hasChips = fragmentSegments.some((s) => s.type === 'chip')
-      if (hasChips) {
-        const json = safeJsonStringify(fragmentSegments)
-        if (json) {
-          e.clipboardData.setData('text/prompt-area-segments', json)
-        }
+      // Chips stay in this page's memory; the clipboard only gets a reference.
+      const segments = serializeFragmentToSegments(fragment)
+      if (segments.some((s) => s.type === 'chip')) {
+        e.clipboardData.setData(
+          SEGMENTS_CLIPBOARD_TYPE,
+          rememberCopiedSegments(segments, plainText),
+        )
+      } else {
+        forgetCopiedSegments()
       }
     }
 
@@ -424,6 +480,7 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
     const handleCut = (e: React.ClipboardEvent<HTMLDivElement>) => {
       // First, do the copy
       handleCopy(e)
+      if (disabled) return
 
       // Then delete the selection
       const range = getSelectionRange()
@@ -480,7 +537,7 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
 
     const handleKeyDownForUndoRedo = (e: React.KeyboardEvent<HTMLDivElement>): boolean => {
       const shortcut = getHistoryShortcut(e)
-      if (!shortcut) return false
+      if (!shortcut || disabled) return false
 
       e.preventDefault()
       const { undoStack, redoStack } = undoState.current
@@ -529,6 +586,7 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
     runTriggerDetection,
     dismissTrigger,
     triggers,
+    disabled,
     markdown,
     htmlToMarkdown,
     getTransferFiles,

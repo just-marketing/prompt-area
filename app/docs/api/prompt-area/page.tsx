@@ -70,7 +70,8 @@ export default function PromptAreaApiPage() {
             name: 'disabled',
             type: 'boolean',
             default: 'false',
-            description: 'Whether the input is disabled.',
+            description:
+              'Whether the input is disabled. Content cannot be edited, pasted into or cut; copying still works.',
           },
           {
             name: 'className',
@@ -133,7 +134,8 @@ export default function PromptAreaApiPage() {
           {
             name: 'onPaste',
             type: '(data: { segments; source }) => void',
-            description: "Content pasted; source is 'internal' | 'external'.",
+            description:
+              "Content pasted; source is 'internal' for chips copied on this page, otherwise 'external'.",
           },
           {
             name: 'onUndo / onRedo',

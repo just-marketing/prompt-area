@@ -3,7 +3,7 @@
 All notable changes to the `prompt-area` package are documented here. This
 project adheres to [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.8.0
 
 ### Added
 
@@ -29,6 +29,17 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 - `parseInlineMarkdown` returns `` `code` `` as a new `code` token, without its
   backticks. Before, it was part of the plain text.
+- **Copied chips are restored on the same page only.** Copying between Prompt
+  Areas on one page keeps chips and their `data`. In another tab, after a
+  reload or in another app they paste as plain text. The
+  `text/prompt-area-segments` clipboard type now holds a reference, not JSON.
+- Selections with chips that are dragged out, or copied from outside the editor,
+  leave as plain text.
+- A `disabled` editor ignores paste and editing keys, treats cut as copy, and no
+  longer submits on Enter.
+- Pasted HTML with nested tables, such as an email, keeps each piece of text
+  once and turns layout tables into paragraphs. Nested lists and quotes are
+  indented up to 32 levels, and Word lists up to 9.
 
 ### Fixed
 
@@ -61,6 +72,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
   otherwise scrolls only as far as needed to show it.
 - Pasting a heading such as "## Title" no longer turns "##" into a chip when "#"
   is a trigger.
+- Very long documents load and paste reliably.
 
 ### Performance
 
@@ -70,10 +82,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - With `autoGrow`, the editor no longer re-measures the whole prompt on every
   key once it reaches its maximum height.
 - Pasted and cut content is drawn once instead of twice.
-- Shared code in the components saves about 1.5 kB of JavaScript, and
-  `styles.css` is about 0.5 kB smaller (brotli), with no change in behavior.
-  `styles.css` no longer includes utility classes that the components don't use,
+- `styles.css` no longer includes utility classes that the components don't use,
   such as `.container` and `.table`, which could also affect the rest of a page.
+- `PromptArea` is now 19.4 kB of JavaScript (brotli, without React), 2.2 kB more
+  than in 0.7.3 because of the new features. Built with `createPromptArea`, it
+  starts at 11.9 kB.
 
 ## 0.7.3
 

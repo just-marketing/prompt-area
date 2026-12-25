@@ -5,7 +5,7 @@
  * Not merged into dom-helpers.ts to avoid overcrowding that file with
  * clipboard I/O concerns alongside its DOM traversal and chip-accessor helpers.
  */
-import type { Segment, ChipSegment } from './types'
+import type { Segment } from './types'
 import {
   chipNodeToSegment,
   getChipDisplay,
@@ -16,10 +16,6 @@ import {
 } from './dom-helpers'
 import { mergeAdjacentTextSegments, segmentText } from './prompt-area-engine'
 import { getTextLengthInRange } from './cursor-helpers'
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
 
 /**
  * Visitor callbacks for {@link walkFragmentNodes}. Each fires for the
@@ -103,44 +99,68 @@ export function serializeFragmentToSegments(fragment: DocumentFragment): Segment
   return segments
 }
 
+/** Clipboard type holding a reference to this page's own latest chip copy. */
+export const SEGMENTS_CLIPBOARD_TYPE = 'text/prompt-area-segments'
+
 /**
- * Parses segment JSON from the clipboard. Returns null if invalid.
+ * The latest copy that contained chips. One entry is enough because the system
+ * clipboard holds one copy. The segments are kept as JSON so every paste gets
+ * fresh objects, whatever consumers do with the `data` they receive.
  */
-export function parseSegmentsFromClipboard(json: string): Segment[] | null {
-  try {
-    const parsed: unknown = JSON.parse(json)
-    if (!Array.isArray(parsed)) return null
+let latestCopy: { reference: string; plainText: string; json: string } | null = null
 
-    const segments: Segment[] = []
-    for (const item of parsed) {
-      if (!isRecord(item)) return null
+/** 128 random bits as hex. `crypto.randomUUID` is missing on plain-http pages. */
+function createReference(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
+}
 
-      if (item.type === 'text' && typeof item.text === 'string') {
-        segments.push({ type: 'text', text: item.text })
-      } else if (
-        item.type === 'chip' &&
-        typeof item.trigger === 'string' &&
-        typeof item.value === 'string' &&
-        typeof item.displayText === 'string'
-      ) {
-        const chip: ChipSegment = {
-          type: 'chip',
-          trigger: item.trigger,
-          value: item.value,
-          displayText: item.displayText,
-          ...(item.data !== undefined ? { data: item.data } : {}),
-          ...(item.autoResolved ? { autoResolved: true } : {}),
-        }
-        segments.push(chip)
-      } else {
-        return null
-      }
-    }
+/** Clipboards may rewrite line endings and non-breaking spaces, so compare without whitespace. */
+function withoutWhitespace(text: string): string {
+  return text.replace(/\s+/g, '')
+}
 
-    return segments
-  } catch {
-    return null
+/**
+ * Keeps a copy's segments in this page's memory, replacing the previous one,
+ * and returns the reference to put on the clipboard in their place.
+ */
+export function rememberCopiedSegments(segments: Segment[], plainText: string): string {
+  const reference = createReference()
+  latestCopy = { reference, plainText, json: JSON.stringify(segments) }
+  return reference
+}
+
+/** Drops the remembered copy, once a chip-free copy has replaced it on the clipboard. */
+export function forgetCopiedSegments(): void {
+  latestCopy = null
+}
+
+/**
+ * Restores chips only from this page's own copy. Returns null when the
+ * clipboard's reference or plain text belongs to any other copy, so the caller
+ * pastes the plain text instead.
+ */
+export function recallCopiedSegments(reference: string, plainText: string): Segment[] | null {
+  if (!latestCopy || reference !== latestCopy.reference) return null
+  if (withoutWhitespace(plainText) !== withoutWhitespace(latestCopy.plainText)) return null
+  return JSON.parse(latestCopy.json) as Segment[]
+}
+
+/** Whether any part of `node` is selected. Firefox can hold several ranges. */
+export function selectionIncludes(selection: Selection, node: Node): boolean {
+  if (selection.isCollapsed) return false
+  for (let i = 0; i < selection.rangeCount; i++) {
+    if (selection.getRangeAt(i).intersectsNode(node)) return true
   }
+  return false
+}
+
+/** Whether any part of a chip inside `editor` is selected. */
+export function selectionIncludesChip(selection: Selection, editor: HTMLElement): boolean {
+  if (!selectionIncludes(selection, editor)) return false
+  return Array.from(editor.querySelectorAll('[data-chip-trigger]')).some((chip) =>
+    selectionIncludes(selection, chip),
+  )
 }
 
 /**
@@ -166,7 +186,7 @@ export function insertSegmentsAtCursor(
   let inserted = false
 
   const insertOnce = (): void => {
-    if (!inserted) result.push(...pastedSegments)
+    if (!inserted) for (const seg of pastedSegments) result.push(seg)
     inserted = true
   }
 

@@ -14,6 +14,16 @@
  */
 import { isHTMLElement, isTextNode } from './dom-helpers'
 
+/** Deepest list indent / quote prefix emitted; deeper levels render at this one. */
+const MAX_NESTING = 32
+/** Word's list dialog offers nine levels. */
+const MAX_WORD_LIST_LEVEL = 9
+
+/** Two-space list indent for a nesting depth. */
+function listIndent(depth: number): string {
+  return '  '.repeat(Math.min(depth, MAX_NESTING))
+}
+
 // ---------------------------------------------------------------------------
 // Inline style / emphasis detection
 // ---------------------------------------------------------------------------
@@ -82,7 +92,7 @@ function escapeText(text: string): string {
  * Word's unquoted `class=MsoNormal`), and `mso-*` style declarations.
  */
 const OFFICE_HTML_MARKER =
-  /urn:schemas-microsoft-com:office|name=["']?ProgId|class=["']?Mso|\bmso-[\w-]+\s*:/i
+  /urn:schemas-microsoft-com:office|name=["']?ProgId|class=["']?Mso|\bmso-[\w-]{1,64}\s*:/i
 
 /**
  * Whether clipboard HTML came from a Microsoft Office app. Office apps put a
@@ -113,7 +123,7 @@ type WordListItem = { p: HTMLElement; level: number }
  */
 function wordListLevel(p: HTMLElement): number | null {
   const match = MSO_LIST_LEVEL.exec(p.getAttribute('style') ?? '')
-  return match ? Number(match[1]) : null
+  return match ? Math.min(Math.max(Number(match[1]), 1), MAX_WORD_LIST_LEVEL) : null
 }
 
 /**
@@ -159,7 +169,7 @@ function serializeWordListRun(items: WordListItem[], depth: number): string {
     } else {
       counters.delete(level)
     }
-    lines.push(`${'  '.repeat(depth + level - 1)}${marker}${serializeChildren(p, depth).trim()}`)
+    lines.push(`${listIndent(depth + level - 1)}${marker}${serializeChildren(p, depth).trim()}`)
   }
   return lines.join('\n')
 }
@@ -211,8 +221,18 @@ function serializeImage(node: HTMLElement): string {
   return `![${node.getAttribute('alt') ?? ''}](${src})`
 }
 
+/** Whether a blockquote already sits inside `MAX_NESTING` other blockquotes. */
+function isQuoteDepthCapped(node: HTMLElement): boolean {
+  let levels = 0
+  for (let el = node.parentElement; el; el = el.parentElement) {
+    if (el.tagName === 'BLOCKQUOTE' && ++levels >= MAX_NESTING) return true
+  }
+  return false
+}
+
 function serializeBlockquote(node: HTMLElement, depth: number): string {
   const inner = serializeChildren(node, depth).trim()
+  if (isQuoteDepthCapped(node)) return `\n\n${inner}\n\n`
   const quoted = inner
     .split('\n')
     .map((line) => (line ? `> ${line}` : '>'))
@@ -235,7 +255,7 @@ function serializeList(list: HTMLElement, depth: number): string {
   const ordered = list.tagName === 'OL'
   const start = Number.parseInt(list.getAttribute('start') ?? '', 10)
   let index = Number.isNaN(start) ? 1 : start
-  const indent = '  '.repeat(depth)
+  const indent = listIndent(depth)
   const lines: string[] = []
 
   for (const child of Array.from(list.childNodes)) {
@@ -270,16 +290,29 @@ function serializeList(list: HTMLElement, depth: number): string {
   return lines.join('\n')
 }
 
-function serializeTable(table: HTMLElement, depth: number): string {
-  const rows = Array.from(table.querySelectorAll('tr'))
+/**
+ * Serializes a data table as a GFM table. A table that wraps other tables, or
+ * holds a single cell, is page layout (typical of HTML emails): GFM cells
+ * cannot hold blocks, so its cells are emitted as consecutive blocks instead.
+ */
+function serializeTable(table: HTMLTableElement, depth: number): string {
+  // `rows` and `cells` cover this table only, never those of a nested table.
+  const rows = Array.from(table.rows, (row) => Array.from(row.cells))
   if (rows.length === 0) return ''
 
+  const isSingleCell = rows.length === 1 && rows[0].length === 1
+  if (isSingleCell || table.querySelector('table')) {
+    return rows
+      .flat()
+      .map((cell) => serializeChildren(cell, depth).trim())
+      .filter(Boolean)
+      .join('\n\n')
+  }
+
   const cells = rows.map((row) =>
-    Array.from(row.children)
-      .filter((cell) => cell.tagName === 'TD' || cell.tagName === 'TH')
-      .map((cell) =>
-        serializeChildren(cell, depth).replace(/\n+/g, ' ').replace(/\|/g, '\\|').trim(),
-      ),
+    row.map((cell) =>
+      serializeChildren(cell, depth).replace(/\n+/g, ' ').replace(/\|/g, '\\|').trim(),
+    ),
   )
 
   const header = cells[0]
@@ -373,7 +406,7 @@ function serializeNode(node: Node, depth: number): string {
     case 'IMG':
       return serializeImage(node)
     case 'TABLE':
-      return `\n\n${serializeTable(node, depth)}\n\n`
+      return node instanceof HTMLTableElement ? `\n\n${serializeTable(node, depth)}\n\n` : ''
     default: {
       // Inline emphasis (B/STRONG/I/EM/S/DEL + styled SPAN/FONT) and the
       // "span soup" unwrap case both resolve here: emphasis markers when the
@@ -391,7 +424,7 @@ function serializeNode(node: Node, depth: number): string {
 /** Trims trailing spaces and caps consecutive blank lines at one. */
 function normalizeOutput(markdown: string): string {
   return markdown
-    .replace(/[ \t]+\n/g, '\n')
+    .replace(/[ \t]+\n?/g, (run) => (run.endsWith('\n') ? '\n' : run))
     .replace(/\n[ \t]*\n[ \t\n]*/g, '\n\n')
     .trim()
 }

@@ -309,10 +309,12 @@ export type NumberEdit = { oldStart: number; oldEnd: number; newText: string }
  * The cheapest possible proof that a numbered line might exist anywhere in the
  * text. Deliberately mirrors `parseListLine`'s `^(\s*)(\d+)\. ` so it can
  * never rule out a line the parser would accept; a looser match than the
- * parser's only costs the full scan that would have run anyway. Not
+ * parser's only costs the full scan that would have run anyway. The indent
+ * excludes line breaks, which `^` already restarts after, so blank lines are
+ * scanned once each. Not
  * sticky/global, so it carries no `lastIndex` state between calls.
  */
-const ORDERED_LINE_GATE = /^\s*\d+\. /m
+const ORDERED_LINE_GATE = /^[^\S\r\n\u2028\u2029]*\d+\. /m
 
 /**
  * Whether the text holds a genuine ordered-list run worth renumbering — a run

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { markdown } from '../features'
 import { renderHook, act } from '@testing-library/react'
 import { usePromptAreaEvents, BLUR_DELAY_MS } from '../use-prompt-area-events'
+import { recallCopiedSegments, rememberCopiedSegments } from '../clipboard-helpers'
 import type { Segment, TriggerConfig } from '../types'
 
 // ---------------------------------------------------------------------------
@@ -298,6 +299,18 @@ describe('usePromptAreaEvents', () => {
       const event = createKeyEvent('z')
       const handled = result.current.handleKeyDownForUndoRedo(event)
       expect(handled).toBe(false)
+    })
+
+    it('leaves the content alone when disabled', () => {
+      const deps = createDeps({ disabled: true })
+      editorEl = deps._editor
+      const { result } = renderHook(() => usePromptAreaEvents(deps))
+      act(() => result.current.pushUndo([{ type: 'text', text: 'previous' }]))
+
+      expect(result.current.handleKeyDownForUndoRedo(createKeyEvent('z', { ctrlKey: true }))).toBe(
+        false,
+      )
+      expect(deps.onChange).not.toHaveBeenCalled()
     })
 
     it('performs undo with Ctrl+Z', () => {
@@ -717,7 +730,7 @@ describe('usePromptAreaEvents', () => {
       )
     })
 
-    it('handles internal paste with segment JSON', () => {
+    it('handles internal paste with a reference to the latest copy', () => {
       const onPaste = vi.fn()
       const onChipAdd = vi.fn()
       const deps = createDeps({ onPaste, onChipAdd })
@@ -728,9 +741,10 @@ describe('usePromptAreaEvents', () => {
 
       deps.readSegmentsFromDOM.mockReturnValue([{ type: 'text', text: 'hello ' }])
 
-      const segments = JSON.stringify([
-        { type: 'chip', trigger: '@', value: 'alice', displayText: 'Alice' },
-      ])
+      const segments = rememberCopiedSegments(
+        [{ type: 'chip', trigger: '@', value: 'alice', displayText: 'Alice' }],
+        '@Alice',
+      )
 
       const { result } = renderHook(() => usePromptAreaEvents(deps))
 
@@ -954,7 +968,8 @@ describe('usePromptAreaEvents', () => {
 
       const clipboardData = {
         getData: vi.fn((type: string) => {
-          if (type === 'text/prompt-area-segments') return JSON.stringify(chipSegments)
+          if (type === 'text/prompt-area-segments')
+            return rememberCopiedSegments(chipSegments, '@Alice')
           if (type === 'text/plain') return '@Alice'
           return ''
         }),
@@ -1131,7 +1146,7 @@ describe('usePromptAreaEvents', () => {
   // -------------------------------------------------------------------------
 
   describe('handleCopy – chip serialization', () => {
-    it('serializes chip elements as segments JSON in clipboard', () => {
+    it('puts a reference to the copied chips on the clipboard', () => {
       const deps = createDeps()
       editorEl = deps._editor
 
@@ -1430,7 +1445,8 @@ describe('usePromptAreaEvents', () => {
 
       const clipboardData = {
         getData: vi.fn((type: string) => {
-          if (type === 'text/prompt-area-segments') return JSON.stringify(chipSegments)
+          if (type === 'text/prompt-area-segments')
+            return rememberCopiedSegments(chipSegments, '@Alice')
           if (type === 'text/plain') return '@Alice'
           return ''
         }),
@@ -1475,7 +1491,8 @@ describe('usePromptAreaEvents', () => {
 
       const clipboardData = {
         getData: vi.fn((type: string) => {
-          if (type === 'text/prompt-area-segments') return JSON.stringify(chipSegments)
+          if (type === 'text/prompt-area-segments')
+            return rememberCopiedSegments(chipSegments, '#Tag1')
           if (type === 'text/plain') return '#Tag1'
           return ''
         }),
@@ -1533,7 +1550,8 @@ describe('usePromptAreaEvents', () => {
 
       const clipboardData = {
         getData: vi.fn((type: string) => {
-          if (type === 'text/prompt-area-segments') return JSON.stringify(pastedSegments)
+          if (type === 'text/prompt-area-segments')
+            return rememberCopiedSegments(pastedSegments, ' and ')
           if (type === 'text/plain') return ' and '
           return ''
         }),
@@ -1604,7 +1622,8 @@ describe('usePromptAreaEvents', () => {
 
       const clipboardData = {
         getData: vi.fn((type: string) => {
-          if (type === 'text/prompt-area-segments') return JSON.stringify(pastedChip)
+          if (type === 'text/prompt-area-segments')
+            return rememberCopiedSegments(pastedChip, '#Project')
           if (type === 'text/plain') return '#Project'
           return ''
         }),
@@ -1645,7 +1664,8 @@ describe('usePromptAreaEvents', () => {
 
       const clipboardData = {
         getData: vi.fn((type: string) => {
-          if (type === 'text/prompt-area-segments') return JSON.stringify(pastedSegments)
+          if (type === 'text/prompt-area-segments')
+            return rememberCopiedSegments(pastedSegments, ' beautiful')
           if (type === 'text/plain') return ' beautiful'
           return ''
         }),
@@ -1707,7 +1727,8 @@ describe('usePromptAreaEvents', () => {
 
       const clipboardData = {
         getData: vi.fn((type: string) => {
-          if (type === 'text/prompt-area-segments') return JSON.stringify(pastedSegments)
+          if (type === 'text/prompt-area-segments')
+            return rememberCopiedSegments(pastedSegments, 'hi ')
           if (type === 'text/plain') return 'hi '
           return ''
         }),
@@ -1777,12 +1798,12 @@ describe('usePromptAreaEvents', () => {
       // Should also set segment JSON since selection contains chips
       expect(setData).toHaveBeenCalledWith('text/prompt-area-segments', expect.any(String))
 
-      // Parse the segment JSON to verify structure
+      // Recall the copied segments to verify structure
       const segmentCall = setData.mock.calls.find(
         (c: unknown[]) => c[0] === 'text/prompt-area-segments',
       )
       expect(segmentCall).toBeDefined()
-      const parsedSegments = JSON.parse(segmentCall![1])
+      const parsedSegments = recallCopiedSegments(segmentCall![1], 'hello @Alice world')!
       expect(parsedSegments).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ type: 'text', text: 'hello ' }),
@@ -1837,11 +1858,9 @@ describe('usePromptAreaEvents', () => {
       const segmentCall = setData.mock.calls.find(
         (c: unknown[]) => c[0] === 'text/prompt-area-segments',
       )
-      const parsedSegments = JSON.parse(segmentCall![1])
+      const parsedSegments = recallCopiedSegments(segmentCall![1], '#README')!
       const chipSeg = parsedSegments.find((s: Segment) => s.type === 'chip')
-      expect(chipSeg).toBeDefined()
-      expect(chipSeg.data).toEqual({ path: '/docs/readme.md' })
-      expect(chipSeg.autoResolved).toBe(true)
+      expect(chipSeg).toMatchObject({ data: { path: '/docs/readme.md' }, autoResolved: true })
     })
 
     it('serializes BR elements as newline text segments', () => {
@@ -1884,12 +1903,12 @@ describe('usePromptAreaEvents', () => {
       // Plain text should have newlines
       expect(setData).toHaveBeenCalledWith('text/plain', 'line1\n@Alice\nline3')
 
-      // Segment JSON should include newline text segments
+      // Copied segments should include newline text segments
       expect(setData).toHaveBeenCalledWith('text/prompt-area-segments', expect.any(String))
       const segmentCall = setData.mock.calls.find(
         (c: unknown[]) => c[0] === 'text/prompt-area-segments',
       )
-      const parsedSegments = JSON.parse(segmentCall![1])
+      const parsedSegments = recallCopiedSegments(segmentCall![1], 'line1\n@Alice\nline3')!
       // Should contain newline segments from BRs
       const newlineSegments = parsedSegments.filter(
         (s: Segment) => s.type === 'text' && (s as { text: string }).text === '\n',
@@ -2004,10 +2023,10 @@ describe('usePromptAreaEvents', () => {
   })
 
   // -------------------------------------------------------------------------
-  // parseSegmentsFromClipboard – edge cases
+  // segments clipboard type – edge cases
   // -------------------------------------------------------------------------
 
-  describe('parseSegmentsFromClipboard – edge cases', () => {
+  describe('segments clipboard type – edge cases', () => {
     it('preserves data field on chip segments', () => {
       const deps = createDeps()
       editorEl = deps._editor
@@ -2033,7 +2052,8 @@ describe('usePromptAreaEvents', () => {
 
       const clipboardData = {
         getData: vi.fn((type: string) => {
-          if (type === 'text/prompt-area-segments') return JSON.stringify(chipWithData)
+          if (type === 'text/prompt-area-segments')
+            return rememberCopiedSegments(chipWithData, '#README')
           if (type === 'text/plain') return '#README'
           return ''
         }),
@@ -2080,7 +2100,8 @@ describe('usePromptAreaEvents', () => {
 
       const clipboardData = {
         getData: vi.fn((type: string) => {
-          if (type === 'text/prompt-area-segments') return JSON.stringify(chipWithAutoResolved)
+          if (type === 'text/prompt-area-segments')
+            return rememberCopiedSegments(chipWithAutoResolved, '#README')
           if (type === 'text/plain') return '#README'
           return ''
         }),
@@ -2101,7 +2122,7 @@ describe('usePromptAreaEvents', () => {
       expect(deps.renderSegmentsToDOM).toHaveBeenCalled()
     })
 
-    it('returns null (falls through to plain text) when array contains non-object', () => {
+    it('falls through to plain text when the type holds JSON instead of a reference', () => {
       const deps = createDeps()
       editorEl = deps._editor
 
@@ -2110,7 +2131,7 @@ describe('usePromptAreaEvents', () => {
       editorEl.textContent = 'x'
       placeCursor(editorEl.firstChild!, 1)
 
-      // Array containing a primitive (non-object) should cause parseSegmentsFromClipboard to return null
+      // Only a reference to this page's own copy restores segments
       const clipboardData = {
         getData: vi.fn((type: string) => {
           if (type === 'text/prompt-area-segments') return JSON.stringify(['not-an-object'])
@@ -2137,7 +2158,7 @@ describe('usePromptAreaEvents', () => {
       // so we just verify onChange was still called meaning the paste worked
     })
 
-    it('handles empty array as valid segments (no-op paste)', () => {
+    it('falls through to plain text when the type holds an empty array', () => {
       const deps = createDeps()
       editorEl = deps._editor
 
@@ -2146,7 +2167,7 @@ describe('usePromptAreaEvents', () => {
       editorEl.textContent = 'hello'
       placeCursor(editorEl.firstChild!, 5)
 
-      // Empty array is valid but has length 0, so it should fall through
+      // Not a reference, so it should fall through
       const clipboardData = {
         getData: vi.fn((type: string) => {
           if (type === 'text/prompt-area-segments') return JSON.stringify([])
@@ -2166,7 +2187,7 @@ describe('usePromptAreaEvents', () => {
         result.current.handlePaste(event)
       })
 
-      // Empty parsed array (length 0) should fall through to plain text paste
+      // Should fall through to plain text paste
       expect(event.preventDefault).toHaveBeenCalled()
       expect(deps.onChange).toHaveBeenCalled()
     })

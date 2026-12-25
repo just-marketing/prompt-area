@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { render, screen, act, fireEvent } from '@testing-library/react'
 import { useState } from 'react'
 import { PromptArea } from '../prompt-area'
+import { rememberCopiedSegments } from '../clipboard-helpers'
 import { segmentsToPlainText } from '../prompt-area-engine'
 import { getCursorOffset } from '../cursor-helpers'
 import type { Segment, TriggerConfig } from '../types'
@@ -192,10 +193,11 @@ describe('PromptArea rich HTML paste (markdown mode)', () => {
 
   it('gives precedence to internal chip segments over text/html', () => {
     const { editor, onChangeSpy } = renderEditor({ markdown: true })
-    const segments = JSON.stringify([
-      { type: 'chip', trigger: '@', value: 'alice', displayText: 'Alice' },
-    ])
-    paste(editor, { html: '<b>bold</b>', segments })
+    const segments = rememberCopiedSegments(
+      [{ type: 'chip', trigger: '@', value: 'alice', displayText: 'Alice' }],
+      '@Alice',
+    )
+    paste(editor, { html: '<b>bold</b>', plain: '@Alice', segments })
     expect(lastOnChange(onChangeSpy)).toContain('@Alice')
     expect(lastOnChange(onChangeSpy)).not.toContain('**bold**')
   })
