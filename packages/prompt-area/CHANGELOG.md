@@ -52,7 +52,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - Suggestions no longer open for a chip when the caret is right after it.
 - After pasting chips, undo or redo, the caret is after the text that changed.
 - In a prompt that scrolls, an edit that redraws the text, such as pressing Enter
-  over a selection, no longer scrolls when the caret is already in view.
+  over a selection, no longer scrolls when the caret is already in view, and
+  otherwise scrolls only as far as needed to show it.
 - Pasting a heading such as "## Title" no longer turns "##" into a chip when "#"
   is a trigger.
 

@@ -31,8 +31,7 @@ export function getCursorOffset(editor: HTMLElement): number | null {
 }
 
 /**
- * Plain-text length a whole node contributes to cursor offsets. Counting rules
- * are shared with {@link getTextLengthInRange}'s fragment walk: text nodes by
+ * Plain-text length a whole node contributes to cursor offsets: text nodes by
  * length, chips atomically via {@link chipNodeTextLength}, `<br>` as one
  * character (sentinel `<br>` as zero), other elements by their children.
  */

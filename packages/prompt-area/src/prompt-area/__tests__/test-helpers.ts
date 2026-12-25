@@ -44,6 +44,12 @@ export function mockEditorGeometry(
     return removed as T
   }) as typeof editor.removeChild
 
+  const originalReplaceChildren = editor.replaceChildren.bind(editor)
+  editor.replaceChildren = (...nodes) => {
+    originalReplaceChildren(...nodes)
+    if (editor.childNodes.length === 0) scrollTop = 0
+  }
+
   Range.prototype.getBoundingClientRect = function (this: Range) {
     const { startContainer } = this
     return startContainer.nodeType === Node.TEXT_NODE && startContainer.textContent !== ''

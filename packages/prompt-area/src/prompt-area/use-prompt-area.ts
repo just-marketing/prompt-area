@@ -257,7 +257,7 @@ export function scanEditorDOM(
     }
     // One counting rule for the caret prefix, shared with getCursorOffset's
     // walk, so the two can never drift apart per node type.
-    consumed += nodeTextContribution(node)
+    if (selection) consumed += nodeTextContribution(node)
 
     if (isChipElement(node)) {
       // A chip breaks the text run even when malformed (chipNodeToSegment
@@ -880,7 +880,7 @@ export function usePromptArea({
     }
 
     // Native structural edits (e.g. a Backspace that deleted or merged a list
-    // row) bypass applyEditResult, so rebuild ordered-list numbering here too.
+    // row) bypass applyEdit, so rebuild ordered-list numbering here too.
     // handleInput fires on every keystroke, so gate on a genuine ordered-list
     // run — this renumbers a real list (1,2,4 → 1,2,3) but leaves incidental
     // numeric prose ("1985. Born / 2020. Died") untouched.
@@ -1523,7 +1523,7 @@ export function usePromptArea({
 
       // Deletes the chip touching the caret as one unit. Backspace turns an
       // auto-resolved chip back into text first.
-      const deleteAdjacentChip = (segments: Segment[], forward: boolean): boolean => {
+      const deleteAdjacentChip = (forward: boolean): boolean => {
         const range = getSelectionRange()
         if (!range?.collapsed) return false
         const { startContainer: node, startOffset: offset } = range
@@ -1537,6 +1537,7 @@ export function usePromptArea({
         }
         if (!chipNode || !isChipElement(chipNode)) return false
 
+        const segments = readSegmentsFromDOM()
         const segIdx = segmentIndexOfNode(editor, chipNode)
         const chip = segments[segIdx]
         const start = segmentsToPlainText(segments.slice(0, segIdx)).length
@@ -1552,23 +1553,31 @@ export function usePromptArea({
         return true
       }
 
-      // 5. Backspace/Delete: a selection (the browser breaks these across <a>
-      // boundaries), then a list prefix before the caret, then a chip
+      // Deletes the selection (the browser breaks these across <a> boundaries),
+      // or on Backspace the list prefix before the caret.
+      const deleteSelectionOrPrefix = (isBackspace: boolean): boolean => {
+        const offsets = getSelectionOffsets(editor)
+        if (!offsets) return false
+        const { start, end } = offsets
+        // A plain key press deletes natively, without reading the document.
+        if (start === end && !(isBackspace && markdownEnabled)) return false
+
+        const segments = readSegmentsFromDOM()
+        const result =
+          start === end
+            ? removeListPrefix(segments, start)
+            : { segments: replaceTextRange(segments, start, end, ''), cursorOffset: start }
+        if (!result) return false
+        // Before the callbacks run, so a throwing one can't let the browser delete too.
+        e.preventDefault()
+        applyEdit(segments, result)
+        return true
+      }
+
+      // 5. Backspace/Delete
       const isBackspace = e.key === 'Backspace'
       if (isBackspace || e.key === 'Delete') {
-        const offsets = getSelectionOffsets(editor)
-        const segments = readSegmentsFromDOM()
-        if (offsets && offsets.start !== offsets.end) {
-          applyEdit(segments, {
-            segments: replaceTextRange(segments, offsets.start, offsets.end, ''),
-            cursorOffset: offsets.start,
-          })
-        } else {
-          const unlisted =
-            isBackspace && markdownEnabled && offsets && removeListPrefix(segments, offsets.start)
-          if (unlisted) applyEdit(segments, unlisted)
-          else if (!deleteAdjacentChip(segments, !isBackspace)) return
-        }
+        if (!deleteSelectionOrPrefix(isBackspace) && !deleteAdjacentChip(!isBackspace)) return
         e.preventDefault()
         runTriggerDetection()
       }
