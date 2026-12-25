@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 
 type Point = { x: number; y: number }
 
@@ -24,7 +24,6 @@ export function useImageZoom() {
   /** Whether the last press was more than a single tap or click. */
   const isGesture = useRef(false)
   const lastTap = useRef({ time: -Infinity, x: 0, y: 0 })
-  const [isZoomed, setIsZoomed] = useState(false)
 
   /** Zooms to `scale`, and moves what is at `from` to `to`. Both are in client coordinates. */
   const zoom = useCallback((scale: number, from?: Point, to = from) => {
@@ -46,10 +45,7 @@ export function useImageZoom() {
     const y = place('y', image.offsetHeight, box.height)
     view.current = { scale: next, x, y }
     image.style.transform = `translate(${x}px, ${y}px) scale(${next})`
-    setIsZoomed(next > 1)
   }, [])
-
-  const toggle = (at?: Point) => zoom(view.current.scale > 1 ? 1 : DOUBLE_TAP_SCALE, at)
 
   useEffect(() => {
     const stage = stageRef.current
@@ -109,7 +105,7 @@ export function useImageZoom() {
       const isDouble =
         e.timeStamp - time < DOUBLE_TAP_MS && Math.hypot(e.clientX - x, e.clientY - y) < 30
       if (isDouble) {
-        toggle({ x: e.clientX, y: e.clientY })
+        zoom(view.current.scale > 1 ? 1 : DOUBLE_TAP_SCALE, { x: e.clientX, y: e.clientY })
         // The click that follows may land outside the smaller image. It must not close the viewer.
         isGesture.current = true
       }
@@ -131,5 +127,5 @@ export function useImageZoom() {
     return clientX < box.left || clientX > box.right || clientY < box.top || clientY > box.bottom
   }
 
-  return { stageProps, imageRef, isZoomed, toggle, isOutside }
+  return { stageProps, imageRef, isOutside }
 }

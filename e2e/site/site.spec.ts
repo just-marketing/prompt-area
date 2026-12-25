@@ -283,7 +283,7 @@ test.describe('an added image', () => {
     expect(canMovePage).toBe(false)
     await expect.poll(() => width(page)).toBeCloseTo(before * 2, 0)
     await expect(page.locator('html')).toHaveCSS('overflow-y', 'hidden')
-    await page.getByRole('button', { name: 'Zoom out' }).click()
+    await stage.dblclick()
     await expect.poll(() => width(page)).toBeCloseTo(before, 0)
   })
 
