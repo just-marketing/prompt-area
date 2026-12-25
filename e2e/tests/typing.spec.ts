@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { chip, expect, test, text } from './editor'
+import { chip, expect, test, text, type Editor } from './editor'
 
 test.describe('typing', () => {
   test('types on one line', async ({ editor }) => {
@@ -239,6 +239,19 @@ test.describe('limits and states', () => {
     await editor.expectTypingLandsAt('12X45')
   })
 
+  test('maxLength keeps a chip that is past it', async ({ editor }) => {
+    const value = [text('1234 '), chip('anna'), text(' ')]
+    await editor.start({ value, props: { maxLength: 6 } })
+    await editor.type('z')
+    await editor.expectText('1234 @anna ')
+    await editor.press('Backspace')
+    await editor.expectText('1234 @anna')
+    await editor.press('Backspace', 'Backspace')
+    await editor.expectText('1234')
+    await editor.type('5678')
+    await editor.expectText('123456')
+  })
+
   test('maxLength does not cut an emoji in half', async ({ editor, page }) => {
     await editor.start({ props: { maxLength: 5 } })
     await editor.type('1234')
@@ -326,4 +339,104 @@ test.describe('growing', () => {
       before,
     ])
   })
+})
+
+test.describe('selecting with the mouse', () => {
+  /** The middle of some text on the page, or its left edge. */
+  const find = (editor: Editor, words: string, edge = false) =>
+    editor.box.evaluate(
+      (box, [value, left]) => {
+        const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT)
+        while (walker.nextNode()) {
+          const node = walker.currentNode as Text
+          const start = node.data.indexOf(value)
+          if (start < 0) continue
+          const range = document.createRange()
+          range.setStart(node, start)
+          range.setEnd(node, start + value.length)
+          const { x, y, width, height } = range.getBoundingClientRect()
+          return [left ? x + 1 : x + width / 2, y + height / 2] as const
+        }
+        throw new Error(`"${value}" is not on the page`)
+      },
+      [words, edge] as const,
+    )
+
+  test('Shift and a click select up to there', async ({ editor, page }) => {
+    await editor.start({ value: [text('one two\nthree four')] })
+    await page.mouse.click(...(await find(editor, 'two', true)))
+    await page.keyboard.down('Shift')
+    await page.mouse.click(...(await find(editor, 'four', true)))
+    await page.keyboard.up('Shift')
+    await editor.type('X')
+    await editor.expectText('one Xfour')
+  })
+
+  test('dragging selected text changes nothing', async ({ editor, page }) => {
+    await editor.start({ value: [text('one two three')] })
+    const from = await find(editor, 'one')
+    const to = await find(editor, 'three')
+    await page.mouse.dblclick(...from)
+    await page.mouse.move(...from)
+    await page.mouse.down()
+    await page.mouse.move(...to, { steps: 8 })
+    await page.mouse.up()
+    await editor.expectText('one two three')
+  })
+})
+
+test.describe('while the app works too', () => {
+  test('typing survives many renders', async ({ editor, page }) => {
+    await editor.start()
+    await page.evaluate(() => {
+      let count = 0
+      const timer = setInterval(() => {
+        window.harness.setProps({ placeholder: `Tip ${count++}` })
+        if (count > 150) clearInterval(timer)
+      }, 5)
+    })
+    await editor.type('the quick brown fox jumps over **it** again')
+    await editor.expectText('the quick brown fox jumps over **it** again')
+  })
+
+  test('text that arrives in pieces keeps its shape', async ({ editor, page }) => {
+    await editor.start()
+    for (const piece of ['Hel', 'lo **w', 'orld**\n- a', 'b\n']) {
+      await page.evaluate((p) => window.harness.handle?.appendText(p), piece)
+    }
+    await editor.expectText('Hello **world**\n- ab\n')
+  })
+
+  test('a text set by the app can be undone', async ({ editor, page }) => {
+    await editor.start({ value: [text('one')] })
+    await page.evaluate(() => window.harness.handle?.setText('a\nb'))
+    await editor.expectText('a\nb')
+    await editor.press('ControlOrMeta+z')
+    await editor.expectText('one')
+  })
+})
+
+test('the caret stays in view while a long text scrolls', async ({ editor, page }) => {
+  const lines = Array.from({ length: 60 }, (_, i) => `line ${i}`).join('\n')
+  await editor.start({ value: [text(lines)], props: { maxHeight: 120 } })
+  const isInView = () =>
+    editor.box.evaluate((box) => {
+      const caret = getSelection()!.getRangeAt(0).getBoundingClientRect()
+      const { top, bottom } = box.getBoundingClientRect()
+      return caret.height > 0 && caret.top >= top - 2 && caret.bottom <= bottom + 2
+    })
+  for (let i = 0; i < 30; i++) await page.keyboard.press('ArrowUp')
+  await editor.type('X')
+  await expect.poll(isInView).toBe(true)
+  await editor.press('Shift+Enter')
+  await editor.type('new')
+  await expect.poll(isInView).toBe(true)
+})
+
+test('the arrow keys and End follow wrapped lines', async ({ editor, page }) => {
+  await page.setViewportSize({ width: 320, height: 600 })
+  const words = 'alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron'
+  await editor.start({ value: [text(words)] })
+  await editor.press('ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'End')
+  await editor.expectTypingLandsAt(`${words}X`)
 })

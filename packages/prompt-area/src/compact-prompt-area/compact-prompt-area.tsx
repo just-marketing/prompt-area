@@ -147,7 +147,6 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
       onBlur={handleContainerBlur}
       {...dropProps}
       data-dragging={isDragging || undefined}
-      aria-label={ariaLabel}
       data-test-id={dataTestId}
       data-expanded={isExpanded || undefined}
       className={cn(
@@ -204,6 +203,7 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
           autoGrow
           minHeight={isExpanded ? 48 : 24}
           maxHeight={maxHeight}
+          aria-label={ariaLabel}
         />
       </div>
 

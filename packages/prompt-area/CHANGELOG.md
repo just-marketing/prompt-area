@@ -77,6 +77,10 @@ If you installed with shadcn, add the three `::highlight` rules from the README 
   after `blur()` in Safari, and after another field had the focus in every browser.
 - In Safari, the up and down arrows reach a line that holds only chips.
 - The description of the selected suggestion is easier to read.
+- On a page with CSS `zoom`, the suggestions open at the trigger.
+- With `maxLength`, typing no longer removes a chip that is past the limit, such as one just
+  picked. The typed text is refused instead, and deleting works.
+- `CompactPromptArea` gives its `aria-label` to the text field, where screen readers use it.
 
 ### Changed
 

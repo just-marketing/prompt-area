@@ -70,7 +70,7 @@ const ACCENT = '#2c7fff'
 // Shared class fragments, following the per-example naming convention. Colors are
 // pinned to Claude's warm neutral palette (light + dark) rather than the docs theme
 // so the composer reads as Claude Code on any page.
-const MUTED = 'text-[#706e67] dark:text-[#9a9892]'
+const MUTED = 'text-[#706e67] dark:text-[#aaa8a2]'
 // Filled context chip (repo / environment row, above the input).
 const CHIP =
   'inline-flex h-7 items-center gap-1.5 rounded-md bg-black/[0.05] px-2.5 text-[13px] text-[#37352f] transition-colors hover:bg-black/[0.08] aria-[expanded=true]:bg-black/[0.09] dark:bg-white/[0.07] dark:text-[#e8e6df] dark:hover:bg-white/[0.10] dark:aria-[expanded=true]:bg-white/[0.12]'
@@ -290,7 +290,10 @@ export function ClaudeCodeInputExample({
                   <span className="max-w-[160px] truncate">{environment}</span>
                 </button>
               )}>
-              <div className={cn(ROW, 'cursor-default opacity-45 hover:bg-transparent')}>
+              <div
+                role="menuitem"
+                aria-disabled="true"
+                className={cn(ROW, 'cursor-default opacity-45 hover:bg-transparent')}>
                 <Laptop className="size-4" />
                 <span className="flex-1">Local</span>
                 <span className={cn('text-[12px]', MUTED)}>Desktop only</span>
@@ -326,7 +329,7 @@ export function ClaudeCodeInputExample({
                   <ExternalLink className="mt-0.5 size-3.5 shrink-0" />
                   <span>
                     Run{' '}
-                    <code className="rounded bg-black/[0.06] px-1 py-0.5 text-[11px] dark:bg-white/[0.08]">
+                    <code className="rounded bg-black/[0.06] px-1 py-0.5 text-[11px] text-[#6b6963] dark:bg-white/[0.08] dark:text-[#b2b0aa]">
                       claude rc
                     </code>{' '}
                     on your machine to code from here.
@@ -461,10 +464,7 @@ export function ClaudeCodeInputExample({
                   {['⇧', '⌘', 'I'].map((k) => (
                     <kbd
                       key={k}
-                      className={cn(
-                        'rounded bg-black/[0.06] px-1 py-0.5 text-[11px] dark:bg-white/[0.08]',
-                        MUTED,
-                      )}>
+                      className="rounded bg-black/[0.06] px-1 py-0.5 text-[11px] text-[#6b6963] dark:bg-white/[0.08] dark:text-[#b2b0aa]">
                       {k}
                     </kbd>
                   ))}
@@ -592,7 +592,7 @@ const USAGE = [
 const PLAN_PCT = 21
 const ACCENT = '#2c7fff' // usage meters + recording state
 
-const MUTED = 'text-[#706e67] dark:text-[#9a9892]'
+const MUTED = 'text-[#706e67] dark:text-[#aaa8a2]'
 const CHIP = 'inline-flex h-7 items-center gap-1.5 rounded-md bg-black/[0.05] px-2.5 text-[13px] text-[#37352f] transition-colors hover:bg-black/[0.08] dark:bg-white/[0.07] dark:text-[#e8e6df] dark:hover:bg-white/[0.10]'
 const GHOST = 'inline-flex h-7 items-center gap-1 rounded-md px-2 text-[13px] text-[#5a5851] transition-colors hover:bg-black/[0.05] hover:text-[#1f1e1d] aria-[expanded=true]:bg-black/[0.06] dark:text-[#b3b1a8] dark:hover:bg-white/[0.07]'
 const GHOST_SQ = 'inline-flex size-7 shrink-0 items-center justify-center rounded-md text-[#5a5851] transition-colors hover:bg-black/[0.05] hover:text-[#1f1e1d] dark:text-[#b3b1a8] dark:hover:bg-white/[0.07]'
@@ -715,7 +715,7 @@ function ClaudeCodeInputExample() {
                 <Cloud className="size-3.5" /><span className="max-w-[160px] truncate">{environment}</span>
               </button>
             )}>
-            <div className={cn(ROW, 'cursor-default opacity-45 hover:bg-transparent')}>
+            <div role="menuitem" aria-disabled="true" className={cn(ROW, 'cursor-default opacity-45 hover:bg-transparent')}>
               <Laptop className="size-4" /><span className="flex-1">Local</span><span className={cn('text-[12px]', MUTED)}>Desktop only</span>
             </div>
             <div className={DIVIDER} />
@@ -733,7 +733,7 @@ function ClaudeCodeInputExample() {
               <div className="text-[14px] font-medium">Set up Remote Control</div>
               <div className={cn('mt-0.5 flex items-start gap-1.5 text-[12px]', MUTED)}>
                 <ExternalLink className="mt-0.5 size-3.5 shrink-0" />
-                <span>Run <code className="rounded bg-black/[0.06] px-1 py-0.5 text-[11px] dark:bg-white/[0.08]">claude rc</code> on your machine to code from here.</span>
+                <span>Run <code className="rounded bg-black/[0.06] px-1 py-0.5 text-[11px] text-[#6b6963] dark:bg-white/[0.08] dark:text-[#b2b0aa]">claude rc</code> on your machine to code from here.</span>
               </div>
             </div>
           </Popover>
@@ -788,7 +788,7 @@ function ClaudeCodeInputExample() {
               <div className="flex items-center justify-between px-2.5 pt-1 pb-1.5">
                 <span className={cn('text-[12px]', MUTED)}>Models</span>
                 <span className="flex items-center gap-0.5">
-                  {['⇧', '⌘', 'I'].map((k) => <kbd key={k} className={cn('rounded bg-black/[0.06] px-1 py-0.5 text-[11px] dark:bg-white/[0.08]', MUTED)}>{k}</kbd>)}
+                  {['⇧', '⌘', 'I'].map((k) => <kbd key={k} className="rounded bg-black/[0.06] px-1 py-0.5 text-[11px] text-[#6b6963] dark:text-[#b2b0aa] dark:bg-white/[0.08]">{k}</kbd>)}
                 </span>
               </div>
               {MODELS.map((m) => (

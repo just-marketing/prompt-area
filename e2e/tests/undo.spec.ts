@@ -119,3 +119,11 @@ test.describe('earlier prompts', () => {
     await editor.expectTypingLandsAt('aX\nb')
   })
 })
+
+test("the browser's own undo command works on the text", async ({ editor, page }) => {
+  await editor.start({ value: [text('one')] })
+  await editor.type(' two')
+  await page.evaluate(() => document.execCommand('undo'))
+  await editor.expectText('one')
+  await editor.expectTypingLandsAt('oneX')
+})
