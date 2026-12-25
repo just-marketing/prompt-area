@@ -1,17 +1,16 @@
 'use client'
 
 import { useState, useCallback } from 'react'
-import { PromptArea, type Segment, type PromptAreaFile } from 'prompt-area'
+import {
+  PromptArea,
+  checkFiles,
+  pasteLongTextAsFile,
+  type Segment,
+  type PromptAreaFile,
+} from 'prompt-area'
 
 const SAMPLE_FILES: PromptAreaFile[] = [
   { id: 'file-1', name: 'quarterly-report.pdf', size: 2_458_000, type: 'application/pdf' },
-  {
-    id: 'file-2',
-    name: 'user-data-export-2024-final-version.csv',
-    size: 847_200,
-    type: 'text/csv',
-  },
-  { id: 'file-3', name: 'config.json', size: 1_240, type: 'application/json' },
 ]
 
 const MANY_FILES: PromptAreaFile[] = [
@@ -28,6 +27,22 @@ const MANY_FILES: PromptAreaFile[] = [
   { id: 'mf-6', name: 'schema.sql', size: 6_700, type: 'text/plain' },
 ]
 
+const MAX_SIZE = 5_000_000
+
+/** Stands in for a real upload: fills the bar, then removes it. */
+function simulateUpload(
+  id: string,
+  setFiles: React.Dispatch<React.SetStateAction<PromptAreaFile[]>>,
+) {
+  let step = 0
+  const timer = setInterval(() => {
+    step += 1
+    const progress = step < 10 ? step / 10 : undefined
+    setFiles((prev) => prev.map((file) => (file.id === id ? { ...file, progress } : file)))
+    if (progress === undefined) clearInterval(timer)
+  }, 200)
+}
+
 export function FileAttachmentsExample() {
   const [normalSegments, setNormalSegments] = useState<Segment[]>([])
   const [compactSegments, setCompactSegments] = useState<Segment[]>([])
@@ -35,12 +50,25 @@ export function FileAttachmentsExample() {
   const [compactFiles, setCompactFiles] = useState<PromptAreaFile[]>(MANY_FILES)
   const [clickedFile, setClickedFile] = useState<string | null>(null)
 
-  const handleFilesAdd = useCallback((added: File[]) => {
-    setNormalFiles((prev) => [
-      ...prev,
-      ...added.map(({ name, size, type }) => ({ id: crypto.randomUUID(), name, size, type })),
-    ])
-  }, [])
+  const handleFilesAdd = (added: File[]) => {
+    const { accepted, rejected } = checkFiles(added, { maxSize: MAX_SIZE })
+    const uploads = accepted.map(({ name, size, type }) => ({
+      id: crypto.randomUUID(),
+      name,
+      size,
+      type,
+      progress: 0,
+    }))
+    const failed = rejected.map(({ file: { name, size, type } }) => ({
+      id: crypto.randomUUID(),
+      name,
+      size,
+      type,
+      error: 'Larger than 5 MB',
+    }))
+    setNormalFiles((prev) => [...prev, ...uploads, ...failed])
+    uploads.forEach(({ id }) => simulateUpload(id, setNormalFiles))
+  }
 
   const handleFileClick = useCallback((file: PromptAreaFile) => {
     setClickedFile(file.name)
@@ -59,10 +87,11 @@ export function FileAttachmentsExample() {
             files={normalFiles}
             filePosition="above"
             onFilesAdd={handleFilesAdd}
+            onRawPaste={pasteLongTextAsFile({ onFilesAdd: handleFilesAdd, maxLength: 1000 })}
             onFileRemove={(f) => setNormalFiles((prev) => prev.filter((x) => x.id !== f.id))}
             onFileClick={handleFileClick}
             onSubmit={() => setNormalSegments([])}
-            placeholder="Drop or paste files here..."
+            placeholder="Drop or paste files, or paste a long text..."
             minHeight={48}
             maxHeight={200}
           />
@@ -94,25 +123,41 @@ export function FileAttachmentsExample() {
 
 export const fileAttachmentsCode = `import { useState, useCallback } from 'react'
 import { PromptArea } from '@/components/prompt-area'
+import { checkFiles } from '@/components/file-limits'
+import { pasteLongTextAsFile } from '@/components/long-paste'
 import type { Segment, PromptAreaFile } from '@/components/types'
 
 const SAMPLE_FILES: PromptAreaFile[] = [
   { id: 'file-1', name: 'quarterly-report.pdf', size: 2_458_000, type: 'application/pdf' },
-  { id: 'file-2', name: 'user-data-export-2024-final-version.csv', size: 847_200, type: 'text/csv' },
-  { id: 'file-3', name: 'config.json', size: 1_240, type: 'application/json' },
 ]
 
 function FileAttachmentsExample() {
   const [segments, setSegments] = useState<Segment[]>([])
   const [files, setFiles] = useState<PromptAreaFile[]>(SAMPLE_FILES)
 
-  // Called for dropped and pasted files. Check type, size and count here.
-  const handleFilesAdd = useCallback((added: File[]) => {
-    setFiles((prev) => [
-      ...prev,
-      ...added.map(({ name, size, type }) => ({ id: crypto.randomUUID(), name, size, type })),
-    ])
-  }, [])
+  const update = (id: string, change: Partial<PromptAreaFile>) =>
+    setFiles((prev) => prev.map((file) => (file.id === id ? { ...file, ...change } : file)))
+
+  // Called for dropped and pasted files, and for long pasted texts.
+  const handleFilesAdd = (added: File[]) => {
+    const { accepted, rejected } = checkFiles(added, { maxSize: 5_000_000 })
+    for (const file of accepted) {
+      const id = crypto.randomUUID()
+      const { name, size, type } = file
+      setFiles((prev) => [...prev, { id, name, size, type, progress: 0 }])
+      // Your own upload function
+      uploadFile(file, { onProgress: (progress) => update(id, { progress }) })
+        .then(() => update(id, { progress: undefined }))
+        .catch(() => update(id, { error: 'Upload failed' }))
+    }
+    for (const { file } of rejected) {
+      const { name, size, type } = file
+      setFiles((prev) => [
+        ...prev,
+        { id: crypto.randomUUID(), name, size, type, error: 'Larger than 5 MB' },
+      ])
+    }
+  }
 
   const handleFileClick = useCallback((file: PromptAreaFile) => {
     console.log('Clicked:', file.name)
@@ -125,10 +170,11 @@ function FileAttachmentsExample() {
       files={files}
       filePosition="above"
       onFilesAdd={handleFilesAdd}
+      onRawPaste={pasteLongTextAsFile({ onFilesAdd: handleFilesAdd, maxLength: 1000 })}
       onFileRemove={(f) => setFiles((prev) => prev.filter((x) => x.id !== f.id))}
       onFileClick={handleFileClick}
       onSubmit={() => setSegments([])}
-      placeholder="Drop or paste files here..."
+      placeholder="Drop or paste files, or paste a long text..."
       minHeight={48}
     />
   )

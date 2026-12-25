@@ -194,6 +194,10 @@ export type PromptAreaImage = {
   alt?: string
   /** When true, shows a loading indicator over the thumbnail */
   loading?: boolean
+  /** Upload progress from 0 to 1, shown as a bar. Leave it out when the upload is done. */
+  progress?: number
+  /** Why the upload failed (e.g., "Too large"). Shown in place of the progress and the spinner. */
+  error?: string
 }
 
 /**
@@ -211,6 +215,10 @@ export type PromptAreaFile = {
   type?: string
   /** When true, shows a loading indicator over the file card */
   loading?: boolean
+  /** Upload progress from 0 to 1, shown as a bar. Leave it out when the upload is done. */
+  progress?: number
+  /** Why the upload failed (e.g., "Too large"). Shown in place of the progress and the spinner. */
+  error?: string
 }
 
 /**
@@ -301,7 +309,7 @@ export type PromptAreaProps = {
    * Called with every file the user drops on the prompt area or pastes, images
    * included. Setting it turns the prompt area into a drop target that
    * shows `dropLabel` while files are dragged over it. Folders are skipped. Check
-   * type, size and count here: nothing is filtered.
+   * type, size and count here, for example with `checkFiles`: nothing is filtered.
    */
   onFilesAdd?: (files: File[], source: 'drop' | 'paste') => void
   /** Shown over the prompt area while files are dragged over it. Defaults to 'Drop files to attach'. */

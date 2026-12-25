@@ -28,6 +28,15 @@ export type {
 export { usePromptHistory } from './use-prompt-history'
 export type { UsePromptHistoryOptions, PromptHistory } from './use-prompt-history'
 
+export { usePromptDraft } from './use-prompt-draft'
+export type { UsePromptDraftOptions } from './use-prompt-draft'
+
+export { pasteLongTextAsFile } from './long-paste'
+export type { LongPasteOptions } from './long-paste'
+
+export { checkFiles } from './file-limits'
+export type { FileLimits, RejectedFile } from './file-limits'
+
 export { useMarkdownMode, oppositeMode } from './use-markdown-mode'
 export type { PromptAreaMode, UseMarkdownModeOptions, MarkdownModeState } from './use-markdown-mode'
 

@@ -38,7 +38,7 @@ export default function AttachmentsExamplesPage() {
       <DocsExample
         id="files"
         title="File attachments"
-        description="Drop or paste files to attach them with onFilesAdd, and change the label shown while dragging with dropLabel. Each shows a type icon, name, and metadata. With 4+ files, the first 3 show with a “+N more” button."
+        description="Drop or paste files to attach them with onFilesAdd, and change the label shown while dragging with dropLabel. A pasted text over 1,000 characters becomes a file, uploads show their progress, and files over 5 MB show an error. Each shows a type icon, name, and metadata. With 4+ files, the first 3 show with a “+N more” button."
         code={fileAttachmentsCode}>
         <FileAttachmentsExample />
       </DocsExample>

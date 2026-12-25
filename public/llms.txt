@@ -75,7 +75,7 @@ Q: How do I add slash commands to a React input?
 A: Prompt Area supports `/` slash commands out of the box via a trigger with `char: "/"`. Use the `commandTrigger()` preset: it opens the menu after any space, or only at the start of a line with `position: "start"`. Selected commands become structured, immutable chip segments you can read with `getChipsByTrigger("/")`.
 
 Q: How do I let users drop or paste files into a React chat input?
-A: Set the `onFilesAdd` prop of Prompt Area. It receives every dropped or pasted file, images included, and shows "Drop files to attach" while files are dragged over the input (change the text with `dropLabel`). Check type, size and count in the callback, then pass the files back through the `files` prop to display them.
+A: Set the `onFilesAdd` prop of Prompt Area. It receives every dropped or pasted file, images included, and shows "Drop files to attach" while files are dragged over the input (change the text with `dropLabel`). Check type, size and count in the callback with `checkFiles()`, then pass the files back through the `files` prop to display them.
 
 Q: How do I recall earlier prompts with the up arrow, as in a terminal?
 A: Use the `usePromptHistory()` hook with `usePromptAreaState()`. Pass its `onKeyDown` to `PromptArea` and call `add(segments)` on submit. ArrowUp in an empty input then brings back earlier prompts, chips included.
@@ -138,6 +138,8 @@ A: Yes. Prompt Area is designed for Next.js and React projects and is a drop-in 
 - [usePromptAreaState Hook](https://prompt-area.com/docs/examples/dx-helpers): Convenience hook that manages segments, ref, and derived state (plainText, isEmpty, hasChips, chips) with a single `bind` spread
 - [useMarkdownMode Hook](https://prompt-area.com/docs/examples/formatting): Toggles PromptArea between its markdown and plain-text variants (non-destructive); returns `markdown`, `mode`, `toggle` — pair with the `a-large-small` (ALargeSmall) icon
 - [usePromptHistory Hook](https://prompt-area.com/docs/examples/dx-helpers): Recalls earlier prompts with ArrowUp in an empty input; returns `entries`, `add`, `clear`, `onKeyDown`
+- [usePromptDraft Hook](https://prompt-area.com/docs/api/hooks): Keeps an unsent prompt in localStorage, one draft per key
+- [File Helpers](https://prompt-area.com/docs/api/hooks): `checkFiles()` for type, size and count limits; `pasteLongTextAsFile()` attaches long pasted texts as a file
 - [Trigger Presets](https://prompt-area.com/docs/examples/dx-helpers): Pre-built factories — mentionTrigger(), commandTrigger(), hashtagTrigger(), callbackTrigger() — for common trigger patterns
 - [Segment Helpers](https://prompt-area.com/docs/examples/dx-helpers): Utility functions — text(), chip(), isSegmentsEmpty(), hasChips(), getChips(), getChipsByTrigger(), segmentsToPlainText()
 - [Imperative API](https://prompt-area.com/docs/components/prompt-area): Ref methods — focus(), blur(), insertChip(), getPlainText(), clear() — for programmatic control

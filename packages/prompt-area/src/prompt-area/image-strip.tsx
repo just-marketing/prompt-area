@@ -1,6 +1,7 @@
 'use client'
 
 import { cn } from '@/lib/utils'
+import { AttachmentState } from './attachment-state'
 import { RemoveButton } from './remove-button'
 import type { PromptAreaImage } from './types'
 
@@ -22,8 +23,10 @@ export function ImageStrip({ images, onRemove, onClick, className }: ImageStripP
           role="listitem"
           className={cn(
             'border-border relative h-16 w-16 flex-shrink-0 overflow-hidden rounded-md border',
+            image.error && 'border-destructive',
             onClick && 'cursor-pointer',
           )}
+          title={image.error}
           onClick={() => onClick?.(image)}>
           {/* eslint-disable-next-line @next/next/no-img-element -- registry component used outside Next.js */}
           <img
@@ -33,10 +36,17 @@ export function ImageStrip({ images, onRemove, onClick, className }: ImageStripP
             draggable={false}
             className="h-full w-full object-cover"
           />
-          {image.loading && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/40">
-              <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+          {image.error ? (
+            <div className="text-destructive bg-background/80 absolute inset-0 flex items-center justify-center text-xl font-bold">
+              <span aria-hidden="true">!</span>
+              <span className="sr-only">{image.error}</span>
             </div>
+          ) : (
+            <AttachmentState
+              name={image.alt ?? 'image'}
+              loading={image.loading}
+              progress={image.progress}
+            />
           )}
           {onRemove && (
             <RemoveButton

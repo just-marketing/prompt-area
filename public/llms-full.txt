@@ -359,6 +359,8 @@ type PromptAreaImage = {
   url: string      // Display URL (CDN or blob URL)
   alt?: string     // Alt text for accessibility
   loading?: boolean // Show loading indicator
+  progress?: number // Upload progress from 0 to 1, shown as a bar
+  error?: string   // Why the upload failed; replaces progress and loading
 }
 
 type PromptAreaFile = {
@@ -367,6 +369,8 @@ type PromptAreaFile = {
   size?: number    // File size in bytes
   type?: string    // MIME type (e.g., "application/pdf")
   loading?: boolean // Show loading indicator
+  progress?: number // Upload progress from 0 to 1, shown as a bar
+  error?: string   // Why the upload failed; replaces progress and loading
 }
 ```
 
@@ -576,6 +580,49 @@ function Composer() {
 
 `usePromptHistory(bind, { initialEntries?, maxEntries? = 50 })` returns `{ entries, add, clear, onKeyDown }`. `entries` is oldest first; save it and pass it back as `initialEntries` to keep prompts across visits. `add` skips empty prompts and immediate repeats. Works with `PromptArea` only: `CompactPromptArea` has no `onKeyDown` prop.
 
+## usePromptDraft Hook
+
+Keeps an unsent prompt in the browser's storage, so that it survives a reload:
+
+```tsx
+import { usePromptDraft } from '@/components/use-prompt-draft'
+
+const { bind } = usePromptAreaState()
+usePromptDraft(bind, { key: `draft-${chatId}` })
+
+<PromptArea {...bind} />
+```
+
+`usePromptDraft(bind, { key, storage? = localStorage, delay? = 300 })` returns nothing. It saves `delay` ms after the last change and when the page closes, and removes the draft when the prompt is emptied. When `key` changes, the input shows the draft of the new key, or is emptied. A non-empty initial value is not replaced. Chips are stored with their `data`; attached files are not stored.
+
+## File Helpers
+
+```tsx
+import { checkFiles } from '@/components/file-limits'
+import { pasteLongTextAsFile } from '@/components/long-paste'
+
+const addFiles = (added: File[]) => {
+  const { accepted, rejected } = checkFiles(
+    added,
+    { accept: 'image/*,.pdf,.txt', maxSize: 10_000_000, maxFiles: 5 },
+    files.length, // already attached
+  )
+  upload(accepted)
+  if (rejected.length > 0) showError(rejected) // { file, reason: 'accept' | 'maxSize' | 'maxFiles' }[]
+}
+
+<PromptArea
+  {...bind}
+  files={files}
+  onFilesAdd={addFiles}
+  onRawPaste={pasteLongTextAsFile({ onFilesAdd: addFiles })}
+/>
+```
+
+- `checkFiles(files, limits, attached = 0)` reads the name, type and size that the browser reports. Check uploads on the server as well.
+- `pasteLongTextAsFile({ onFilesAdd, maxLength? = 10000, fileName? = 'pasted-text.txt' })` returns an `onRawPaste` handler that turns a longer pasted text into a text file. Text with chips copied on the same page is pasted as text.
+- To put the text back into the input: `ref.current.appendText(await file.text())`.
+
 ## useMarkdownMode Hook
 
 Toggles PromptArea between its markdown and plain-text variants. It owns the `markdown` prop as a named mode (`'markdown'` | `'plain'`) and returns a `markdown` boolean to spread onto the component plus a `toggle`. Switching is non-destructive: the segment value is kept, only its rendering changes (inline decoration on/off, and list bullets convert `•` ↔ `-` when `normalizeBullets` is on). The `a-large-small` / `ALargeSmall` (lucide) icon is the conventional toggle control.
@@ -780,7 +827,7 @@ npx shadcn@latest add https://prompt-area.com/r/compact-prompt-area.json
 
 #### CompactPromptArea Props
 
-Accepts all core PromptArea props (`value`, `onChange`, `triggers`, `placeholder`, `disabled`, `markdown`, `onSubmit`, `onEscape`, `onChipClick`, `onChipAdd`, `onChipDelete`, `onPaste`, `images`, `onImagePaste`, `onFilesAdd`, `dropLabel`, `onImageRemove`, `files`, `onFileRemove`), plus:
+Accepts all core PromptArea props (`value`, `onChange`, `triggers`, `placeholder`, `disabled`, `markdown`, `onSubmit`, `onEscape`, `onChipClick`, `onChipAdd`, `onChipDelete`, `onPaste`, `images`, `onImagePaste`, `onFilesAdd`, `onRawPaste`, `dropLabel`, `onImageRemove`, `files`, `onFileRemove`), plus:
 
 | Prop               | Type              | Default      | Description                                         |
 | ------------------ | ----------------- | ------------ | --------------------------------------------------- |
@@ -1251,6 +1298,8 @@ When you install `prompt-area`, the following modules are available:
 - **Trigger-based chips**: Type `@`, `/`, `#` (or any character) to activate dropdowns or callbacks
 - **Grouped suggestions**: List suggestions under headings with `group`, such as People and Files under one `@`
 - **Prompt recall**: `usePromptHistory()` brings back earlier prompts with the up arrow in an empty input
+- **Saved drafts**: `usePromptDraft()` keeps an unsent prompt across reloads
+- **Long pastes as files**: `pasteLongTextAsFile()` attaches a long pasted text instead of filling the input
 - **Immutable chip pills**: Resolved mentions, commands, and tags render as non-editable chips
 - **Inline markdown**: Live preview of **bold**, *italic*, ***bold-italic***, `code`, and fenced code blocks
 - **URL detection**: Auto-links URLs with Cmd/Ctrl+Click to open
@@ -1266,7 +1315,7 @@ When you install `prompt-area`, the following modules are available:
 - **Trigger presets**: `mentionTrigger()`, `commandTrigger()`, `hashtagTrigger()`, `callbackTrigger()`
 - **Segment helpers**: `text()`, `chip()`, `isSegmentsEmpty()`, `hasChips()`, `getChips()`
 - **Async search**: Debounced, cancellable trigger search with AbortController support
-- **File & image attachments**: Drop, paste or attach files and screenshots (`onFilesAdd`) with thumbnails, loading states, and remove buttons
+- **File & image attachments**: Drop, paste or attach files and screenshots (`onFilesAdd`) with thumbnails, upload progress, errors, and remove buttons
 - **Companion components**: ActionBar, StatusBar, CompactPromptArea, ChatPromptLayout
 - **Dark mode**: Full light/dark theme via CSS variables
 - **Accessible**: ARIA labels, keyboard navigation, screen reader announcements

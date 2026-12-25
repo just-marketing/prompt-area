@@ -175,11 +175,13 @@ How Prompt Area stacks up against popular alternatives:
 - **List auto-formatting** — Type `- ` or `* ` to start bullet lists with Tab/Shift+Tab indentation
 - **Grouped suggestions** — List suggestions under headings, such as People and Files under one `@`
 - **Prompt recall** — `usePromptHistory()` brings back earlier prompts with the up arrow
+- **Saved drafts** — `usePromptDraft()` keeps an unsent prompt across reloads
+- **Long pastes as files** — `pasteLongTextAsFile()` attaches a long pasted text instead of filling the input
 - **Undo/redo** — Full history with debounced snapshots
 - **Copy/paste** — Keeps chips and their data between Prompt Areas on the same page, pastes as plain text elsewhere, and auto-resolves triggers in pasted text
 - **IME support** — Proper composition handling for CJK input
 - **Auto-grow** — Expands on focus, shrinks on blur
-- **File & image attachments** — Drop, paste or attach files and screenshots, with thumbnails, loading states, and remove buttons
+- **File & image attachments** — Drop, paste or attach files and screenshots, with thumbnails, upload progress, errors, size and type limits, and remove buttons
 - **Rotating placeholders** — Pass a `string[]` placeholder to animate between texts
 - **Keyboard shortcuts** — Bold, italic, submit, dismiss, and more
 - **Imperative API** — `focus()`, `insertChip()`, `setText()`, `getSelection()`, `clear()`, and more
@@ -353,6 +355,34 @@ const history = usePromptHistory(bind)
     history.add(segments)
     clear()
   }}
+/>
+```
+
+`usePromptDraft()` keeps an unsent prompt in `localStorage`, so that it survives a reload. Use one key per chat:
+
+```tsx
+import { usePromptDraft } from '@/components/use-prompt-draft'
+
+usePromptDraft(bind, { key: `draft-${chatId}` })
+```
+
+`checkFiles()` applies type, size and count limits, and `pasteLongTextAsFile()` turns a long pasted text into a file:
+
+```tsx
+import { checkFiles } from '@/components/file-limits'
+import { pasteLongTextAsFile } from '@/components/long-paste'
+
+const addFiles = (added: File[]) => {
+  const limits = { accept: 'image/*,.pdf,.txt', maxSize: 10_000_000, maxFiles: 5 }
+  const { accepted, rejected } = checkFiles(added, limits, files.length)
+  upload(accepted)
+}
+
+;<PromptArea
+  {...bind}
+  files={files}
+  onFilesAdd={addFiles}
+  onRawPaste={pasteLongTextAsFile({ onFilesAdd: addFiles })}
 />
 ```
 

@@ -80,6 +80,31 @@ describe('FileStrip', () => {
     expect(spinner).not.toBeInTheDocument()
   })
 
+  it('shows upload progress, kept between 0 and 100%', () => {
+    render(
+      <FileStrip
+        files={[
+          { id: '1', name: 'a.pdf', progress: 0.424 },
+          { id: '2', name: 'b.pdf', progress: 1.5 },
+          { id: '3', name: 'c.pdf' },
+        ]}
+      />,
+    )
+    const bars = screen.getAllByRole('progressbar')
+    expect(bars.map((bar) => bar.getAttribute('aria-valuenow'))).toEqual(['42', '100'])
+    expect(bars[0]).toHaveAccessibleName('Uploading a.pdf')
+  })
+
+  it.each([1, 5])('shows an error instead of progress and spinner (%i files)', (count) => {
+    const files = Array.from({ length: count }, (_, i) => ({ id: `${i}`, name: `${i}.pdf` }))
+    const failed = { ...files[0], size: 10, loading: true, progress: 0.5, error: 'Too large' }
+    render(<FileStrip files={[failed, ...files.slice(1)]} />)
+    expect(screen.getByText('Too large')).toBeInTheDocument()
+    expect(screen.queryByText(/10 B/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+    expect(document.querySelector('.animate-spin')).not.toBeInTheDocument()
+  })
+
   it('has accessible list structure', () => {
     render(<FileStrip files={sampleFiles} />)
     expect(screen.getByRole('list')).toHaveAttribute('aria-label', 'Attached files')

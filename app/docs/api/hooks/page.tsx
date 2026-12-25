@@ -7,7 +7,7 @@ const SITE_URL = 'https://prompt-area.com'
 export const metadata: Metadata = {
   title: 'Hooks & Helpers',
   description:
-    'API reference for usePromptAreaState, useMarkdownMode (markdown / plain-text toggle), usePromptHistory (recall earlier prompts), the trigger presets (mentionTrigger, commandTrigger, hashtagTrigger, callbackTrigger), and segment helpers like getChipsByTrigger.',
+    'API reference for usePromptAreaState, useMarkdownMode (markdown / plain-text toggle), usePromptHistory (recall earlier prompts), usePromptDraft (keep unsent prompts), the file helpers, the trigger presets (mentionTrigger, commandTrigger, hashtagTrigger, callbackTrigger), and segment helpers like getChipsByTrigger.',
   alternates: { canonical: `${SITE_URL}/docs/api/hooks` },
 }
 
@@ -158,6 +158,80 @@ const history = usePromptHistory(bind)
         Options, as the second argument: <code className="font-mono">initialEntries</code> and{' '}
         <code className="font-mono">maxEntries</code> (default 50).
       </DocsP>
+
+      <DocsH2 id="use-prompt-draft">usePromptDraft()</DocsH2>
+      <DocsP>
+        Keeps an unsent prompt in the browser&apos;s storage, so that it survives a reload. The
+        draft goes away when the prompt is emptied. A prompt that your app starts with is not
+        replaced. Chips are stored with their data, attached files are not.
+      </DocsP>
+      <CodeBlock
+        code={`const { bind } = usePromptAreaState()
+usePromptDraft(bind, { key: \`draft-\${chatId}\` })
+
+<PromptArea {...bind} />`}
+      />
+      <PropTable
+        rows={[
+          {
+            name: 'key',
+            type: 'string',
+            description:
+              'Where the draft is stored. When it changes, the input shows the draft of the new key, or is emptied.',
+          },
+          {
+            name: 'storage',
+            type: "Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>",
+            default: 'localStorage',
+            description: 'Pass sessionStorage to keep drafts to one browser tab.',
+          },
+          {
+            name: 'delay',
+            type: 'number',
+            default: '300',
+            description: 'Milliseconds to wait after the last change before saving.',
+          },
+        ]}
+      />
+
+      <DocsH2 id="file-helpers">File helpers</DocsH2>
+      <PropTable
+        rows={[
+          {
+            name: 'checkFiles(files, limits, attached?)',
+            type: '=> { accepted: File[]; rejected: { file, reason }[] }',
+            description:
+              'Splits files by the limits accept (as in a file input), maxSize (bytes) and maxFiles. reason names the broken limit. Check uploads on the server as well.',
+          },
+          {
+            name: 'pasteLongTextAsFile({ onFilesAdd, maxLength?, fileName? })',
+            type: '=> (e: ClipboardEvent) => void',
+            description:
+              'For onRawPaste. Hands a pasted text longer than maxLength (default 10000 characters) to onFilesAdd as a text file. Text with chips copied on the same page stays text.',
+          },
+        ]}
+      />
+      <CodeBlock
+        code={`const addFiles = (added: File[]) => {
+  const { accepted, rejected } = checkFiles(
+    added,
+    { accept: 'image/*,.pdf,.txt', maxSize: 10_000_000, maxFiles: 5 },
+    files.length,
+  )
+  upload(accepted)
+  if (rejected.length > 0) showError(rejected)
+}
+
+<PromptArea
+  {...bind}
+  files={files}
+  onFilesAdd={addFiles}
+  onRawPaste={pasteLongTextAsFile({ onFilesAdd: addFiles })}
+/>
+
+// Put a pasted text back into the input
+ref.current.appendText(await file.text())`}
+      />
 
       <DocsH2 id="trigger-presets">Trigger presets</DocsH2>
       <DocsP>

@@ -175,7 +175,7 @@ export default function PromptAreaApiPage() {
             name: 'onRawPaste',
             type: '(e: React.ClipboardEvent<HTMLDivElement>) => void',
             description:
-              'A paste is starting, before the clipboard is read. Call preventDefault() to handle the paste yourself.',
+              'A paste is starting, before the clipboard is read. Call preventDefault() to handle the paste yourself. pasteLongTextAsFile() returns a handler that attaches long texts as a file.',
           },
           {
             name: 'onUndo / onRedo',
@@ -191,7 +191,8 @@ export default function PromptAreaApiPage() {
           {
             name: 'images',
             type: 'PromptAreaImage[]',
-            description: 'Image attachments to display.',
+            description:
+              'Image attachments to display. Set progress (0 to 1) while it uploads, or error with a reason when it fails.',
           },
           {
             name: 'imagePosition',
@@ -209,7 +210,7 @@ export default function PromptAreaApiPage() {
             name: 'onFilesAdd',
             type: "(files: File[], source: 'drop' | 'paste') => void",
             description:
-              'Files were dropped or pasted, images included. Setting it makes the prompt area a drop target. Nothing is filtered, so check type, size and count here.',
+              'Files were dropped or pasted, images included. Setting it makes the prompt area a drop target. Nothing is filtered, so check type, size and count here, for example with checkFiles().',
           },
           {
             name: 'dropLabel',
@@ -217,7 +218,12 @@ export default function PromptAreaApiPage() {
             default: "'Drop files to attach'",
             description: 'Text shown over the prompt area while files are dragged over it.',
           },
-          { name: 'files', type: 'PromptAreaFile[]', description: 'File attachments to display.' },
+          {
+            name: 'files',
+            type: 'PromptAreaFile[]',
+            description:
+              'File attachments to display. Set progress (0 to 1) while it uploads, or error with a reason when it fails.',
+          },
           {
             name: 'filePosition',
             type: "'above' | 'below'",

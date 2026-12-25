@@ -5,6 +5,18 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Added
+
+- **Attach a long paste as a file.** Pass `pasteLongTextAsFile({ onFilesAdd })` to
+  `onRawPaste`, and a pasted text over 10,000 characters becomes a text file instead
+  of filling the input. `CompactPromptArea` now has `onRawPaste` too.
+- **Upload progress and errors.** Files and images can have a `progress` from 0 to
+  1, shown as a bar, and an `error`, shown in place of the file's details.
+- **File limits.** `checkFiles` splits the files from `onFilesAdd` by type, size and
+  count, and says which limit a rejected file breaks.
+- **Saved drafts.** The new `usePromptDraft` hook keeps an unsent prompt across
+  reloads, chips included, with one draft per key.
+
 ### Fixed
 
 - **Refs work in React 18.** `focus()`, `clear()`, `insertChip()` and the other

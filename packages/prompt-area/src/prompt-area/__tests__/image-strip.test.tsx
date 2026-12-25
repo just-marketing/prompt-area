@@ -108,4 +108,14 @@ describe('ImageStrip', () => {
     const { container } = render(<ImageStrip images={sampleImages} className="custom-class" />)
     expect(container.firstElementChild).toHaveClass('custom-class')
   })
+
+  it('shows progress, or an error instead', () => {
+    const image = { id: '1', url: 'a.png', alt: 'Chart', loading: true, progress: 0.5 }
+    const { rerender } = render(<ImageStrip images={[image]} />)
+    expect(screen.getByRole('progressbar', { name: 'Uploading Chart' })).toBeInTheDocument()
+    rerender(<ImageStrip images={[{ ...image, error: 'Upload failed' }]} />)
+    expect(screen.getByText('Upload failed')).toBeInTheDocument()
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+    expect(document.querySelector('.animate-spin')).not.toBeInTheDocument()
+  })
 })

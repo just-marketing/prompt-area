@@ -83,6 +83,7 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
     images,
     onImagePaste,
     onFilesAdd,
+    onRawPaste,
     dropLabel,
     onImageRemove,
     files,
@@ -210,6 +211,7 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
           images={images}
           onImagePaste={onImagePaste}
           onFilesAdd={onFilesAdd}
+          onRawPaste={onRawPaste}
           onImageRemove={onImageRemove}
           files={files}
           onFileRemove={onFileRemove}

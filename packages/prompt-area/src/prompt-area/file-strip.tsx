@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
+import { AttachmentState } from './attachment-state'
 import { RemoveButton } from './remove-button'
 import type { PromptAreaFile } from './types'
 
@@ -61,7 +62,8 @@ function FileCard({
 }) {
   const ext = getExtensionLabel(file.name)
   const sizeStr = file.size != null ? formatFileSize(file.size) : null
-  const meta = [ext, sizeStr].filter(Boolean).join(' · ')
+  const { error } = file
+  const meta = error || [ext, sizeStr].filter(Boolean).join(' · ')
 
   return (
     <div
@@ -69,9 +71,11 @@ function FileCard({
       className={cn(
         'border-border relative flex flex-shrink-0 items-center gap-2 overflow-hidden rounded-lg border transition-colors',
         'hover:bg-accent',
+        error && 'border-destructive',
         compact ? 'h-10 w-36 px-2' : 'h-14 w-48 px-3',
         onClick && 'cursor-pointer',
       )}
+      title={error}
       onClick={() => onClick?.(file)}>
       <svg
         xmlns="http://www.w3.org/2000/svg"
@@ -84,22 +88,32 @@ function FileCard({
         strokeLinecap="round"
         strokeLinejoin="round"
         aria-hidden="true"
-        className={cn('text-muted-foreground flex-shrink-0', compact ? 'h-4 w-4' : 'h-5 w-5')}>
+        className={cn(
+          'flex-shrink-0',
+          error ? 'text-destructive' : 'text-muted-foreground',
+          compact ? 'h-4 w-4' : 'h-5 w-5',
+        )}>
         <path d={getFileIconPath(file.type)} />
       </svg>
       <div className="min-w-0 flex-1">
         <div
           className={cn('truncate font-medium', compact ? 'text-xs' : 'text-sm')}
-          title={file.name}>
+          title={error ? undefined : file.name}>
           {file.name}
         </div>
-        {!compact && meta && <div className="text-muted-foreground truncate text-xs">{meta}</div>}
+        {meta && (error || !compact) && (
+          <div
+            className={cn(
+              error ? 'text-destructive' : 'text-muted-foreground',
+              compact ? 'sr-only' : 'truncate text-xs',
+            )}>
+            {meta}
+          </div>
+        )}
       </div>
 
-      {file.loading && (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/40">
-          <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-        </div>
+      {!error && (
+        <AttachmentState name={file.name} loading={file.loading} progress={file.progress} />
       )}
 
       {onRemove && <RemoveButton onClick={() => onRemove(file)} label={`Remove ${file.name}`} />}

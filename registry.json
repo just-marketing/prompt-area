@@ -71,6 +71,10 @@
           "type": "registry:component"
         },
         {
+          "path": "packages/prompt-area/src/prompt-area/attachment-state.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "packages/prompt-area/src/prompt-area/remove-button.tsx",
           "type": "registry:component"
         },
@@ -92,6 +96,18 @@
         },
         {
           "path": "packages/prompt-area/src/prompt-area/use-prompt-history.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "packages/prompt-area/src/prompt-area/use-prompt-draft.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "packages/prompt-area/src/prompt-area/long-paste.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "packages/prompt-area/src/prompt-area/file-limits.ts",
           "type": "registry:component"
         },
         {
