@@ -26,7 +26,9 @@ export function PromptRequestInputExample() {
   const { bind, clear, isEmpty } = usePromptAreaState({
     initialValue: [text('This text stays here while you answer')],
   })
-  const [request, setRequest] = useState<InputRequest | null>(null)
+  const [request, setRequest] = useState<InputRequest | null>(
+    REQUESTS.find(({ type }) => type === 'image') ?? null,
+  )
   const [reply, setReply] = useState('')
   const [attachments, setAttachments] = useState<Attachment[]>([])
 

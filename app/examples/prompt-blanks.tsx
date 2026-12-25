@@ -6,6 +6,7 @@ import {
   PromptArea,
   SendButton,
   segmentsToPlainText,
+  text,
   usePromptAreaState,
   usePromptBlanks,
 } from 'prompt-area'
@@ -19,7 +20,9 @@ const TEMPLATES = [
 ]
 
 export function PromptBlanksExample() {
-  const { bind, clear, isEmpty } = usePromptAreaState()
+  const { bind, clear, isEmpty } = usePromptAreaState({
+    initialValue: [text(TEMPLATES[0].text)],
+  })
   const blanks = usePromptBlanks(bind)
   const [sent, setSent] = useState<string | null>(null)
   const left = blanks.names.length
@@ -34,11 +37,11 @@ export function PromptBlanksExample() {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex gap-2">
-        {TEMPLATES.map(({ label, text }) => (
+        {TEMPLATES.map(({ label, text: template }) => (
           <button
             key={label}
             type="button"
-            onClick={() => blanks.setTemplate(text)}
+            onClick={() => blanks.setTemplate(template)}
             className="hover:bg-accent cursor-pointer rounded-full border px-3 py-1 text-sm transition-colors">
             {label}
           </button>

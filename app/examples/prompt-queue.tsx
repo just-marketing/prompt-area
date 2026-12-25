@@ -7,15 +7,18 @@ import {
   PromptQueue,
   SendButton,
   segmentsToPlainText,
+  text,
   usePromptAreaState,
   usePromptQueue,
 } from 'prompt-area'
 
 const ANSWER_MS = 5000
+const SAMPLES = ['Plan a trip to Lisbon', 'Make it three days', 'Add a day at the beach']
 
 export function PromptQueueExample() {
   const { bind, clear, isEmpty } = usePromptAreaState()
   const [prompt, setPrompt] = useState<string | null>(null)
+  const [samples, setSamples] = useState(0)
   const busy = prompt !== null
   const queue = usePromptQueue({
     busy,
@@ -35,11 +38,26 @@ export function PromptQueueExample() {
     clear()
   }
 
+  const sendSample = () => {
+    queue.submit([text(SAMPLES[samples % SAMPLES.length])])
+    setSamples(samples + 1)
+  }
+
   return (
     <div>
-      <p className="text-muted-foreground mb-3 line-clamp-2 text-sm" aria-live="polite">
-        {busy ? `Answering "${prompt}"...` : 'Send a message, then send more while it is answered.'}
-      </p>
+      <div className="mb-3 flex min-h-8 items-center justify-between gap-3 text-sm">
+        <p className="text-muted-foreground line-clamp-2" aria-live="polite">
+          {busy
+            ? `Answering "${prompt}"...`
+            : 'Send a message, then send more while it is answered.'}
+        </p>
+        <button
+          type="button"
+          onClick={sendSample}
+          className="hover:bg-accent shrink-0 cursor-pointer rounded-full border px-3 py-1 transition-colors">
+          {busy ? 'Queue another' : 'Send an example'}
+        </button>
+      </div>
       <PromptQueue queue={queue} />
       <div className="rounded-xl border p-4">
         <PromptArea
