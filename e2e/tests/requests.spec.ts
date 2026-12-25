@@ -104,7 +104,7 @@ test.describe('a request in place of the input', () => {
     await editor.ask(words)
     await expect(page.getByRole('group', { name: 'What went wrong?' })).toBeVisible()
     await expect(page.getByLabel('Other field')).toBeFocused()
-    await page.getByRole('button', { name: 'Skip' }).click()
+    await page.getByRole('button', { name: 'Skip question' }).click()
     await editor.expectCalls('skip', ['words'])
   })
 

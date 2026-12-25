@@ -46,10 +46,10 @@ describe('PromptRequestInput', () => {
   it('has a skip button only for what can be skipped', () => {
     const onSkip = vi.fn()
     const { rerender } = render(show(request, { onSkip }))
-    fireEvent.click(screen.getByRole('button', { name: 'Skip' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Skip question' }))
     expect(onSkip).toHaveBeenCalledExactlyOnceWith(request)
     rerender(show({ ...request, required: true }, { onSkip }))
-    expect(screen.queryByRole('button', { name: 'Skip' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Skip question' })).toBeNull()
   })
 
   it('does not send the draft with a second click or Enter after the answer', () => {

@@ -750,7 +750,7 @@ return (
 )
 ```
 
-It takes the options of `usePromptRequest()` except `attachments`, plus `files`, `images`, `onFileRemove`, `onImageRemove`, `placeholder`, `addLabel`, `skipLabel` (default `'Skip'`), `extra` (other ways to answer) and `className`. The focus moves to the request and back only if it was in the input, and keys typed in the first half second are ignored, so that they don't answer by accident. A second Enter or click right after the answer doesn't send the input either.
+It takes the options of `usePromptRequest()` except `attachments`, plus `files`, `images`, `onFileRemove`, `onImageRemove`, `placeholder`, `addLabel`, `extra` (other ways to answer) and `className`. With `onSkip`, the request has an X button in the top right, and Escape skips too. The focus moves to the request and back only if it was in the input, and keys typed in the first half second are ignored, so that they don't answer by accident. A second Enter or click right after the answer doesn't send the input either.
 
 ## usePromptDictation Hook
 
