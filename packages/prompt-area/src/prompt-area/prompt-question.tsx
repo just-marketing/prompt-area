@@ -62,6 +62,10 @@ export function usePromptQuestion<Option extends QuestionOption = QuestionOption
   const id = useId()
   // By value, so that a new question starts with nothing selected.
   const [selected, setSelected] = useState<string | null>(null)
+  // Typing an own answer or closing the question drops the selection.
+  if (selected !== null && (options.length === 0 || segmentsToPlainText(value) !== '')) {
+    setSelected(null)
+  }
   const selectedIndex = options.findIndex((option) => option.value === selected)
 
   const answer = useCallback(
@@ -77,7 +81,9 @@ export function usePromptQuestion<Option extends QuestionOption = QuestionOption
   const onKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
       if (options.length === 0 || e.defaultPrevented || e.nativeEvent.isComposing) return
-      if (e.shiftKey || e.altKey || e.metaKey || e.ctrlKey) return
+      if (e.altKey || e.metaKey || e.ctrlKey) return
+      // Some keyboards need Shift for digits.
+      if (e.shiftKey && !/^\d$/.test(e.key)) return
       // With text in the input, the keys are for the text.
       if (segmentsToPlainText(value) !== '') return
 
@@ -101,19 +107,22 @@ export function usePromptQuestion<Option extends QuestionOption = QuestionOption
   return { id, options, selectedIndex, onAnswer: answer, onKeyDown }
 }
 
-export type PromptQuestionProps = Omit<PromptQuestionState, 'onKeyDown'> & {
+export type PromptQuestionProps<Option extends QuestionOption = QuestionOption> = Omit<
+  PromptQuestionState<Option>,
+  'onKeyDown'
+> & {
   question: React.ReactNode
   className?: string
 }
 
-export function PromptQuestion({
+export function PromptQuestion<Option extends QuestionOption = QuestionOption>({
   id,
   question,
   options,
   selectedIndex,
   onAnswer,
   className,
-}: PromptQuestionProps) {
+}: PromptQuestionProps<Option>) {
   return (
     <div
       role="group"

@@ -152,4 +152,38 @@ describe('usePromptDictation', () => {
     act(() => recognition.onend())
     expect(isListening()).toBe(false)
   })
+
+  it('reports why the speech recognition ended, or could not start', () => {
+    const recognition: Record<string, (e?: unknown) => void> = { start: vi.fn() }
+    vi.stubGlobal(
+      'webkitSpeechRecognition',
+      vi.fn(function () {
+        return recognition
+      }),
+    )
+    const onError = vi.fn()
+    render(<Host onError={onError} />)
+    press('Dictate')
+    act(() => {
+      recognition.onerror({ error: 'not-allowed' })
+      recognition.onend()
+    })
+    recognition.start = () => {
+      throw new Error('already started')
+    }
+    press('Dictate')
+    expect(onError.mock.calls).toEqual([['not-allowed'], ['already started']])
+    expect(isListening()).toBe(false)
+  })
+
+  it('replaces the selected text, and brings it back on cancel', () => {
+    const fake = fakeEngine()
+    render(<Host engine={fake.engine} initialValue={[text('Call Ada now')]} />)
+    act(() => state.bind.ref.current?.setSelection(5, 8))
+    press('Dictate')
+    fake.hear('Bob')
+    expect(state.plainText).toBe('Call Bob now')
+    press('Cancel dictation')
+    expect(state.plainText).toBe('Call Ada now')
+  })
 })

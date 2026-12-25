@@ -33,6 +33,7 @@
 'use client'
 
 import { useCallback, useMemo, useRef } from 'react'
+import { hasOpenSuggestions } from './dom-helpers'
 import { mergeAdjacentTextSegments, segmentsToPlainText } from './prompt-area-engine'
 import { highlightText, type TextRange } from './text-highlight'
 import type { Segment } from './types'
@@ -153,8 +154,7 @@ export function usePromptBlanks({ ref, value }: PromptAreaBind): PromptBlanks {
       if (e.key !== 'Tab' || e.defaultPrevented) return
       if (e.altKey || e.metaKey || e.ctrlKey || e.nativeEvent.isComposing) return
       // An open suggestion list owns Tab.
-      const root = e.currentTarget.closest('.prompt-area-container')
-      if (root?.querySelector('[role="listbox"]')) return
+      if (hasOpenSuggestions(e.currentTarget)) return
       if (select(findNext(e.shiftKey))) e.preventDefault()
     },
     [select, findNext],

@@ -25,6 +25,18 @@ describe('usePromptQueue', () => {
     expect(q.onSend.mock.calls).toEqual([[[text('a')], 'file']])
   })
 
+  it('sends and queues a message that is only files', () => {
+    const q = setup({ busy: false })
+    act(() => q.result.current.submit([], 'a.png'))
+    q.rerender({ busy: true })
+    act(() => q.result.current.submit([], 'b.png'))
+    q.rerender({ busy: false })
+    expect(q.onSend.mock.calls).toEqual([
+      [[], 'a.png'],
+      [[], 'b.png'],
+    ])
+  })
+
   it('sends one queued message each time an answer ends', () => {
     const q = setup({ busy: true })
     q.submit('a', 'file')

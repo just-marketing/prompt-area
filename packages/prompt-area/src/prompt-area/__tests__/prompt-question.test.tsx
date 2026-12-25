@@ -1,10 +1,11 @@
 import { describe, it, expect, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { useEffect, useState } from 'react'
 import { PromptArea } from '../prompt-area'
 import { PromptQuestion, usePromptQuestion } from '../prompt-question'
 import { text } from '../segment-helpers'
 import type { Segment } from '../types'
-import { usePromptAreaState } from '../use-prompt-area-state'
+import { usePromptAreaState, type PromptAreaState } from '../use-prompt-area-state'
 
 const options = [
   { value: 'pg', label: 'Postgres', description: 'Recommended' },
@@ -52,6 +53,8 @@ describe('PromptQuestion', () => {
     press('3')
     press('0')
     press('1', { ctrlKey: true })
+    press('ArrowDown', { shiftKey: true })
+    press('Enter')
     press('1', { repeat: true })
     expect(onAnswer.mock.calls).toEqual([[options[1]]])
     fireEvent.click(screen.getByRole('button', { name: /Postgres/ }))
@@ -87,5 +90,57 @@ describe('PromptQuestion', () => {
     expect(none.press('1')).toBe(true)
     expect(none.press('ArrowDown')).toBe(true)
     expect(none.onAnswer).not.toHaveBeenCalled()
+  })
+
+  it('answers with digits typed with Shift, as on a French keyboard', () => {
+    const { press, onAnswer } = setup()
+    press('1', { shiftKey: true })
+    expect(onAnswer).toHaveBeenCalledExactlyOnceWith(options[0])
+  })
+
+  it('starts the next question with nothing selected', () => {
+    type Answer = { value: 'yes' | 'no'; label: string; score: number }
+    const yesNo: Answer[] = [
+      { value: 'yes', label: 'Yes', score: 1 },
+      { value: 'no', label: 'No', score: 0 },
+    ]
+    const onAnswer = vi.fn<(option: Answer) => void>()
+    let state!: PromptAreaState
+    function Host() {
+      const [isAsking, setIsAsking] = useState(true)
+      const current = usePromptAreaState()
+      const { onKeyDown, ...card } = usePromptQuestion(current.bind, {
+        options: isAsking ? yesNo : undefined,
+        onAnswer,
+      })
+      useEffect(() => {
+        state = current
+      })
+      return (
+        <>
+          <button onClick={() => setIsAsking(!isAsking)}>Toggle</button>
+          {isAsking && <PromptQuestion {...card} question="Continue?" />}
+          <PromptArea {...current.bind} onKeyDown={onKeyDown} />
+        </>
+      )
+    }
+    render(<Host />)
+    const press = (key: string) => fireEvent.keyDown(screen.getByRole('textbox'), { key })
+
+    // Withdrawn after an arrow key.
+    press('ArrowDown')
+    fireEvent.click(screen.getByText('Toggle'))
+    fireEvent.click(screen.getByText('Toggle'))
+    press('Enter')
+    expect(onAnswer).not.toHaveBeenCalled()
+
+    // Answered in the person's own words after an arrow key.
+    press('ArrowDown')
+    act(() => state.bind.ref.current?.setText('Maybe'))
+    act(() => state.clear())
+    press('Enter')
+    expect(onAnswer).not.toHaveBeenCalled()
+    press('2')
+    expect(onAnswer).toHaveBeenCalledExactlyOnceWith(yesNo[1])
   })
 })

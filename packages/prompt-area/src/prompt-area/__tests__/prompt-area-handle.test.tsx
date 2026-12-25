@@ -76,6 +76,12 @@ describe('PromptArea imperative handle', () => {
       expect(handle.getPlainText()).toBe('Bob says no')
       expect(handle.getCursorPosition()).toBeNull()
     })
+
+    it('replaces a chip together with a part of the text after it', () => {
+      const { handle } = renderHarness(initial)
+      act(() => handle.replaceText(0, 11, 'Bob thinks'))
+      expect(handle.getPlainText()).toBe('Bob thinks no')
+    })
   })
 
   describe('setText', () => {

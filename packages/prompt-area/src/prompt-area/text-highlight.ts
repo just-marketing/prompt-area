@@ -17,7 +17,19 @@ export function highlightText(
   // Shared by every editor on the page.
   const highlight = CSS.highlights.get(name) ?? new Highlight()
   CSS.highlights.set(name, highlight)
-  const ranges = offsets.map(({ start, end }) => createRangeAtOffset(editor, start, end))
-  ranges.forEach((range) => highlight.add(range))
-  return () => ranges.forEach((range) => highlight.delete(range))
+  let ranges: Range[] = []
+  const clear = () => ranges.forEach((range) => highlight.delete(range))
+  const draw = () => {
+    clear()
+    ranges = offsets.map(({ start, end }) => createRangeAtOffset(editor, start, end))
+    ranges.forEach((range) => highlight.add(range))
+  }
+  draw()
+  // The editor can be redrawn with the same text, e.g. when `markdown` changes.
+  const observer = new MutationObserver(draw)
+  observer.observe(editor, { childList: true, subtree: true })
+  return () => {
+    observer.disconnect()
+    clear()
+  }
 }

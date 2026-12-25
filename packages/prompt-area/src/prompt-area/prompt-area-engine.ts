@@ -444,7 +444,7 @@ export function replaceTextRange(
       // Overlaps with the range (or contains the insertion point). The merge
       // below drops whatever comes out empty.
       newSegments.push({ type: 'text', text: seg.text.slice(0, Math.max(0, start - segStart)) })
-      if (segStart <= start) insertOnce()
+      insertOnce()
       newSegments.push({ type: 'text', text: seg.text.slice(end - segStart) })
     }
   }

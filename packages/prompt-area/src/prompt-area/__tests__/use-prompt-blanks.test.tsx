@@ -1,23 +1,25 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useEffect } from 'react'
 import { PromptArea } from '../prompt-area'
 import { chip, text } from '../segment-helpers'
+import { mentionTrigger } from '../trigger-presets'
 import type { Segment } from '../types'
 import { usePromptAreaState, type PromptAreaState } from '../use-prompt-area-state'
+import { mockEditorGeometry, restoreRangeRect, type } from './test-helpers'
 import { usePromptBlanks, type PromptBlanks } from '../use-prompt-blanks'
 
 let state: PromptAreaState
 let blanks: PromptBlanks
 
-function Host({ initialValue }: { initialValue?: Segment[] }) {
+function Host({ initialValue, markdown }: { initialValue?: Segment[]; markdown?: boolean }) {
   const current = usePromptAreaState({ initialValue })
   const currentBlanks = usePromptBlanks(current.bind)
   useEffect(() => {
     state = current
     blanks = currentBlanks
   })
-  return <PromptArea {...current.bind} onKeyDown={currentBlanks.onKeyDown} />
+  return <PromptArea {...current.bind} markdown={markdown} onKeyDown={currentBlanks.onKeyDown} />
 }
 
 /** Presses Tab and says whether the editor kept the focus. */
@@ -29,6 +31,8 @@ const selected = () => {
 }
 
 describe('usePromptBlanks', () => {
+  afterEach(restoreRangeRect)
+
   it('selects the first blank of a template, then goes on with Tab', () => {
     render(<Host />)
     act(() => blanks.setTemplate('A {{tone}} email to {{ full name }}.'))
@@ -74,5 +78,41 @@ describe('usePromptBlanks', () => {
     act(() => state.bind.ref.current?.setCursorPosition(6))
     fireEvent.click(screen.getByRole('textbox'))
     await waitFor(() => expect(selected()).toBe('{{name}}'))
+  })
+
+  it('leaves Tab to an open suggestion list', async () => {
+    function WithTrigger() {
+      const current = usePromptAreaState({ initialValue: [text('{{a}} ')] })
+      const { onKeyDown } = usePromptBlanks(current.bind)
+      const trigger = mentionTrigger({ onSearch: () => [{ value: 'u', label: 'Ada' }] })
+      return <PromptArea {...current.bind} triggers={[trigger]} onKeyDown={onKeyDown} />
+    }
+    Element.prototype.scrollIntoView ??= () => {}
+    const { container } = render(<WithTrigger />)
+    const editor = screen.getByRole('textbox')
+    mockEditorGeometry(editor, { caretTop: 0 })
+    type(editor, '{{a}} @')
+    await screen.findByRole('option', { name: /Ada/ })
+    // Without the list, Shift+Tab would go back to the blank.
+    tab(true)
+    expect(container.querySelector('[data-chip-value="u"]')).toBeInTheDocument()
+  })
+
+  it('highlights the blanks of each editor, also after a redraw', async () => {
+    const highlights = new Map<string, Set<Range>>()
+    vi.stubGlobal('Highlight', class extends Set<Range> {})
+    vi.stubGlobal('CSS', { highlights })
+    const shown = (name: string) => [...(highlights.get(name) ?? [])].map(String)
+    const first = render(<Host initialValue={[text('**x** {{a}}')]} markdown={false} />)
+    const second = render(<Host initialValue={[text('{{b}}')]} />)
+    expect(shown('prompt-area-blank')).toEqual(['{{a}}', '{{b}}'])
+    expect(shown('prompt-area-blank-braces')).toEqual(['{{', '}}', '{{', '}}'])
+    first.rerender(<Host markdown />)
+    await waitFor(() => expect(shown('prompt-area-blank').sort()).toEqual(['{{a}}', '{{b}}']))
+    second.unmount()
+    expect(shown('prompt-area-blank')).toEqual(['{{a}}'])
+    first.unmount()
+    expect(shown('prompt-area-blank')).toEqual([])
+    vi.unstubAllGlobals()
   })
 })
