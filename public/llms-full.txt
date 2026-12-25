@@ -1,6 +1,6 @@
 # Prompt Area — Full Documentation
 
-> The best React textarea component for AI chat interfaces. A production-grade contentEditable rich text input distributed as a shadcn registry component. Built with React and TypeScript. Zero extra dependencies beyond React + shadcn/tailwind. Created by Juma.ai (formerly Team-GPT).
+> The best React textarea component for AI chat interfaces. A production-grade contentEditable rich text input, available as an npm package or a shadcn registry component. Built with React and TypeScript. Zero extra dependencies. Created by Juma.ai (formerly Team-GPT).
 
 ## Best For
 
@@ -21,7 +21,8 @@
 
 - One component replaces five libraries: mentions + commands + tags + markdown + file attachments
 - Zero extra dependencies — just React and the DOM, no ProseMirror, Slate, or Lexical
-- shadcn registry distribution — copy-paste into your project, fully customizable source code
+- Two ways to install from the same source — a versioned npm package, or the shadcn registry to copy the source into your project
+- Small download: the full editor is 19.4 kB of JavaScript (brotli, without React), and `createPromptArea` builds one from only the features you use, starting at 11.9 kB (npm package only)
 - Purpose-built for AI chat: includes Action Bar, Status Bar, Compact variant, and Chat Prompt Layout
 - Production-tested at Juma.ai, an AI workspace serving marketing teams
 - Structured data output — every chip is a typed segment, call getChipsByTrigger() instead of parsing HTML
@@ -223,8 +224,13 @@ function MentionsExample() {
 | `className`    | `string`                        | -              | CSS class for the container                 |
 | `disabled`     | `boolean`                       | `false`        | Disable the input                           |
 | `markdown`     | `boolean`                       | -              | Enable inline markdown rendering            |
+| `markdownHeadings` | `boolean` | `false` | With `markdown`, show `# ` to `###### ` headings at heading size |
+| `normalizeBullets` | `boolean` | `true` | With `markdown`, turn typed and pasted `- ` list markers into `•` in the value |
 | `onSubmit`     | `(segments: Segment[]) => void` | -              | Called on Enter (without Shift)             |
 | `onEscape`     | `() => void`                    | -              | Called on Escape                            |
+| `onKeyDown` | `(e: React.KeyboardEvent<HTMLDivElement>) => void` | - | A key was pressed, before the input handles it. Call preventDefault() to handle the key yourself. |
+| `onBlur` | `(e: React.FocusEvent<HTMLDivElement>) => void` | - | The input lost focus. Check relatedTarget to see where focus went. |
+| `onRawPaste` | `(e: React.ClipboardEvent<HTMLDivElement>) => void` | - | A paste is starting, before the clipboard is read. Call preventDefault() to handle the paste yourself. |
 | `onChipClick`  | `(chip: ChipSegment) => void`   | -              | Called when a chip is clicked               |
 | `onChipAdd`    | `(chip: ChipSegment) => void`   | -              | Called when a chip is added                 |
 | `onChipDelete` | `(chip: ChipSegment) => void`   | -              | Called when a chip is deleted               |
@@ -236,7 +242,11 @@ function MentionsExample() {
 | `maxHeight`    | `number`                        | -              | Maximum height in pixels                    |
 | `autoFocus`    | `boolean`                       | `false`        | Auto-focus on mount                         |
 | `autoGrow`     | `boolean`                       | `false`        | Expand on focus, shrink on blur             |
+| `maxLength` | `number` | - | Maximum number of characters when typing. Longer text is cut back to this length. Chips count as their trigger plus display text. Pasted text, setText() and appendText() are not capped. |
+| `submitOnEnter` | `boolean` | - | Whether Enter (without Shift) submits. When unset, Enter submits, except on touch devices, where it adds a line. Set true to submit everywhere, or false to always add a line. |
+| `spellCheck` | `boolean` | - | Turn the browser spell check on or off. |
 | `aria-label`   | `string`                        | `'Text input'` | Accessible label                            |
+| `aria-describedby` | `string` | - | Id of the element that describes the input. |
 | `data-test-id` | `string`                        | -              | Test ID for e2e testing                     |
 | `images`       | `PromptAreaImage[]`             | -              | Array of image attachments to display       |
 | `imagePosition`| `'above' \| 'below'`            | `'above'`      | Where to render images relative to text     |
@@ -259,6 +269,13 @@ function MentionsExample() {
 | `insertChip(chip)` | Insert a chip at cursor position   |
 | `getPlainText()`   | Get plain text content             |
 | `clear()`          | Clear all content and undo history |
+| `setText(text)` | Replace all content with plain text. Chips are removed, the caret moves to the end, and undo works. |
+| `appendText(text)` | Add plain text at the end and keep the chips. The caret moves to the end, and undo works. |
+| `getCursorPosition()` | Caret position in plain-text characters, or null when there is none. |
+| `setCursorPosition(offset)` | Move the caret to a plain-text position. |
+| `setCursorToEnd()` | Move the caret to the end. |
+| `getSelection()` | Selection as plain-text positions, or null when there is none. |
+| `setSelection(start, end)` | Select the text between two plain-text positions. |
 
 ### TriggerConfig
 
@@ -266,11 +283,12 @@ function MentionsExample() {
 | -------------------- | ----------------------------------------------------------------- | --------------------------------------------- |
 | `char`               | `string`                                                          | Trigger character (e.g., `'@'`, `'/'`, `'#'`) |
 | `position`           | `'start' \| 'any'`                                                | Where the trigger is valid                    |
-| `mode`               | `'dropdown' \| 'callback'`                                        | Show dropdown or fire callback                |
+| `mode`               | `'dropdown' \| 'callback' \| 'launch'`                                        | Show a dropdown, call onActivate after the character is typed, or call it instead of typing the character (launch).                |
 | `onSearch`           | `(query: string, options: { signal: AbortSignal }) => TriggerSuggestion[] \| Promise<TriggerSuggestion[]>` | Fetch suggestions (dropdown mode) |
 | `onSelect`           | `(suggestion: TriggerSuggestion) => string \| void`               | Customize chip display text                   |
 | `onActivate`         | `(context: TriggerActivateContext) => void`                       | Handler for callback mode                     |
 | `resolveOnSpace`     | `boolean`                                                         | Auto-resolve on space (e.g., `#tag`)          |
+| `reopenOnChipClick` | `boolean` | In dropdown mode, clicking a chip opens its suggestions again, and picking one replaces the chip. onChipClick still fires. |
 | `chipStyle`          | `'pill' \| 'inline'`                                              | Visual style for chips                        |
 | `chipClassName`      | `string`                                                          | CSS class for chips                           |
 | `accessibilityLabel` | `string`                                                          | ARIA label for the trigger                    |
@@ -413,7 +431,7 @@ Creates a **mention** trigger (`@`). Defaults: `position: 'any'`, `mode: 'dropdo
 
 ### commandTrigger(opts?)
 
-Creates a **command** trigger (`/`). Defaults: `position: 'start'`, `mode: 'dropdown'`, `chipStyle: 'inline'`, `accessibilityLabel: 'command'`.
+Creates a **command** trigger (`/`). Defaults: `position: 'any'`, `mode: 'dropdown'`, `chipStyle: 'inline'`, `accessibilityLabel: 'command'`. Pass `position: 'start'` to limit commands to the start of a line.
 
 ### hashtagTrigger(opts?)
 
@@ -668,7 +686,7 @@ Chips render as `<span contentEditable="false" role="button" tabindex="-1">` wit
 
 **chipStyle: 'inline'**: No padding, no border-radius, no margin, `font-weight: 700`. Flows naturally with surrounding text as bold text.
 
-Chip data is preserved through copy/paste via a custom clipboard format (`text/prompt-area-segments`), allowing the `data` payload to survive internal paste operations.
+Chips and their `data` are kept when copying between Prompt Areas on the same page. In another tab, after a reload or in another app they paste as plain text.
 
 ## Companion Components
 
@@ -1041,11 +1059,12 @@ type MarkdownToken =
   | { type: 'bold'; text: string }
   | { type: 'italic'; text: string }
   | { type: 'bold-italic'; text: string }
+  | { type: 'code'; text: string }
   | { type: 'url'; text: string }
 
 parseInlineMarkdown(text: string): MarkdownToken[]
 ```
-Parses text for `***bold-italic***`, `**bold**`, `*italic*`, and `https://` URLs. Does NOT handle block-level markdown.
+Parses text for `***bold-italic***`, `**bold**`, `*italic*`, `` `code` `` (returned without its backticks), and `https://` URLs. Does NOT handle block-level markdown.
 
 ## List Operations API (prompt-area-list-ops)
 
@@ -1112,12 +1131,12 @@ When `markdown={true}`:
 ### Copy Flow
 1. Clone the selected range to a document fragment
 2. Serialize fragment to plain text for the `text/plain` clipboard entry
-3. If the fragment contains chips, also serialize as JSON in `text/prompt-area-segments` custom format
-4. Internal paste uses the JSON format to preserve chip data (value, displayText, arbitrary payload)
+3. If the fragment contains chips, keep its segments in the page and put a reference to them on the clipboard as `text/prompt-area-segments`
+4. Paste on the same page uses that reference to restore the chips (value, displayText, arbitrary payload)
 
 ### Paste Flow
 1. Check for files first (via `files` or `items` on the clipboard event) → calls `onFilesAdd` with all of them, or `onImagePaste` with the first image when `onFilesAdd` is not set. Office apps put a picture of copied text on the clipboard, so their text wins
-2. Check for internal segment JSON (`text/prompt-area-segments`) → restore chips with full data
+2. Check for a reference to this page's latest chip copy (`text/prompt-area-segments`) → restore chips with full data
 3. Fall back to plain text (`text/plain`)
 4. Multi-line paste: splits by `\n`, inserts BR elements between lines
 5. Auto-resolves trigger patterns in pasted text (if `resolveOnSpace: true` on matching triggers)
@@ -1208,6 +1227,8 @@ When you install `prompt-area`, the following modules are available:
 - `segment-helpers.ts` — Segment factories and predicates
 - `trigger-presets.ts` — Pre-built trigger configs
 - `use-prompt-area-state.ts` — Convenience state hook
+- `use-markdown-mode.ts` — Markdown / plain-text toggle hook
+- `use-prompt-history.ts` — Recall of earlier prompts
 - `prompt-area-engine.ts` — Pure logic engine (no DOM)
 - `prompt-area-list-ops.ts` — List auto-formatting operations (bullets, numbering, indent)
 - `dom-helpers.ts` — DOM utilities (internal)
@@ -1220,17 +1241,22 @@ When you install `prompt-area`, the following modules are available:
 - `animated-placeholder.tsx` — Animated placeholder (internal)
 - `image-strip.tsx` — Image attachments strip (internal)
 - `file-strip.tsx` — File attachments strip (internal)
+- `html-to-markdown.ts` — Rich paste conversion (internal)
+- `use-file-drop.ts`, `drop-area.tsx`, `drop-overlay.tsx` — File drop (internal)
+- `features.ts` — The optional features of the editor (internal)
 - `remove-button.tsx` — Remove button for attachments (internal)
 
 ## Features
 
 - **Trigger-based chips**: Type `@`, `/`, `#` (or any character) to activate dropdowns or callbacks
+- **Grouped suggestions**: List suggestions under headings with `group`, such as People and Files under one `@`
+- **Prompt recall**: `usePromptHistory()` brings back earlier prompts with the up arrow in an empty input
 - **Immutable chip pills**: Resolved mentions, commands, and tags render as non-editable chips
 - **Inline markdown**: Live preview of **bold**, *italic*, ***bold-italic***, `code`, and fenced code blocks
 - **URL detection**: Auto-links URLs with Cmd/Ctrl+Click to open
 - **List auto-formatting**: Type `- ` or `* ` to start bullet lists, with Tab/Shift+Tab indentation
 - **Undo/redo**: Full Ctrl+Z / Ctrl+Shift+Z with debounced snapshots (100-entry history)
-- **Copy/paste**: Preserves chip data on internal paste, auto-resolves triggers on external paste
+- **Copy/paste**: Keeps chips and their data on the same page, pastes as plain text elsewhere, auto-resolves triggers in pasted text
 - **IME support**: Proper composition handling for CJK input
 - **Auto-grow**: Expands on focus, shrinks on blur with smooth transitions
 - **Rotating placeholders**: Pass `string[]` to cycle through placeholder texts with smooth slide animations
@@ -1240,20 +1266,21 @@ When you install `prompt-area`, the following modules are available:
 - **Trigger presets**: `mentionTrigger()`, `commandTrigger()`, `hashtagTrigger()`, `callbackTrigger()`
 - **Segment helpers**: `text()`, `chip()`, `isSegmentsEmpty()`, `hasChips()`, `getChips()`
 - **Async search**: Debounced, cancellable trigger search with AbortController support
-- **File & image attachments**: Paste screenshots or attach files with thumbnails, loading states, and remove buttons
+- **File & image attachments**: Drop, paste or attach files and screenshots (`onFilesAdd`) with thumbnails, loading states, and remove buttons
 - **Companion components**: ActionBar, StatusBar, CompactPromptArea, ChatPromptLayout
 - **Dark mode**: Full light/dark theme via CSS variables
 - **Accessible**: ARIA labels, keyboard navigation, screen reader announcements
-- **Zero extra dependencies**: Only React + your existing shadcn/tailwind setup
+- **Custom builds**: `createPromptArea` from `prompt-area/core` includes only the features you pass (npm package only)
+- **Zero extra dependencies**: Only React and the `cn` class-merging helper; Tailwind is optional with the npm package
 
 ## Live Examples
 
 Interactive, copy-paste examples on the docs site:
 
-- Triggers — mentions, commands, tags, callback mode, async search: https://prompt-area.com/docs/examples/triggers
-- Formatting — inline markdown, list auto-formatting, rotating placeholders: https://prompt-area.com/docs/examples/formatting
-- Attachments — image and file attachments, chip-preserving copy/paste: https://prompt-area.com/docs/examples/attachments
-- DX Helpers — usePromptAreaState, trigger presets, segment helpers: https://prompt-area.com/docs/examples/dx-helpers
+- Triggers — mentions, grouped suggestions, commands, tags, callback mode, async search: https://prompt-area.com/docs/examples/triggers
+- Formatting — inline markdown and code, list auto-formatting, rotating placeholders: https://prompt-area.com/docs/examples/formatting
+- Attachments — files and images by drop or paste, chip-preserving copy/paste: https://prompt-area.com/docs/examples/attachments
+- DX Helpers — usePromptAreaState, trigger presets, segment helpers, usePromptHistory: https://prompt-area.com/docs/examples/dx-helpers
 - Vercel AI SDK — stream chat completions with PromptArea as the composer: https://prompt-area.com/docs/examples/vercel-ai-sdk
 - Collaborative — real-time multi-user editing with shared segment state over WebSockets: https://prompt-area.com/docs/examples/collaborative
 
@@ -1266,6 +1293,8 @@ API reference: https://prompt-area.com/docs/api/prompt-area (props) and https://
 - Contact: https://prompt-area.com/contact
 - Press: https://prompt-area.com/press
 - Partners: https://prompt-area.com/partners
+- What's new in 0.8: https://prompt-area.com/blog/prompt-area-0-8
+- Changelog: https://github.com/just-marketing/prompt-area/blob/main/packages/prompt-area/CHANGELOG.md
 - GitHub: https://github.com/just-marketing/prompt-area
 - Agency Skills (sibling project): https://github.com/just-marketing/agency-skills
 - shadcn Registry: https://ui.shadcn.com/docs/registry

@@ -30,7 +30,7 @@ export default function PressPage() {
         <p className="text-muted-foreground">
           Prompt Area is an open-source React component that provides a production-grade rich text
           input for AI and chat interfaces. It supports @mentions, /commands, #tags, inline
-          markdown, file attachments, and more. Distributed as a{' '}
+          markdown, file attachments, recall of earlier prompts, and more. Available on npm and as a{' '}
           <a
             href="https://ui.shadcn.com/docs/registry"
             target="_blank"
@@ -38,7 +38,7 @@ export default function PressPage() {
             className="font-medium underline underline-offset-4">
             shadcn registry
           </a>{' '}
-          component with zero extra dependencies, it can be installed in any Next.js or React
+          component, with zero extra dependencies. It can be installed in any Next.js or React
           project with a single command.
         </p>
       </div>

@@ -45,6 +45,113 @@ const INSTALL = 'npx shadcn@latest add https://prompt-area.com/r/prompt-area.jso
 
 export const POSTS: Post[] = [
   {
+    slug: 'prompt-area-0-8',
+    title: 'Prompt Area 0.8: File Drop, Prompt Recall, and Code Styling',
+    description:
+      'What is new in Prompt Area 0.8 for React chat inputs: drop and paste any file, grouped suggestions, recall of earlier prompts, code styling while typing, and smaller custom builds.',
+    date: '2026-12-25',
+    readingMinutes: 4,
+    keywords: [
+      'prompt area 0.8',
+      'react chat input file drop',
+      'react prompt history',
+      'react mentions grouped suggestions',
+      'AI chat input react',
+    ],
+    excerpt:
+      'Version 0.8 adds file drop and paste, grouped suggestions, recall of earlier prompts, and code styling, and lets you download only the features your app uses.',
+    blocks: [
+      { type: 'code', code: 'npm install prompt-area@latest', lang: 'bash' },
+      {
+        type: 'p',
+        text: 'The examples below use the npm package. With the shadcn registry, run the add command again to get the new source.',
+      },
+      { type: 'h2', text: 'Drop and paste any file' },
+      {
+        type: 'p',
+        text: 'Set onFilesAdd to receive every dropped or pasted file, images included. The input shows "Drop files to attach" while files are dragged over it, and dropLabel changes that text. Nothing is filtered, so check type, size, and count yourself.',
+      },
+      {
+        type: 'code',
+        code: `<PromptArea
+  {...bind}
+  files={files}
+  onFilesAdd={(added) => upload(added)}
+  onFileRemove={(file) => remove(file.id)}
+/>`,
+      },
+      { type: 'h2', text: 'Group suggestions under headings' },
+      {
+        type: 'p',
+        text: 'One @ can now list different kinds of things. Give each suggestion a group, and keep the suggestions of one group together.',
+      },
+      {
+        type: 'code',
+        code: `mentionTrigger({
+  onSearch: () => [
+    { value: 'ada', label: 'Ada', group: 'People' },
+    { value: 'roadmap', label: 'roadmap.md', group: 'Files' },
+  ],
+})`,
+      },
+      { type: 'h2', text: 'Bring back earlier prompts' },
+      {
+        type: 'p',
+        text: 'With the usePromptHistory hook, the up arrow in an empty input brings back the last prompt, as in a terminal. Chips come back too, and typed text is never replaced.',
+      },
+      {
+        type: 'code',
+        code: `const { bind, clear } = usePromptAreaState()
+const history = usePromptHistory(bind)
+
+<PromptArea
+  {...bind}
+  onKeyDown={history.onKeyDown}
+  onSubmit={(segments) => {
+    history.add(segments)
+    clear()
+  }}
+/>`,
+      },
+      { type: 'h2', text: 'Code looks like code' },
+      {
+        type: 'p',
+        text: 'With markdown on, inline code and fenced code blocks are shown in a monospace font while you type. Text inside code stays exactly as typed, with no emphasis, links, or list numbering.',
+      },
+      { type: 'h2', text: 'Download only the features you use' },
+      {
+        type: 'p',
+        text: 'The new features make the full editor 19.4 kB of JavaScript (brotli, without React), 2.2 kB more than in 0.7.3. If you do not need all of them, createPromptArea builds an editor from the ones you pass, starting at 11.9 kB. Existing imports keep working. This is for the npm package only.',
+      },
+      {
+        type: 'code',
+        code: `import { createPromptArea } from 'prompt-area/core'
+import { markdown, suggestions } from 'prompt-area/features'
+
+const PromptArea = createPromptArea({ markdown, suggestions })`,
+      },
+      { type: 'h2', text: 'Before you upgrade' },
+      {
+        type: 'ul',
+        items: [
+          'Copied chips are restored on the same page only. In another tab, after a reload, or in another app they paste as plain text.',
+          'parseInlineMarkdown returns inline code as a new code token, without its backticks.',
+          'When onFilesAdd is set, onImagePaste is not called.',
+          'A disabled editor ignores paste and editing keys, and no longer submits on Enter.',
+        ],
+      },
+      {
+        type: 'p',
+        text: 'Version 0.8 also makes typing in long prompts faster and fixes caret movement around chips in Firefox and Safari. The changelog on GitHub lists every change.',
+      },
+    ],
+    related: [
+      { href: '/docs/examples/attachments', label: 'Try file drop and paste' },
+      { href: '/docs/api/hooks#use-prompt-history', label: 'usePromptHistory() reference' },
+      { href: '/docs/installation#features', label: 'Download only the features you use' },
+    ],
+  },
+  {
     slug: 'build-ai-chat-textarea-react-mentions',
     title: 'How to Build an AI Chat Textarea in React with @Mentions',
     description:
@@ -146,7 +253,7 @@ const searchAgents = (q: string) =>
       { type: 'h2', text: 'Step 4 — Add /commands' },
       {
         type: 'p',
-        text: 'Slash commands work the same way with commandTrigger(), using start-of-line detection so a / only opens the menu at the beginning of a line.',
+        text: 'Slash commands work the same way with commandTrigger(). Pass position: "start" so a / only opens the menu at the beginning of a line; without it, the menu opens after any space.',
       },
       {
         type: 'code',
@@ -164,7 +271,7 @@ const searchCommands = (q: string) =>
   {...bind}
   triggers={[
     mentionTrigger({ onSearch: searchAgents }),
-    commandTrigger({ onSearch: searchCommands }),
+    commandTrigger({ onSearch: searchCommands, position: 'start' }),
   ]}
 />`,
       },
@@ -419,7 +526,7 @@ const searchCommands = (q: string) =>
       { type: 'h2', text: 'Step 3 — Wire up the command trigger' },
       {
         type: 'p',
-        text: 'The commandTrigger() preset handles the / character, start-of-line detection, and the dropdown. Spread your state bind and pass the trigger:',
+        text: 'The commandTrigger() preset handles the / character and the dropdown. By default the menu opens after any space, so pass position: "start" to limit it to the start of a line. Spread your state bind and pass the trigger:',
       },
       {
         type: 'code',
@@ -434,7 +541,7 @@ export function CommandInput() {
   return (
     <PromptArea
       {...bind}
-      triggers={[commandTrigger({ onSearch: searchCommands })]}
+      triggers={[commandTrigger({ onSearch: searchCommands, position: 'start' })]}
       placeholder="Type / for commands…"
       minHeight={48}
     />
@@ -476,7 +583,7 @@ function handleSubmit() {
       {
         question: 'How do I add slash commands to a React textarea?',
         answer:
-          'Use Prompt Area’s commandTrigger() preset: define your commands as { value, label, description } data, pass an onSearch function, and spread the trigger onto the component. It handles the / character, start-of-line detection, and the dropdown.',
+          'Use Prompt Area’s commandTrigger() preset: define your commands as { value, label, description } data, pass an onSearch function, and spread the trigger onto the component. It handles the / character and the dropdown. Add position: "start" to open the menu only at the start of a line.',
       },
       {
         question: 'How do I detect which slash command the user picked?',

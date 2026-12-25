@@ -29,8 +29,8 @@ export default function AboutPage() {
         <p className="text-muted-foreground">
           Prompt Area is an open-source React component for building rich text inputs in AI and chat
           interfaces. It supports @mentions, /commands, #tags, inline markdown, file attachments,
-          undo/redo, and more &mdash; all in a single contentEditable textarea distributed through
-          the{' '}
+          undo/redo, recall of earlier prompts, and more &mdash; all in a single contentEditable
+          textarea, available on npm and through the{' '}
           <a
             href="https://ui.shadcn.com/docs/registry"
             target="_blank"

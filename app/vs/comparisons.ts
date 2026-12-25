@@ -64,7 +64,7 @@ export const COMPARISONS: Comparison[] = [
     tldr: 'react-mentions handles @mentions in a textarea and little else. Prompt Area is a modern, zero-dependency alternative that keeps @mentions and adds /commands, #tags, inline markdown, file attachments, undo/redo, and companion layout components.',
     intro: [
       'react-mentions has been the default way to add @mentions to a React textarea for years, and it is still downloaded hundreds of thousands of times a week. But its last major release was in 2022, and it was only ever designed to do one thing: render @mention suggestions over a plain textarea.',
-      'Modern AI chat and prompt interfaces need more than mentions. They need slash commands, tags, file attachments, inline formatting, and a clean way to read structured data back out of the input. Prompt Area was built for exactly that — and it installs through the shadcn registry, so you own and customize the source.',
+      'Modern AI chat and prompt interfaces need more than mentions. They need slash commands, tags, file attachments, inline formatting, and a clean way to read structured data back out of the input. Prompt Area was built for exactly that — and it installs from npm, or through the shadcn registry if you want to own and customize the source.',
     ],
     competitorSummary:
       'react-mentions is a focused, mature library that overlays @mention (and custom-trigger) suggestions on a controlled textarea. It is lightweight and battle-tested, but feature development has largely stopped and it has no concept of commands, tags, markdown, attachments, or undo/redo.',
@@ -79,13 +79,13 @@ export const COMPARISONS: Comparison[] = [
       { feature: 'Companion layout components', promptArea: 'full', competitor: 'none' },
       { feature: 'Actively maintained', promptArea: 'full', competitor: 'partial' },
       { feature: 'Extra dependencies', promptArea: '0', competitor: '0' },
-      { feature: 'Distribution', promptArea: 'shadcn registry', competitor: 'npm package' },
+      { feature: 'Distribution', promptArea: 'npm + shadcn registry', competitor: 'npm package' },
     ],
     promptAreaStrengths: [
       'One component covers mentions, commands, tags, markdown, and attachments',
       'Structured output: read typed chips with getChipsByTrigger() instead of parsing strings',
       'Ships Action Bar, Status Bar, Compact, and Chat Prompt Layout companions',
-      'shadcn registry distribution — the source lives in your repo, fully editable',
+      'On npm, or through the shadcn registry with the source in your repo, fully editable',
       'Actively maintained, built for current AI chat UX',
     ],
     competitorStrengths: [
@@ -103,7 +103,7 @@ export const COMPARISONS: Comparison[] = [
     chooseCompetitorWhen: [
       'You only need @mentions and want the smallest possible surface area',
       'You are maintaining an existing react-mentions integration that already works',
-      'You prefer a plain npm dependency over a shadcn registry setup',
+      'You want suggestions over a real textarea element, not a contentEditable input',
     ],
     migration: {
       intro:
@@ -160,13 +160,13 @@ export const COMPARISONS: Comparison[] = [
       { feature: 'Collaborative editing', promptArea: 'none', competitor: 'full' },
       { feature: 'Companion chat layout components', promptArea: 'full', competitor: 'none' },
       { feature: 'Extra dependencies', promptArea: '0', competitor: '3+' },
-      { feature: 'Distribution', promptArea: 'shadcn registry', competitor: 'npm package' },
+      { feature: 'Distribution', promptArea: 'npm + shadcn registry', competitor: 'npm package' },
     ],
     promptAreaStrengths: [
       'Zero dependencies — no ProseMirror schema to learn or maintain',
       'Mentions, commands, tags, markdown, and attachments built in',
       'Purpose-built chat companions (Action Bar, Status Bar, Chat Prompt Layout)',
-      'shadcn registry source you own and restyle',
+      'An npm package, or shadcn registry source you own and restyle',
       'Smaller bundle and faster to integrate for chat use cases',
     ],
     competitorStrengths: [
@@ -214,7 +214,7 @@ export const COMPARISONS: Comparison[] = [
     metaDescription:
       'Prompt Area vs Plate.js compared. Both install via the shadcn registry, but Plate.js is a Slate-based document editor while Prompt Area is a zero-dependency chat and prompt input.',
     heading: 'Prompt Area vs Plate.js',
-    tldr: 'Plate.js is a Slate-based framework for building Notion-style document editors and installs via the shadcn registry. Prompt Area also installs via shadcn but is a focused, zero-dependency chat input. Choose Plate for documents; choose Prompt Area for prompt composers.',
+    tldr: 'Plate.js is a Slate-based framework for building Notion-style document editors and installs via the shadcn registry. Prompt Area also installs via shadcn, or from npm, but is a focused, zero-dependency chat input. Choose Plate for documents; choose Prompt Area for prompt composers.',
     intro: [
       'Plate.js is the closest competitor to Prompt Area in distribution: both add to your project through the shadcn registry. But the two solve different problems. Plate is a Slate-based editor framework aimed at rich, Notion-like document editing with a large catalog of plugins and components.',
       'Prompt Area is deliberately narrower. It is a single chat-input component — mentions, commands, tags, markdown, and attachments — with zero extra dependencies and no Slate plugin chain to manage. If you are building an AI composer rather than a document editor, that narrowness is the feature.',
@@ -361,7 +361,7 @@ export const COMPARISONS: Comparison[] = [
     promptAreaStrengths: [
       'Just the input — no message thread or runtime to adopt',
       'No lock-in: bring your own state, transport, and LLM provider',
-      'Zero dependencies and shadcn registry source you own',
+      'Zero dependencies, from npm or as shadcn registry source you own',
       'Can be used as the composer inside an assistant-ui app',
     ],
     competitorStrengths: [
