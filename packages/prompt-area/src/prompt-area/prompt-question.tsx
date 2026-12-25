@@ -193,7 +193,7 @@ export function PromptQuestion<Option extends QuestionOption = QuestionOption>({
             onClick={onSkip}
             aria-label="Skip question"
             title="Skip question (Esc)"
-            className="prompt-area-button text-muted-foreground hover:bg-accent hover:text-foreground relative -my-0.5 -mr-1 grid size-6 shrink-0 cursor-pointer place-items-center rounded-md transition-colors before:absolute before:-inset-1.5">
+            className="prompt-area-button text-muted-foreground hover:bg-accent hover:text-foreground relative -my-0.5 -mr-1 grid size-6 shrink-0 cursor-pointer place-items-center rounded-md transition-colors before:absolute before:-inset-1">
             <Icon path="M18 6 6 18M6 6l12 12" />
           </button>
         )}
