@@ -685,7 +685,7 @@ To combine hooks that return an `onKeyDown` (`usePromptHistory`, `usePromptBlank
 
 ## usePromptRequest Hook
 
-`usePromptRequest()` and `<PromptRequest>` let the AI ask for words, a link, a choice, images, videos, audio or other files. The person answers with the input itself, and only what fits is accepted:
+`usePromptRequest()` and `<PromptRequest>` let the AI ask for words, a link, a choice, images, videos, audio or other files. The person answers with the input itself, and only what fits is accepted. This shows the request above the input. `<PromptRequestInput>`, below, shows it in place of the input and is the recommended way:
 
 ```tsx
 import { PromptRequest, usePromptRequest } from '@/components/prompt-request'
@@ -732,7 +732,7 @@ Fields of a request:
 
 ## PromptRequestInput Component
 
-`<PromptRequestInput>` shows the request in place of the input instead. Wrap the input in it: the input is hidden while the AI waits, and comes back with what the person had typed:
+The recommended way to show a request: in place of the input. Wrap the input in `<PromptRequestInput>`: it is hidden while the AI waits, and comes back with what the person had typed:
 
 ```tsx
 import { PromptRequestInput } from '@/components/prompt-request-input'
@@ -750,7 +750,7 @@ return (
 )
 ```
 
-It takes the options of `usePromptRequest()` except `attachments`, plus `files`, `images`, `onFileRemove`, `onImageRemove`, `placeholder`, `addLabel`, `skipLabel` (default `'Skip'`), `extra` (other ways to answer) and `className`. The focus moves to the request and back only if it was in the input, and keys typed in the first half second are ignored, so that they don't answer by accident.
+It takes the options of `usePromptRequest()` except `attachments`, plus `files`, `images`, `onFileRemove`, `onImageRemove`, `placeholder`, `addLabel`, `skipLabel` (default `'Skip'`), `extra` (other ways to answer) and `className`. The focus moves to the request and back only if it was in the input, and keys typed in the first half second are ignored, so that they don't answer by accident. A second Enter or click right after the answer doesn't send the input either.
 
 ## usePromptDictation Hook
 
@@ -1487,7 +1487,7 @@ When you install `prompt-area`, the following modules are available:
 - **Message queue**: `usePromptQueue()` lines up messages sent while the AI answers, with a stop button
 - **Prompts with blanks**: `usePromptBlanks()` turns `{{name}}` into blanks to fill in, with Tab to the next
 - **Questions from the AI**: `<PromptQuestion>` offers answers above the input, picked with a number key
-- **Requests for input**: `usePromptRequest()` lets the AI ask for text, links, choices, images, videos and other files
+- **Requests for input**: `<PromptRequestInput>` lets the AI ask for text, links, choices, images, videos and other files
 - **Dictation**: `usePromptDictation()` types what the person says at the caret
 - **Immutable chip pills**: Resolved mentions, commands, and tags render as non-editable chips
 - **Inline markdown**: Live preview of **bold**, *italic*, ***bold-italic***, `code`, and fenced code blocks

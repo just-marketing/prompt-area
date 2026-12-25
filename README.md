@@ -196,7 +196,7 @@ How Prompt Area stacks up against popular alternatives:
 - **Message queue** — `usePromptQueue()` lines up messages sent while the AI answers, with a stop button
 - **Prompts with blanks** — `usePromptBlanks()` turns `{{name}}` into blanks to fill in, with Tab to the next
 - **Questions from the AI** — `<PromptQuestion>` offers answers above the input, picked with a number key
-- **Requests for input** — `usePromptRequest()` lets the AI ask for text, links, choices, images, videos and other files
+- **Requests for input** — `<PromptRequestInput>` lets the AI ask for text, links, choices, images, videos and other files
 - **Dictation** — `usePromptDictation()` types what the person says at the caret
 - **Undo/redo** — Full history with debounced snapshots
 - **Copy/paste** — Keeps chips and their data between Prompt Areas on the same page, pastes as plain text elsewhere, and auto-resolves triggers in pasted text
@@ -466,7 +466,25 @@ return (
 )
 ```
 
-`usePromptRequest()` and `<PromptRequest>` let the AI ask for words, a link, a choice, images, videos, audio or other files. The person answers with the input itself, and only what fits is accepted:
+`<PromptRequestInput>` lets the AI ask for words, a link, a choice, images, videos, audio or other files, and accepts only what fits. Wrap the input in it: while the AI waits, the request takes the place of the input, which then comes back with what the person had typed:
+
+```tsx
+import { PromptRequestInput } from '@/components/prompt-request-input'
+
+return (
+  <PromptRequestInput
+    request={request}
+    files={answerFiles} // the attachments of the answer, not of the input
+    onFilesAdd={addAnswerFiles}
+    onFileRemove={removeAnswerFile}
+    onAnswer={({ text, values }) => reply(request.id, { text, values, files: answerFiles })}
+    onSkip={() => reply(request.id, { skipped: true })}>
+    <PromptArea {...bind} onSubmit={send} />
+  </PromptRequestInput>
+)
+```
+
+To keep the input in view, show the request above it with `usePromptRequest()` and `<PromptRequest>`. The person then answers with the input itself:
 
 ```tsx
 import { PromptRequest, usePromptRequest } from '@/components/prompt-request'
@@ -490,24 +508,6 @@ return (
 ```
 
 A request is plain JSON, so the arguments of a tool call can be one. See [AI Chat](https://prompt-area.com/docs/examples/ai-chat) for a tool definition.
-
-`<PromptRequestInput>` shows the request in place of the input instead. Wrap the input in it: the input is hidden while the AI waits, and comes back with what the person had typed:
-
-```tsx
-import { PromptRequestInput } from '@/components/prompt-request-input'
-
-return (
-  <PromptRequestInput
-    request={request}
-    files={answerFiles} // the attachments of the answer, not of the input
-    onFilesAdd={addAnswerFiles}
-    onFileRemove={removeAnswerFile}
-    onAnswer={({ text, values }) => reply(request.id, { text, values, files: answerFiles })}
-    onSkip={() => reply(request.id, { skipped: true })}>
-    <PromptArea {...bind} onSubmit={send} />
-  </PromptRequestInput>
-)
-```
 
 `usePromptDictation()` and `<DictationControls>` type what the person says at the caret:
 

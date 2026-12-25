@@ -411,12 +411,13 @@ const send = () => {
 
       <DocsH2 id="prompt-request-input">PromptRequestInput</DocsH2>
       <DocsP>
-        Shows the request in place of the input. Wrap the input in it: the input is hidden while the
-        AI waits, and comes back with its text, caret and undo history. It takes the options of{' '}
-        <code className="font-mono">usePromptRequest</code>, and the attachments of the answer as{' '}
-        <code className="font-mono">files</code> and <code className="font-mono">images</code>. Keys
-        typed in the first half second are ignored, so that they don&apos;t answer by accident. A
-        second Enter or click right after the answer doesn&apos;t send the input either.
+        The recommended way to show a request: in place of the input. Wrap the input in it: the
+        input is hidden while the AI waits, and comes back with its text, caret and undo history. It
+        takes the options of <code className="font-mono">usePromptRequest</code>, and the
+        attachments of the answer as <code className="font-mono">files</code> and{' '}
+        <code className="font-mono">images</code>. Keys typed in the first half second are ignored,
+        so that they don&apos;t answer by accident. A second Enter or click right after the answer
+        doesn&apos;t send the input either.
       </DocsP>
       <CodeBlock
         code={`<PromptRequestInput
