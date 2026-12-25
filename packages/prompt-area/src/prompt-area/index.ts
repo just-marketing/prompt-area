@@ -49,6 +49,18 @@ export type {
   PromptQuestionProps,
 } from './prompt-question'
 
+export { usePromptRequest, PromptRequest } from './prompt-request'
+export type {
+  InputRequest,
+  InputRequestType,
+  InputAnswer,
+  RequestAttachment,
+  RequestProblem,
+  UsePromptRequestOptions,
+  PromptRequestState,
+  PromptRequestProps,
+} from './prompt-request'
+
 export { usePromptDictation } from './use-prompt-dictation'
 export type { UsePromptDictationOptions, PromptDictation } from './use-prompt-dictation'
 export type { DictationEngine, DictationEvents } from './browser-dictation'

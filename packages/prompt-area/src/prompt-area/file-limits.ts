@@ -13,7 +13,10 @@ export type RejectedFile = {
   reason: keyof FileLimits
 }
 
-function matchesAccept({ name, type }: File, accept: string): boolean {
+export function matchesAccept(
+  { name, type }: { name: string; type: string },
+  accept: string,
+): boolean {
   const rules = accept.split(',').flatMap((rule) => rule.trim().toLowerCase() || [])
   if (rules.length === 0) return true
   return rules.some((rule) => {

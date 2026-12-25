@@ -76,6 +76,7 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
     beforeSubmitSlot,
     busy,
     onStop,
+    canSubmitEmpty,
     maxHeight = 320,
     className,
     'aria-label': ariaLabel,
@@ -235,7 +236,7 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
           onSend={handleSubmit}
           onStop={onStop}
           busy={busy}
-          empty={isEmpty}
+          empty={isEmpty && !canSubmitEmpty}
           disabled={disabled}
           icon={submitButtonIcon}
         />

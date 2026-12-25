@@ -677,6 +677,53 @@ The keys answer only while the input is empty, and nothing is selected at first,
 
 To combine hooks that return an `onKeyDown` (`usePromptHistory`, `usePromptBlanks`, `usePromptQuestion`), call them one after another: each skips a key that another has handled.
 
+## usePromptRequest Hook
+
+`usePromptRequest()` and `<PromptRequest>` let the AI ask for words, a link, a choice, images, videos, audio or other files. The person answers with the input itself, and only what fits is accepted:
+
+```tsx
+import { PromptRequest, usePromptRequest } from '@/components/prompt-request'
+
+// request: { id: 'call_1', type: 'image', question: 'Which photos should I use?', max: 4 } or null
+const { card, area, submit, canSubmit } = usePromptRequest(bind, {
+  request,
+  attachments: files,
+  onFilesAdd: addFiles, // gets only the files that fit
+  onAnswer: ({ text, values }) => reply(request.id, { text, values, files }),
+  onSkip: () => reply(request.id, { skipped: true }), // optional
+})
+
+return (
+  <>
+    {card && <PromptRequest {...card} />}
+    <PromptArea {...bind} {...area} files={files} onSubmit={request ? submit : send} />
+    <SendButton onSend={request ? submit : send} empty={request ? !canSubmit : isEmpty} />
+  </>
+)
+```
+
+A request is plain JSON, so the arguments of a tool call can be one. See [AI Chat](https://prompt-area.com/docs/examples/ai-chat) for a tool definition.
+
+Fields of a request:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Tells requests apart, e.g. the id of the tool call |
+| `type` | `'text' \| 'url' \| 'choice' \| 'image' \| 'video' \| 'audio' \| 'file'` | What to answer with |
+| `question`, `description?` | `string` | Shown above the input |
+| `options?` | `{ value, label, description? }[]` | Answers to pick from, also beside a request for text or files |
+| `multiple?` | `boolean` | For `choice`: more than one option; sending answers |
+| `min?`, `max?` | `number` | Fewest (default 1) and most files, or options with `multiple` |
+| `accept?`, `maxSize?` | `string`, `number` | Allowed files as for `<input accept>`, and the largest size in bytes |
+| `required?` | `boolean` | Can't be skipped, and words alone don't answer a request for files or a choice |
+
+- `onAnswer(answer, request)` gets `{ text, segments, values }`; `values` holds the picked options, and the attachments are your own state. For `url`, `text` is the full address. Clear the input and close the request there.
+- Uploads that are running (`loading`, `progress`) or failed (`error`) hold the answer back.
+- `validate(answer, request)` returns a message to refuse an answer, e.g. for numbers or dates. `getMessage(problem, request)` replaces the English messages.
+- `<PromptRequest>` takes `addLabel`, `children` (other ways to answer, such as a date picker) and `className`.
+- With `CompactPromptArea`, pass `canSubmitEmpty={canSubmit}`, so that files can be sent without text.
+- Check answers on the server as well.
+
 ## usePromptDictation Hook
 
 `usePromptDictation()` and `<DictationControls>` type what the person says at the caret:
@@ -937,6 +984,7 @@ Accepts all core PromptArea props (`value`, `onChange`, `triggers`, `placeholder
 | `beforeSubmitSlot` | `React.ReactNode` | -            | Slot rendered before the submit button (e.g., mic)  |
 | `busy`             | `boolean`         | `false`      | An answer is on its way. Shows a stop button; needs `onStop` |
 | `onStop`           | `() => void`      | -            | Called when the stop button is pressed              |
+| `canSubmitEmpty`   | `boolean`         | `false`      | Keeps the submit button enabled while the input is empty |
 | `maxHeight`        | `number`          | `320`        | Maximum height the expanded area can reach          |
 | `className`        | `string`          | -            | CSS class for the outer container                   |
 | `aria-label`       | `string`          | -            | Accessible label                                    |
@@ -1381,6 +1429,7 @@ When you install `prompt-area`, the following modules are available:
 - `use-prompt-queue.ts`, `prompt-queue.tsx`, `send-button.tsx` — Message queue with stop
 - `use-prompt-blanks.ts` — Prompts with blanks to fill in
 - `prompt-question.tsx` — Question from the AI
+- `prompt-request.tsx` — Requests from the AI for text, links, choices and files
 - `use-prompt-dictation.ts`, `browser-dictation.ts`, `dictation-controls.tsx` — Dictation
 - `prompt-area-engine.ts` — Pure logic engine (no DOM)
 - `prompt-area-list-ops.ts` — List auto-formatting operations (bullets, numbering, indent)
@@ -1409,6 +1458,7 @@ When you install `prompt-area`, the following modules are available:
 - **Message queue**: `usePromptQueue()` lines up messages sent while the AI answers, with a stop button
 - **Prompts with blanks**: `usePromptBlanks()` turns `{{name}}` into blanks to fill in, with Tab to the next
 - **Questions from the AI**: `<PromptQuestion>` offers answers above the input, picked with a number key
+- **Requests for input**: `usePromptRequest()` lets the AI ask for text, links, choices, images, videos and other files
 - **Dictation**: `usePromptDictation()` types what the person says at the caret
 - **Immutable chip pills**: Resolved mentions, commands, and tags render as non-editable chips
 - **Inline markdown**: Live preview of **bold**, *italic*, ***bold-italic***, `code`, and fenced code blocks
@@ -1439,7 +1489,7 @@ Interactive, copy-paste examples on the docs site:
 - Triggers — mentions, grouped suggestions, commands, tags, callback mode, async search: https://prompt-area.com/docs/examples/triggers
 - Formatting — inline markdown and code, list auto-formatting, rotating placeholders: https://prompt-area.com/docs/examples/formatting
 - Attachments — files and images by drop or paste, chip-preserving copy/paste: https://prompt-area.com/docs/examples/attachments
-- AI Chat — message queue with stop, prompts with blanks, questions from the AI, dictation: https://prompt-area.com/docs/examples/ai-chat
+- AI Chat — message queue with stop, prompts with blanks, questions from the AI, requests for files and other input, dictation: https://prompt-area.com/docs/examples/ai-chat
 - DX Helpers — usePromptAreaState, trigger presets, segment helpers, usePromptHistory: https://prompt-area.com/docs/examples/dx-helpers
 - Vercel AI SDK — stream chat completions with PromptArea as the composer: https://prompt-area.com/docs/examples/vercel-ai-sdk
 - Collaborative — real-time multi-user editing with shared segment state over WebSockets: https://prompt-area.com/docs/examples/collaborative

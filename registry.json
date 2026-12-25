@@ -131,6 +131,10 @@
           "type": "registry:component"
         },
         {
+          "path": "packages/prompt-area/src/prompt-area/prompt-request.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "packages/prompt-area/src/prompt-area/use-prompt-dictation.ts",
           "type": "registry:component"
         },

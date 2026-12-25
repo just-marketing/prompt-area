@@ -67,6 +67,11 @@ export type CompactPromptAreaProps = {
   busy?: boolean
   /** Called when the stop button is pressed */
   onStop?: () => void
+  /**
+   * Keeps the submit button enabled while the input is empty, for example when
+   * attached files can be sent without text.
+   */
+  canSubmitEmpty?: boolean
   /** Maximum height the expanded area can reach in pixels. Defaults to 320. */
   maxHeight?: number
   /** Additional CSS class for the outer container */

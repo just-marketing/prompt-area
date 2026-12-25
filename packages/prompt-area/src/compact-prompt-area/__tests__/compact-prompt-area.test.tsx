@@ -159,6 +159,15 @@ describe('CompactPromptArea', () => {
   })
 })
 
+describe('CompactPromptArea with canSubmitEmpty', () => {
+  it('submits an empty input', () => {
+    const onSubmit = vi.fn()
+    render(<CompactPromptArea value={[]} onChange={() => {}} onSubmit={onSubmit} canSubmitEmpty />)
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }))
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith([])
+  })
+})
+
 describe('CompactPromptArea while busy', () => {
   const setup = (value: Segment[]) => {
     const onStop = vi.fn()

@@ -39,9 +39,18 @@ export type QuestionOption = {
 }
 
 export type UsePromptQuestionOptions<Option extends QuestionOption = QuestionOption> = {
-  /** The answers to choose from. Leave out while there is no question. */
+  /**
+   * The answers to choose from, or an empty array for an open question. Leave out
+   * while there is no question.
+   */
   options?: Option[]
   onAnswer: (option: Option) => void
+  /**
+   * The values picked so far, for a question with several answers. The number keys,
+   * Space and clicks then call `onAnswer` to pick or unpick an option, and Enter
+   * submits the prompt area.
+   */
+  picked?: string[]
   /**
    * Lets the person close the question without an answer, with the X button or
    * Escape. Remove the question then. Leave out when it needs an answer.
@@ -53,6 +62,7 @@ export type PromptQuestionState<Option extends QuestionOption = QuestionOption> 
   /** Id of the question's text, for the prompt area's `aria-describedby`. */
   id: string
   options: Option[]
+  picked?: string[]
   /** Index of the option Enter answers with, or -1. */
   selectedIndex: number
   onAnswer: (option: Option) => void
@@ -63,12 +73,16 @@ export type PromptQuestionState<Option extends QuestionOption = QuestionOption> 
 }
 
 const NO_OPTIONS: never[] = []
+const CHECK = 'M20 6 9 17l-5-5'
 
 export function usePromptQuestion<Option extends QuestionOption = QuestionOption>(
   { ref, value }: PromptAreaBind,
-  { options = NO_OPTIONS, onAnswer, onSkip }: UsePromptQuestionOptions<Option>,
+  { options: givenOptions, onAnswer, onSkip, picked }: UsePromptQuestionOptions<Option>,
 ): PromptQuestionState<Option> {
   const id = useId()
+  const isOpen = givenOptions !== undefined
+  const options = givenOptions ?? NO_OPTIONS
+  const isMultiple = picked !== undefined
   // By value, so that a new question starts with nothing selected.
   const [selected, setSelected] = useState<string | null>(null)
   // Typing an own answer or closing the question drops the selection.
@@ -79,12 +93,12 @@ export function usePromptQuestion<Option extends QuestionOption = QuestionOption
 
   const answer = useCallback(
     (option: Option) => {
-      setSelected(null)
+      if (!isMultiple) setSelected(null)
       onAnswer(option)
       // The focused button may be gone now.
       ref.current?.focus()
     },
-    [onAnswer, ref],
+    [isMultiple, onAnswer, ref],
   )
 
   const skip = useCallback(() => {
@@ -95,7 +109,7 @@ export function usePromptQuestion<Option extends QuestionOption = QuestionOption
 
   const onKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
-      if (options.length === 0 || e.defaultPrevented || e.nativeEvent.isComposing) return
+      if (!isOpen || e.defaultPrevented || e.nativeEvent.isComposing) return
       if (e.altKey || e.metaKey || e.ctrlKey) return
       // Some keyboards need Shift for digits.
       if (e.shiftKey && !/^\d$/.test(e.key)) return
@@ -103,7 +117,7 @@ export function usePromptQuestion<Option extends QuestionOption = QuestionOption
       if (segmentsToPlainText(value) !== '') return
 
       const isDown = e.key === 'ArrowDown'
-      if (isDown || e.key === 'ArrowUp') {
+      if (options.length > 0 && (isDown || e.key === 'ArrowUp')) {
         e.preventDefault()
         const last = options.length - 1
         const next = isDown ? Math.min(selectedIndex + 1, last) : selectedIndex - 1
@@ -115,18 +129,20 @@ export function usePromptQuestion<Option extends QuestionOption = QuestionOption
         if (!e.repeat) skip()
         return
       }
-      const option = e.key === 'Enter' ? options[selectedIndex] : options[Number(e.key) - 1]
+      const option =
+        e.key === (isMultiple ? ' ' : 'Enter') ? options[selectedIndex] : options[Number(e.key) - 1]
       // Holding a key down must not answer the next question as well.
       if (!option) return
       e.preventDefault()
       if (!e.repeat) answer(option)
     },
-    [options, value, selectedIndex, answer, onSkip, skip],
+    [isOpen, isMultiple, options, value, selectedIndex, answer, onSkip, skip],
   )
 
   return {
     id,
     options,
+    picked,
     selectedIndex,
     onAnswer: answer,
     onSkip: onSkip && skip,
@@ -139,16 +155,23 @@ export type PromptQuestionProps<Option extends QuestionOption = QuestionOption> 
   'onKeyDown'
 > & {
   question: React.ReactNode
+  /** Shown under the question. */
+  description?: React.ReactNode
+  /** Shown under the options. */
+  children?: React.ReactNode
   className?: string
 }
 
 export function PromptQuestion<Option extends QuestionOption = QuestionOption>({
   id,
   question,
+  description,
   options,
+  picked,
   selectedIndex,
   onAnswer,
   onSkip,
+  children,
   className,
 }: PromptQuestionProps<Option>) {
   return (
@@ -160,8 +183,9 @@ export function PromptQuestion<Option extends QuestionOption = QuestionOption>({
         className,
       )}>
       <div className="flex items-start gap-2 px-2 pt-1 pb-1.5">
-        <div id={id} className="min-w-0 flex-1 font-medium">
-          {question}
+        <div id={id} className="min-w-0 flex-1">
+          <div className="font-medium">{question}</div>
+          {description && <div className="text-foreground/70">{description}</div>}
         </div>
         {onSkip && (
           <button
@@ -179,6 +203,7 @@ export function PromptQuestion<Option extends QuestionOption = QuestionOption>({
           key={option.value}
           type="button"
           onClick={() => onAnswer(option)}
+          aria-pressed={picked?.includes(option.value)}
           data-selected={index === selectedIndex || undefined}
           className={cn(
             'prompt-area-button hover:bg-accent flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors',
@@ -191,14 +216,16 @@ export function PromptQuestion<Option extends QuestionOption = QuestionOption>({
               {index + 1}
             </kbd>
           )}
-          <span className="min-w-0">
+          <span className="min-w-0 flex-1">
             {option.label}
             {option.description && (
               <span className="text-foreground/70"> {option.description}</span>
             )}
           </span>
+          {picked?.includes(option.value) && <Icon path={CHECK} />}
         </button>
       ))}
+      {children}
     </div>
   )
 }
