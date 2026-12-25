@@ -98,12 +98,13 @@ describe('caret keys next to a chip', () => {
     const editor = renderEditor([chip('a'), chip('b'), text(' x\ny')])
     place(editor, 0)
     expect(press(editor, key)).toBe(true)
-    expect(caretAt()).toEqual([editor, 2])
+    expect(caretAt()).toEqual([editor.childNodes[2], 0])
 
     place(editor, 0)
     expect(press(editor, key, { shiftKey: true })).toBe(true)
-    const { anchorOffset, focusOffset } = window.getSelection()!
-    expect([anchorOffset, focusOffset]).toEqual([0, 2])
+    const { anchorNode, anchorOffset, focusNode, focusOffset } = window.getSelection()!
+    expect([anchorNode, anchorOffset]).toEqual([editor, 0])
+    expect([focusNode, focusOffset]).toEqual([editor.childNodes[2], 0])
   })
 
   it('leaves Home to the browser on a lower row of a wrapped line', () => {
@@ -217,6 +218,27 @@ it('does not turn the marker of a pasted heading into a chip', () => {
     text('## Title '),
     expect.objectContaining({ type: 'chip', value: 'tag' }),
   ])
+})
+
+describe('Home and End in front of a chip', () => {
+  it.each([
+    ['the prompt', [chip('a'), text(' b')], 0],
+    ['a line', [text('x\n'), chip('a'), text(' b')], 2],
+  ])('Home stays at the start of %s', (_, value, offset) => {
+    const editor = renderEditor(value)
+    place(editor, offset)
+    expect(press(editor, 'Home')).toBe(false)
+    expect(caretAt()).toEqual([editor, offset])
+  })
+
+  it.each([' b', '**b** c'])('End starts from inside the text after it: %s', (after) => {
+    const editor = renderEditor([chip('a'), text(after)])
+    place(editor, 0)
+    expect(press(editor, 'End')).toBe(true)
+    const [node, offset] = caretAt()
+    expect(node).toBeInstanceOf(Text)
+    expect([getCursorOffset(editor), offset]).toEqual([2, 0])
+  })
 })
 
 describe('deleting a chip', () => {

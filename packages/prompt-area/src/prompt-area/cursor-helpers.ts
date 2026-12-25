@@ -435,14 +435,27 @@ function leaveChipFront(editor: HTMLElement, extend: boolean): boolean {
     last = next
     next = getVisibleSibling(last, true)
   }
-  const offset = Array.prototype.indexOf.call(editor.childNodes, last) + 1
-  if (extend) sel.extend(editor, offset)
-  else sel.collapse(editor, offset)
+  let wraps = false
+  if (next && !isBRElement(next)) {
+    const after = document.createRange()
+    after.selectNode(next)
+    wraps = !isOnRowOf(front, firstVisibleRect(after))
+  }
 
-  if (!next || isBRElement(next)) return false
-  const after = document.createRange()
-  after.selectNode(next)
-  return !isOnRowOf(front, firstVisibleRect(after))
+  let node: Node = editor
+  let offset = Array.prototype.indexOf.call(editor.childNodes, last) + 1
+  // Firefox only goes on from inside the text, not from between it and the chip.
+  if (!wraps) {
+    let text = next
+    while (text?.firstChild && !isChipElement(text)) text = text.firstChild
+    if (text && isTextNode(text)) {
+      node = text
+      offset = 0
+    }
+  }
+  if (extend) sel.extend(node, offset)
+  else sel.collapse(node, offset)
+  return wraps
 }
 
 /**
@@ -458,6 +471,8 @@ function moveCaretToEdgeChip(editor: HTMLElement, forward: boolean): boolean {
   if (node === editor) {
     ahead = editor.childNodes[range.startOffset] ?? null
     node = forward ? ahead : (editor.childNodes[range.startOffset - 1] ?? null)
+    // Already at the start. Firefox would go past the chip or to the line above.
+    if (!forward && ahead && isChipElement(ahead) && (!node || isBRElement(node))) return true
   } else {
     while (node && node.parentNode !== editor) node = node.parentNode
     ahead = node
