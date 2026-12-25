@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import {
   Plus,
   X,
@@ -33,6 +33,8 @@ import {
 import { useStackedInput } from './use-stacked-input'
 import { useSubmittablePrompt } from './use-submittable-prompt'
 import { SubmittedPreview } from './submitted-preview'
+import { useDismissableMenu } from './use-dismissable-menu'
+import { DriveGlyph } from './drive-glyph'
 
 // ---------------------------------------------------------------------------
 // Option data (representative placeholders)
@@ -95,39 +97,6 @@ const ROW =
 const SUB_ROW = 'justify-between'
 const NEW_BADGE =
   'rounded-md bg-black/[0.06] px-1.5 py-0.5 text-[11px] leading-none font-medium text-[#444746] dark:bg-white/[0.1] dark:text-[#c4c7c5]'
-
-// Google Drive's multicolor mark for the "Add from Drive" row — it stays branded
-// rather than inheriting the row's text color like the monochrome glyphs.
-function DriveGlyph() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" aria-hidden>
-      <path
-        d="M1.85 12.62l.64 1.11c.13.23.32.41.55.55l2.28-3.96H.75c0 .26.07.51.2.74l.9 1.56z"
-        fill="#0066DA"
-      />
-      <path
-        d="M8 5.67L5.72 1.72c-.23.13-.42.32-.55.55L.95 9.58c-.13.22-.2.48-.2.74h4.57L8 5.67z"
-        fill="#00AC47"
-      />
-      <path
-        d="M12.97 14.28c.22-.13.41-.32.55-.55l.27-.46 1.27-2.2c.13-.23.2-.48.2-.74h-4.57l.97 1.91 1.31 2.04z"
-        fill="#EA4335"
-      />
-      <path
-        d="M8 5.67L10.28 1.72c-.22-.13-.48-.2-.74-.2H6.46c-.27 0-.52.08-.74.2L8 5.67z"
-        fill="#00832D"
-      />
-      <path
-        d="M10.68 10.32H5.32l-2.28 3.96c.22.13.48.2.74.2h8.44c.27 0 .52-.08.74-.2l-2.28-3.96z"
-        fill="#2684FC"
-      />
-      <path
-        d="M12.94 5.92l-2.11-3.65c-.13-.23-.32-.42-.55-.55L8 5.67l2.68 4.65h4.56c0-.26-.07-.51-.2-.74l-2.1-3.66z"
-        fill="#FFBA00"
-      />
-    </svg>
-  )
-}
 
 // A fly-out submenu: stacks below its trigger on mobile (a side panel would run
 // off-screen) and swings out to the right from ≥sm.
@@ -212,7 +181,7 @@ function PlusMenu({
             className={ROW}
             onMouseEnter={() => setSub(null)}
             onClick={() => setOpen(false)}>
-            <DriveGlyph />
+            <DriveGlyph size={18} />
             Add from Drive
           </button>
 
@@ -406,7 +375,6 @@ export function GeminiInputExample({
   const [thinking, setThinking] = useState<Thinking>(THINKING[0])
   const [activeTools, setActiveTools] = useState<Set<string>>(new Set())
   const [openMenu, setOpenMenu] = useState<'plus' | 'model' | null>(null)
-  const rootRef = useRef<HTMLDivElement>(null)
 
   const isEmpty = isSegmentsEmpty(segments)
   const { inputRef, stacked } = useStackedInput(isEmpty, 28)
@@ -420,21 +388,7 @@ export function GeminiInputExample({
     })
 
   // Close any open menu on outside click or Escape — one root ref covers them all.
-  useEffect(() => {
-    if (!openMenu) return
-    const onDown = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpenMenu(null)
-    }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpenMenu(null)
-    }
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [openMenu])
+  const rootRef = useDismissableMenu(openMenu !== null, () => setOpenMenu(null))
 
   const chips = ALL_TOOLS.filter((t) => activeTools.has(t.id))
 

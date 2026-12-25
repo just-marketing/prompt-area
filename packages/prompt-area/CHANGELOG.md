@@ -60,6 +60,8 @@ If you installed with shadcn, add the three `::highlight` rules from the README 
   the value.
 - With `autoGrow`, the editor refits its text when its width changes while you type,
   for example when a phone is turned.
+- With `autoGrow`, the editor no longer stays open now and then after the focus leaves it
+  right as it changes size.
 - Without Tailwind, `CompactPromptArea` has the theme's `--border` color, not a black or
   white outline, and file cards and thumbnails have the same size as with Tailwind.
 - A file that is loading shows a spinner in place of its icon. Before, a grey cover made

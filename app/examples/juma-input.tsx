@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode, type SVGProps } from 'react'
+import { useState, type ReactNode, type SVGProps } from 'react'
 import {
   Plus,
   X,
@@ -28,6 +28,7 @@ import {
 } from 'prompt-area'
 import { useSubmittablePrompt } from './use-submittable-prompt'
 import { SubmittedPreview } from './submitted-preview'
+import { useDismissableMenu } from './use-dismissable-menu'
 
 // ---------------------------------------------------------------------------
 // Juma's brand mark — the eight-petal "spark" from the official logo
@@ -834,7 +835,6 @@ export function JumaInputExample({
   const [brand, setBrandState] = useState<Brand | null>(null)
   const [openMenu, setOpenMenu] = useState<'add' | 'model' | 'brand' | null>(null)
   const [addSub, setAddSub] = useState<'project' | 'brand' | 'integrations' | null>(null)
-  const rootRef = useRef<HTMLDivElement>(null)
 
   const isEmpty = isSegmentsEmpty(segments)
 
@@ -843,21 +843,7 @@ export function JumaInputExample({
   const removeProject = (name: string) => setProjects((prev) => prev.filter((p) => p !== name))
 
   // Close any open menu on outside click or Escape — one root ref covers them all.
-  useEffect(() => {
-    if (!openMenu) return
-    const onDown = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpenMenu(null)
-    }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpenMenu(null)
-    }
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [openMenu])
+  const rootRef = useDismissableMenu(openMenu !== null, () => setOpenMenu(null))
 
   return (
     <div className="flex flex-col gap-3" ref={rootRef}>

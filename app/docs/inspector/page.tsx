@@ -1,8 +1,7 @@
 import type { Metadata } from 'next'
 import { DocsLead, DocsP } from '@/components/docs/docs-primitives'
 import { InspectorSection } from '@/app/sections/inspector-section'
-
-const SITE_URL = 'https://prompt-area.com'
+import { SITE_URL } from '@/lib/site'
 
 export const metadata: Metadata = {
   title: 'Inspector',

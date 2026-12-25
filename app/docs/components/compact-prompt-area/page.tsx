@@ -3,8 +3,7 @@ import { InstallTabs } from '@/components/docs/install-tabs'
 import { DocsLead, DocsH2, DocsP } from '@/components/docs/docs-primitives'
 import { DocsExample } from '@/components/docs/docs-example'
 import { CompactPromptAreaExample, compactPromptAreaCode } from '@/app/examples'
-
-const SITE_URL = 'https://prompt-area.com'
+import { SITE_URL } from '@/lib/site'
 
 export const metadata: Metadata = {
   title: 'Compact Prompt Area',

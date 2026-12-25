@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { ExampleShowcase } from '@/components/example-showcase'
 import { InstallCta } from '@/components/install-cta'
 import { StyleLogo } from '@/components/style-logo'
@@ -12,8 +12,8 @@ import { ChatGptInputExample, chatgptInputCode } from '@/app/examples/chatgpt-in
 import { GeminiInputExample, geminiInputCode } from '@/app/examples/gemini-input'
 import { PerplexityInputExample, perplexityInputCode } from '@/app/examples/perplexity-input'
 import { JumaInputExample, jumaInputCode } from '@/app/examples/juma-input'
-
-const SITE_URL = 'https://prompt-area.com'
+import { SITE_URL } from '@/lib/site'
+import { BackToHome } from '@/components/back-to-home'
 
 export const metadata: Metadata = {
   title: 'Styles — ChatGPT, Claude, Claude Code, Codex, Gemini, Perplexity & Juma Agent Inputs',
@@ -41,12 +41,7 @@ export default function StylesPage() {
 
       {/* Center — style showcase */}
       <div className="mx-auto flex w-full max-w-3xl min-w-0 flex-1 flex-col gap-16 lg:mx-0">
-        <Link
-          href="/"
-          className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm transition-colors">
-          <ArrowLeft className="size-3.5" />
-          Back to Prompt Area
-        </Link>
+        <BackToHome />
 
         <header className="flex flex-col gap-3">
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Styles</h1>

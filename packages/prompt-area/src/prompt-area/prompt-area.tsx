@@ -4,6 +4,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useSta
 import { cn } from '@/lib/utils'
 import type { PromptAreaProps, PromptAreaHandle } from './types'
 import { allFeatures, type PromptAreaFeatures } from './features'
+import { useIsomorphicLayoutEffect } from './use-isomorphic-layout-effect'
 import { usePromptAreaCore } from './use-prompt-area'
 import { afterFocusLeaves } from './use-prompt-area-events'
 
@@ -171,7 +172,9 @@ export function PromptAreaCore({
     })
   }, [syncHeight])
 
-  useEffect(() => {
+  // A layout effect, so the pending measurement is gone before the next frame:
+  // run after the editor closed, it writes a height that React never corrects.
+  useIsomorphicLayoutEffect(() => {
     return () => {
       cancelAnimationFrame(heightRaf.current)
       // Clear the guard too: StrictMode's dev double-mount runs this
@@ -179,7 +182,7 @@ export function PromptAreaCore({
       // a stale id would latch scheduleSyncHeight closed forever.
       heightRaf.current = 0
     }
-  }, [])
+  }, [isFocused])
 
   const handleFocus = () => {
     if (!autoGrow) return
