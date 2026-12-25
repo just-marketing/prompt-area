@@ -9,10 +9,8 @@ import { BLUR_DELAY_MS } from '@/registry/new-york/blocks/prompt-area/use-prompt
 import type { PromptAreaHandle } from '@/registry/new-york/blocks/prompt-area/types'
 import type { CompactPromptAreaProps } from './types'
 
-type IconProps = { className?: string }
-
-/** Shared SVG wrapper matching the lucide icon defaults (no dependency). */
-function Svg({ className, children }: IconProps & { children: React.ReactNode }) {
+/** Icon in the lucide defaults (no dependency), drawn as a single path. */
+function Icon({ path }: { path: string }) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -25,24 +23,14 @@ function Svg({ className, children }: IconProps & { children: React.ReactNode })
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
-      className={className}>
-      {children}
+      className="size-4">
+      <path d={path} />
     </svg>
   )
 }
 
-const Plus = ({ className }: IconProps) => (
-  <Svg className={className}>
-    <path d="M5 12h14" />
-    <path d="M12 5v14" />
-  </Svg>
-)
-const ArrowUp = ({ className }: IconProps) => (
-  <Svg className={className}>
-    <path d="m5 12 7-7 7 7" />
-    <path d="M12 19V5" />
-  </Svg>
-)
+const PLUS = 'M5 12h14M12 5v14'
+const ARROW_UP = 'm5 12 7-7 7 7M12 19V5'
 
 /**
  * Shared timing for the collapse/expand morph. The same duration + easing is
@@ -240,7 +228,7 @@ export function CompactPromptArea({
           'disabled:pointer-events-none disabled:opacity-50',
         )}
         aria-label="Add attachment">
-        {plusButtonIcon ?? <Plus className="size-4" />}
+        {plusButtonIcon ?? <Icon path={PLUS} />}
       </button>
 
       {/* Right controls – pinned bottom-right in BOTH states (slot + submit). */}
@@ -257,7 +245,7 @@ export function CompactPromptArea({
             'disabled:pointer-events-none disabled:opacity-50',
           )}
           aria-label="Send message">
-          {submitButtonIcon ?? <ArrowUp className="size-4" />}
+          {submitButtonIcon ?? <Icon path={ARROW_UP} />}
         </button>
       </div>
 

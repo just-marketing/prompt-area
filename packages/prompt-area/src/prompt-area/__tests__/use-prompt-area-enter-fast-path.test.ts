@@ -278,7 +278,7 @@ describe('Shift+Enter surgical newline', () => {
       result.current.handleKeyDown(shiftEnter())
     })
 
-    // applyEditResult renumbers unconditionally; the fast path must not skip
+    // applyEdit renumbers unconditionally; the fast path must not skip
     // that just because the single line is not a "run".
     expect(lastChangeText(onChange)).toBe('1. solo item\nprose\n line')
   })

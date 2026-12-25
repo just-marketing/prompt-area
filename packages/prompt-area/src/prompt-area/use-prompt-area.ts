@@ -15,6 +15,7 @@ import {
   detectActiveTrigger,
   isInsideCodeBlock,
   isValidTriggerPosition,
+  segmentText,
   segmentsToPlainText,
   plainTextToSegments,
   segmentsEqual,
@@ -44,13 +45,14 @@ import {
   isChipElement,
   isLinkElement,
   isBRElement,
+  isDecorationElement,
   isTextNode,
   chipNodeTextLength,
   chipNodeToSegment,
   getChipAutoResolved,
   getDirectChildContaining,
-  indexOfChildNode,
-  domChildIndexToSegmentIndex,
+  segmentIndexOfNode,
+  appendLines,
   normalizeEditorDOM,
   decorateEditor,
   isCodeDecorationCurrent,
@@ -76,6 +78,7 @@ import {
   findDOMPosition,
   getTextOffsetAtPoint,
   nodeTextContribution,
+  getVisibleSibling,
   moveSelectionOutOfChips,
   moveCaretByKey,
 } from './cursor-helpers'
@@ -203,8 +206,14 @@ function caretOffsetWithinChild(child: Node, point: ScanSelection): number {
  * text run, mirroring how `normalizeEditorDOM` inlines them to text nodes and
  * `editor.normalize()` merges the results. Chips and `<br>`s break runs the
  * same way real elements break `editor.normalize()`'s merging.
+ *
+ * With `mergeRuns` off, every node yields a segment of its own.
  */
-export function scanEditorDOM(editor: HTMLElement, selection?: ScanSelection | null): EditorScan {
+export function scanEditorDOM(
+  editor: HTMLElement,
+  selection?: ScanSelection | null,
+  mergeRuns = true,
+): EditorScan {
   const segments: Segment[] = []
   let plainText = ''
   let buffer = ''
@@ -248,15 +257,9 @@ export function scanEditorDOM(editor: HTMLElement, selection?: ScanSelection | n
     }
     // One counting rule for the caret prefix, shared with getCursorOffset's
     // walk, so the two can never drift apart per node type.
-    consumed += nodeTextContribution(node)
+    if (selection) consumed += nodeTextContribution(node)
 
-    if (isTextNode(node)) {
-      const text = node.data
-      if (text) {
-        if (text.includes('\n')) sawNewlineInText = true
-        buffer += text
-      }
-    } else if (isChipElement(node)) {
+    if (isChipElement(node)) {
       // A chip breaks the text run even when malformed (chipNodeToSegment
       // null): normalize skips chip elements, so the element still separates
       // its neighboring text nodes.
@@ -275,30 +278,35 @@ export function scanEditorDOM(editor: HTMLElement, selection?: ScanSelection | n
         segments.push({ type: 'text', text: '\n' })
         plainText += '\n'
       }
-    } else if (
-      isHTMLElement(node) &&
-      ((node.tagName === 'SPAN' && node.hasAttribute('data-md')) || isLinkElement(node))
-    ) {
-      const text = node.textContent ?? ''
+    } else {
+      // An element we can't model still reads back as its text.
+      if (!isTextNode(node) && !isDecorationElement(node)) sawForeignElement = true
+      const text = isTextNode(node) ? node.data : isHTMLElement(node) ? node.textContent : ''
       if (text) {
         if (text.includes('\n')) sawNewlineInText = true
         buffer += text
+        if (!mergeRuns) flushBuffer()
       }
-    } else {
-      sawForeignElement = true
     }
   }
   if (childIndex === caretChildIndex) cursorOffset = consumed
   flushBuffer()
 
-  // Same emptiness rule as readSegmentsFromDOM: without real content or our
-  // sentinel, any <br>s present are the browser's filler for an emptied
-  // editor and must not read back as newline content.
-  if (!hasRealContent && !hasSentinel) {
-    return { segments: [], plainText: '', sawForeignElement, sawNewlineInText, cursorOffset }
+  // When the user empties the editor (types something, then deletes it all),
+  // the browser leaves a lone filler <br> so the contentEditable block stays
+  // visible and focusable. Reading that <br> as a "\n" text segment would make
+  // `value` permanently non-empty and keep the placeholder hidden forever.
+  // A newline we actually rendered always carries surrounding text/chip
+  // content or a trailing sentinel <br>, so when neither is present the only
+  // <br> nodes are filler and the editor is genuinely empty.
+  const isEmpty = !hasRealContent && !hasSentinel
+  return {
+    segments: isEmpty ? [] : segments,
+    plainText: isEmpty ? '' : plainText,
+    sawForeignElement,
+    sawNewlineInText,
+    cursorOffset,
   }
-
-  return { segments, plainText, sawForeignElement, sawNewlineInText, cursorOffset }
 }
 
 /**
@@ -314,35 +322,15 @@ export function findLineBounds(
   container: Node,
   offset: number,
 ): DecorateBounds | null {
-  let leftFrom: Node | null
-  let rightFrom: Node | null
+  let before =
+    container === editor
+      ? (editor.childNodes[offset] ?? null)
+      : getDirectChildContaining(editor, container)
+  if (!before && container !== editor) return null
 
-  if (container === editor) {
-    const index = Math.min(offset, editor.childNodes.length)
-    leftFrom = index > 0 ? editor.childNodes[index - 1] : null
-    rightFrom = index < editor.childNodes.length ? editor.childNodes[index] : null
-  } else {
-    const direct = getDirectChildContaining(editor, container)
-    if (!direct) return null
-    leftFrom = direct.previousSibling
-    rightFrom = direct
-  }
-
-  let after: Node | null = null
-  for (let node = leftFrom; node; node = node.previousSibling) {
-    if (isBRElement(node)) {
-      after = node
-      break
-    }
-  }
-
-  let before: Node | null = null
-  for (let node = rightFrom; node; node = node.nextSibling) {
-    if (isBRElement(node)) {
-      before = node
-      break
-    }
-  }
+  let after = before ? before.previousSibling : editor.lastChild
+  while (after && !isBRElement(after)) after = after.previousSibling
+  while (before && !isBRElement(before)) before = before.nextSibling
 
   return { after, before }
 }
@@ -473,59 +461,11 @@ export function usePromptArea({
   // DOM -> Model: read segments from the contentEditable DOM
   // -----------------------------------------------------------------------
 
-  const readSegmentsFromDOM = useCallback((): Segment[] => {
-    const editor = editorRef.current
-    if (!editor) return []
-
-    const segments: Segment[] = []
-    // Track whether the editor holds any real content (text/chip) or a sentinel
-    // <br> that renderSegmentsToDOM added. When it holds neither, any <br> nodes
-    // present are the browser's filler <br> (see the empty-editor check below).
-    let hasRealContent = false
-    let hasSentinel = false
-
-    for (let i = 0; i < editor.childNodes.length; i++) {
-      const node = editor.childNodes[i]
-
-      if (node.nodeType === Node.TEXT_NODE) {
-        const text = node.textContent ?? ''
-        if (text) {
-          segments.push({ type: 'text', text })
-          hasRealContent = true
-        }
-      } else if (isChipElement(node)) {
-        const chip = chipNodeToSegment(node)
-        if (chip) {
-          segments.push(chip)
-          hasRealContent = true
-        }
-      } else if (isBRElement(node)) {
-        if (node.dataset.sentinel) {
-          hasSentinel = true
-          continue // skip sentinel <br>
-        }
-        segments.push({ type: 'text', text: '\n' })
-      } else if (isHTMLElement(node)) {
-        // Unknown element — extract text content
-        const text = node.textContent ?? ''
-        if (text) {
-          segments.push({ type: 'text', text })
-          hasRealContent = true
-        }
-      }
-    }
-
-    // When the user empties the editor (types something, then deletes it all),
-    // the browser leaves a lone filler <br> so the contentEditable block stays
-    // visible and focusable. Reading that <br> as a "\n" text segment would make
-    // `value` permanently non-empty and keep the placeholder hidden forever.
-    // A newline we actually rendered always carries surrounding text/chip
-    // content or a trailing sentinel <br>, so when neither is present the only
-    // <br> nodes are filler and the editor is genuinely empty.
-    if (!hasRealContent && !hasSentinel) return []
-
-    return segments
-  }, [])
+  const readSegmentsFromDOM = useCallback(
+    (): Segment[] =>
+      editorRef.current ? scanEditorDOM(editorRef.current, null, false).segments : [],
+    [],
+  )
 
   /**
    * Adding or removing a code fence flips every line below it between code and
@@ -568,21 +508,11 @@ export function usePromptArea({
       const savedScrollTop = editor.scrollTop
 
       // Clear DOM safely (no innerHTML assignment)
-      while (editor.firstChild) {
-        editor.removeChild(editor.firstChild)
-      }
+      editor.replaceChildren()
 
       for (const seg of segments) {
         if (seg.type === 'text') {
-          const lines = seg.text.split('\n')
-          for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
-            if (lines[lineIdx]) {
-              editor.appendChild(document.createTextNode(lines[lineIdx]))
-            }
-            if (lineIdx < lines.length - 1) {
-              editor.appendChild(document.createElement('br'))
-            }
-          }
+          appendLines(editor, seg.text)
         } else {
           // Render chip as non-editable span
           const chip = document.createElement('span')
@@ -602,7 +532,7 @@ export function usePromptArea({
             chipStyle === 'inline' && 'prompt-area-chip--inline',
             triggerConfig?.chipClassName,
           )
-          chip.textContent = `${seg.trigger}${seg.displayText}`
+          chip.textContent = segmentText(seg)
           chip.setAttribute('role', 'button')
           chip.setAttribute('tabindex', '-1')
           editor.appendChild(chip)
@@ -642,30 +572,45 @@ export function usePromptArea({
   // (it needs runTriggerDetection, which needs buildInsertChip).
   const pushUndoRef = useRef<(segments: Segment[]) => void>(() => {})
 
-  // Builds the insertChip handed to callback/launch activations: replaces the
-  // trigger's range with a chip and notifies onChipAdd. It may run well after
-  // activation (an external picker), so the undo snapshot is read at call time.
-  const buildInsertChip = useCallback(
-    (segments: Segment[], trigger: ActiveTrigger) => (chip: Omit<ChipSegment, 'type'>) => {
-      const chipResult = resolveChip(segments, trigger, {
-        value: chip.value,
-        displayText: chip.displayText,
-        data: chip.data,
-      })
-      pushUndoRef.current(readSegmentsFromDOM())
-      onChange(chipResult.segments)
-      renderSegmentsToDOM(chipResult.segments)
-      onChipAdd?.({
-        type: 'chip',
-        trigger: trigger.config.char,
-        value: chip.value,
-        displayText: chip.displayText,
-        ...(chip.data !== undefined ? { data: chip.data } : {}),
-      })
-      const editor = editorRef.current
-      if (editor) setCursorAtOffset(editor, chipResult.cursorOffset)
+  /** Emits and draws `segments`, recording `undoBase` first when there is one. */
+  const applySegments = useCallback(
+    (segments: Segment[], cursorOffset?: number, undoBase?: Segment[]) => {
+      if (undoBase) pushUndoRef.current(undoBase)
+      onChange(segments)
+      renderSegmentsToDOM(segments, cursorOffset)
     },
-    [readSegmentsFromDOM, onChange, renderSegmentsToDOM, onChipAdd],
+    [onChange, renderSegmentsToDOM],
+  )
+
+  /** Replaces the trigger's range with a chip and puts the caret behind it. */
+  const insertTriggerChip = useCallback(
+    (
+      segments: Segment[],
+      trigger: ActiveTrigger,
+      chip: Omit<ChipSegment, 'type' | 'trigger'>,
+      undoBase = segments,
+    ) => {
+      const result = resolveChip(segments, trigger, chip)
+      applySegments(result.segments, undefined, undoBase)
+      onChipAdd?.({ type: 'chip', trigger: trigger.config.char, ...chip })
+      if (editorRef.current) setCursorAtOffset(editorRef.current, result.cursorOffset)
+    },
+    [applySegments, onChipAdd],
+  )
+
+  // Builds the insertChip handed to callback/launch activations. It may run
+  // well after activation (an external picker), so the undo snapshot is read at
+  // call time.
+  const buildInsertChip = useCallback(
+    (segments: Segment[], trigger: ActiveTrigger) =>
+      ({ value, displayText, data }: Omit<ChipSegment, 'type'>) =>
+        insertTriggerChip(
+          segments,
+          trigger,
+          { value, displayText, ...(data !== undefined && { data }) },
+          readSegmentsFromDOM(),
+        ),
+    [readSegmentsFromDOM, insertTriggerChip],
   )
 
   const runTriggerDetection = useCallback(
@@ -698,18 +643,13 @@ export function usePromptArea({
         // Position the popover at the trigger character, not the cursor.
         // Build a range at detected.startOffset so the dropdown anchors to
         // the trigger char even when the cursor has moved past it.
-        const triggerRange = createRangeAtOffset(editor, detected.startOffset)
-        if (triggerRange) {
-          // caretLineRect measures element-boundary positions too (a trigger
-          // typed right after a chip or <br>), so the popover anchors at the
-          // real trigger position instead of skipping the update. It returns
-          // null only when no geometry exists at all (jsdom) — keep the last
-          // valid rect rather than anchoring at the origin.
-          const rect = caretLineRect(triggerRange)
-          if (rect) {
-            setTriggerRect(rect)
-          }
-        }
+        // caretLineRect measures element-boundary positions too (a trigger
+        // typed right after a chip or <br>), so the popover anchors at the
+        // real trigger position instead of skipping the update. It returns
+        // null only when no geometry exists at all (jsdom) — keep the last
+        // valid rect rather than anchoring at the origin.
+        const rect = caretLineRect(createRangeAtOffset(editor, detected.startOffset))
+        if (rect) setTriggerRect(rect)
 
         // Fetch suggestions for dropdown mode
         if (detected.config.mode === 'dropdown' && detected.config.onSearch) {
@@ -775,7 +715,8 @@ export function usePromptArea({
     onFilesAdd,
     takePendingUndoBase,
   })
-  useEffect(() => {
+  // A layout effect, so it is in place before a parent's effects use the handle.
+  useIsomorphicLayoutEffect(() => {
     pushUndoRef.current = events.pushUndo
   }, [events.pushUndo])
 
@@ -863,26 +804,35 @@ export function usePromptArea({
     const afterComposition = postCompositionUndo.current
     postCompositionUndo.current = null
 
-    // The branches that return early still have to settle that claim: push
-    // the base when compositionend did not already and the content really
-    // moved away from it. The base was read by readSegmentsFromDOM, which
-    // splits decoration elements into their own segments where the scanner
-    // merges them, so identical content compares equal only as plain text.
-    const settleClaimedUndo = (finalText: string) => {
-      if (!afterComposition || afterComposition.pushed) return
-      if (segmentsToPlainText(afterComposition.base) !== finalText) {
+    const editor = editorRef.current
+    if (!editor) return
+
+    // For the branches that redraw the editor and return early. They still have
+    // to settle that claim: push the base when compositionend did not already
+    // and the content really moved away from it. The base was read by
+    // readSegmentsFromDOM, which splits decoration elements into their own
+    // segments where the scanner merges them, so identical content compares
+    // equal only as plain text.
+    const replaceContent = (segments: Segment[], cursorPos: number) => {
+      const plainText = segmentsToPlainText(segments)
+      if (
+        afterComposition &&
+        !afterComposition.pushed &&
+        segmentsToPlainText(afterComposition.base) !== plainText
+      ) {
         events.pushUndo(afterComposition.base)
       }
+      lastRenderedValue.current = segments
+      applySegments(segments, cursorPos)
+      runTriggerDetection({ segments, plainText, cursorPos })
     }
-
-    const editor = editorRef.current
 
     // One snapshot of the selection, read BEFORE any DOM mutation below —
     // stripping the decoration elements detaches the selection's anchor node
     // and would lose the position. The scan resolves it into an offset and the
     // scoped-decoration branch reuses the same boundary point, so a keystroke
     // reads the selection once.
-    const selRange = editor ? getSelectionRange() : null
+    const selRange = getSelectionRange()
 
     // One scan produces the segment model, the plain text, and the caret
     // offset every branch below needs. Only when the browser inserted an
@@ -890,30 +840,17 @@ export function usePromptArea({
     // does the legacy normalize-then-read path run — it rewrites the DOM to
     // the flat shape first, because unwrapping those elements changes the
     // plain text.
-    let segments: Segment[] = []
-    let plainText = ''
-    let savedCursorOffset: number | null = null
-    let domNormalized = false
-    // Line scoping is only trustworthy when the DOM holds nothing but our own
-    // flat shapes and every newline is a real <br> (a literal "\n" inside a
-    // text node would put line content out of the caret line's node range).
-    let scopedEligible = false
-    if (editor) {
-      const scan = scanEditorDOM(
-        editor,
-        selRange ? { node: selRange.startContainer, offset: selRange.startOffset } : null,
-      )
-      savedCursorOffset = scan.cursorOffset
-      if (scan.sawForeignElement) {
-        normalizeEditorDOM(editor)
-        domNormalized = true
-        segments = readSegmentsFromDOM()
-        plainText = segmentsToPlainText(segments)
-      } else {
-        segments = scan.segments
-        plainText = scan.plainText
-        scopedEligible = !scan.sawNewlineInText
-      }
+    const scan = scanEditorDOM(
+      editor,
+      selRange && { node: selRange.startContainer, offset: selRange.startOffset },
+    )
+    let { segments, plainText } = scan
+    const savedCursorOffset = scan.cursorOffset
+    const domNormalized = scan.sawForeignElement
+    if (domNormalized) {
+      normalizeEditorDOM(editor)
+      segments = readSegmentsFromDOM()
+      plainText = segmentsToPlainText(segments)
     }
 
     // Enforce maxLength: if the edit pushed the editor past the cap, truncate
@@ -924,45 +861,26 @@ export function usePromptArea({
     // foreign-element normalize, the DOM (and possibly the text, via block
     // unwrapping) changed, so measure the caret fresh — as the pre-scan
     // implementation did.
-    if (maxLength != null && editor && plainText.length > maxLength) {
+    if (maxLength != null && plainText.length > maxLength) {
       const caret = domNormalized ? getCursorOffset(editor) : savedCursorOffset
-      const truncated = truncateSegmentsToLength(segments, maxLength)
-      const truncatedText = segmentsToPlainText(truncated)
-      settleClaimedUndo(truncatedText)
-      lastRenderedValue.current = truncated
-      onChange(truncated)
-      renderSegmentsToDOM(truncated)
-      const clamped = caret != null ? Math.min(caret, maxLength) : maxLength
-      setCursorAtOffset(editor, clamped)
-      runTriggerDetection({
-        segments: truncated,
-        plainText: truncatedText,
-        cursorPos: clamped,
-      })
+      replaceContent(
+        truncateSegmentsToLength(segments, maxLength),
+        Math.min(caret ?? maxLength, maxLength),
+      )
       return
     }
 
     // Check for list auto-formatting (e.g., "- " -> "bullet ")
-    if (markdownEnabled && normalizeBullets && editor && savedCursorOffset !== null) {
+    if (markdownEnabled && normalizeBullets && savedCursorOffset !== null) {
       const formatted = autoFormatListPrefix(segments, savedCursorOffset, plainText)
       if (formatted) {
-        const formattedText = segmentsToPlainText(formatted.segments)
-        settleClaimedUndo(formattedText)
-        lastRenderedValue.current = formatted.segments
-        onChange(formatted.segments)
-        renderSegmentsToDOM(formatted.segments)
-        setCursorAtOffset(editor, formatted.cursorOffset)
-        runTriggerDetection({
-          segments: formatted.segments,
-          plainText: formattedText,
-          cursorPos: formatted.cursorOffset,
-        })
+        replaceContent(formatted.segments, formatted.cursorOffset)
         return
       }
     }
 
     // Native structural edits (e.g. a Backspace that deleted or merged a list
-    // row) bypass applyEditResult, so rebuild ordered-list numbering here too.
+    // row) bypass applyEdit, so rebuild ordered-list numbering here too.
     // handleInput fires on every keystroke, so gate on a genuine ordered-list
     // run — this renumbers a real list (1,2,4 → 1,2,3) but leaves incidental
     // numeric prose ("1985. Born / 2020. Died") untouched.
@@ -1026,75 +944,66 @@ export function usePromptArea({
     // scoped to the caret's <br>-delimited line: a native single-caret edit
     // can only have touched that line, and every decoration is line-local, so
     // the other lines' decorations are still exactly what a full pass would
-    // produce. Anything that makes the scope uncertain (foreign elements,
-    // literal newlines in text, no collapsed in-editor selection) falls back
-    // to the full normalize + decorate.
-    let finalCursor = savedCursorOffset
-    if (editor) {
-      if (renumberedCursor !== null) {
-        renderSegmentsToDOM(nextSegments)
-        setCursorAtOffset(editor, renumberedCursor)
-        finalCursor = renumberedCursor
+    // produce. Anything that makes the scope uncertain falls back to the full
+    // normalize + decorate: foreign elements, a literal "\n" inside a text node
+    // (it puts line content out of the caret line's node range), or no collapsed
+    // in-editor selection.
+    if (renumberedCursor !== null) {
+      renderSegmentsToDOM(nextSegments, renumberedCursor)
+    } else {
+      // Whether the caret still has to be re-established. The browser
+      // already left it at savedCursorOffset when it applied the native
+      // edit, so the restore is only load-bearing when the decoration cycle
+      // replaced the nodes it was anchored in — and it is not free: it walks
+      // the document to map the offset back to a node, then hands the engine
+      // a new selection range, both of which cost O(document).
+      //
+      // Skipping is only provably identical when the caret sits in a text
+      // node: the offset then maps back to that same node at that same
+      // offset. Any other anchor (inside a chip, at an element boundary)
+      // can resolve to a different-but-equivalent spot, and re-placing it is
+      // what normalizes that — so those keep the restore. So does offset 0
+      // on a decorated line, where the end of the decoration before it is
+      // the same position.
+      let needsCaretRestore = true
+      const bounds =
+        !domNormalized && !scan.sawNewlineInText && !imeDirty.current && selRange?.collapsed
+          ? findLineBounds(editor, selRange.startContainer, selRange.startOffset)
+          : null
+      if (selRange && bounds) {
+        // Read ahead of the mutation, which moves a live range.
+        const { startContainer, startOffset } = selRange
+        const { mutated, decorated } = redecorateLine(
+          editor,
+          markdownEnabled,
+          headingsEnabled,
+          bounds,
+          isInsideCodeBlock(nextPlainText, savedCursorOffset ?? 0),
+        )
+        restyleCodeBelow(editor, nextPlainText, savedCursorOffset ?? 0, bounds)
+        needsCaretRestore =
+          mutated || !isTextNode(startContainer) || (decorated && startOffset === 0)
       } else {
-        let scoped = false
-        // Whether the caret still has to be re-established. The browser
-        // already left it at savedCursorOffset when it applied the native
-        // edit, so the restore is only load-bearing when the decoration cycle
-        // replaced the nodes it was anchored in — and it is not free: it walks
-        // the document to map the offset back to a node, then hands the engine
-        // a new selection range, both of which cost O(document).
-        //
-        // Skipping is only provably identical when the caret sits in a text
-        // node: the offset then maps back to that same node at that same
-        // offset. Any other anchor (inside a chip, at an element boundary)
-        // can resolve to a different-but-equivalent spot, and re-placing it is
-        // what normalizes that — so those keep the restore. So does offset 0
-        // on a decorated line, where the end of the decoration before it is
-        // the same position.
-        let needsCaretRestore = true
-        if (scopedEligible && !imeDirty.current) {
-          if (selRange && selRange.collapsed && editor.contains(selRange.startContainer)) {
-            const bounds = findLineBounds(editor, selRange.startContainer, selRange.startOffset)
-            if (bounds) {
-              // Read ahead of the mutation, which moves a live range.
-              const { startContainer, startOffset } = selRange
-              const { mutated, decorated } = redecorateLine(
-                editor,
-                markdownEnabled,
-                headingsEnabled,
-                bounds,
-                isInsideCodeBlock(nextPlainText, savedCursorOffset ?? 0),
-              )
-              restyleCodeBelow(editor, nextPlainText, savedCursorOffset ?? 0, bounds)
-              scoped = true
-              needsCaretRestore =
-                mutated || !isTextNode(startContainer) || (decorated && startOffset === 0)
-            }
-          }
-        }
-        if (!scoped) {
-          if (!domNormalized) {
-            normalizeEditorDOM(editor)
-          }
-          decorateEditor(editor, markdownEnabled, headingsEnabled)
-          imeDirty.current = false
-        }
-        if (savedCursorOffset !== null && needsCaretRestore) {
-          // scroll: false — this placement only re-establishes the caret that
-          // native editing just revealed, and the correction's layout read
-          // would force a reflow on every keystroke.
-          setCursorAtOffset(editor, savedCursorOffset, { scroll: false })
-        }
+        if (!domNormalized) normalizeEditorDOM(editor)
+        decorateEditor(editor, markdownEnabled, headingsEnabled)
+        imeDirty.current = false
+      }
+      if (savedCursorOffset !== null && needsCaretRestore) {
+        // scroll: false — this placement only re-establishes the caret that
+        // native editing just revealed, and the correction's layout read
+        // would force a reflow on every keystroke.
+        setCursorAtOffset(editor, savedCursorOffset, { scroll: false })
       }
     }
 
     runTriggerDetection({
       segments: nextSegments,
       plainText: nextPlainText,
-      cursorPos: finalCursor,
+      cursorPos: renumberedCursor ?? savedCursorOffset,
     })
   }, [
     onChange,
+    applySegments,
     readSegmentsFromDOM,
     runTriggerDetection,
     renderSegmentsToDOM,
@@ -1141,10 +1050,12 @@ export function usePromptArea({
           const ripple = document.createElement('span')
           ripple.className = 'prompt-area-chip-ripple'
           const size = Math.max(rect.width, rect.height)
-          ripple.style.width = `${size}px`
-          ripple.style.height = `${size}px`
-          ripple.style.left = `${e.clientX - rect.left - size / 2}px`
-          ripple.style.top = `${e.clientY - rect.top - size / 2}px`
+          Object.assign(ripple.style, {
+            width: `${size}px`,
+            height: `${size}px`,
+            left: `${e.clientX - rect.left - size / 2}px`,
+            top: `${e.clientY - rect.top - size / 2}px`,
+          })
           node.appendChild(ripple)
           ripple.addEventListener('animationend', () => ripple.remove())
 
@@ -1167,11 +1078,7 @@ export function usePromptArea({
               config.mode === 'dropdown' &&
               config.onSearch
             ) {
-              const childIdx = indexOfChildNode(editor, node)
-              editingChip.current = {
-                chip,
-                segIndex: domChildIndexToSegmentIndex(editor, childIdx),
-              }
+              editingChip.current = { chip, segIndex: segmentIndexOfNode(editor, node) }
               openChipNode.current = node
               setActiveTrigger({ config, startOffset: 0, query: '' })
               setSelectedSuggestionIndex(0)
@@ -1200,233 +1107,23 @@ export function usePromptArea({
     // than an ended composition's trailing event.
     postCompositionUndo.current = null
 
-    const target = e.target
-    const editor = editorRef.current
-    if (!editor || !(target instanceof Node)) {
-      suppressReopenChip.current = null
-      return
-    }
-
-    let node: Node | null = target
-    while (node && node !== editor) {
-      if (isChipElement(node)) {
-        suppressReopenChip.current = openChipNode.current === node ? node : null
-        return
-      }
-      node = node.parentNode
-    }
-    suppressReopenChip.current = null
+    const openChip = openChipNode.current
+    suppressReopenChip.current =
+      openChip && e.target instanceof Node && openChip.contains(e.target) ? openChip : null
   }, [])
-
-  // -----------------------------------------------------------------------
-  // Remove a chip node from DOM and sync model
-  // -----------------------------------------------------------------------
-
-  const removeChipNodeFromDOM = useCallback(
-    (editor: HTMLElement, chipNode: HTMLElement): boolean => {
-      const segments = readSegmentsFromDOM()
-      const chipIdx = indexOfChildNode(editor, chipNode)
-      if (chipIdx === -1) return false
-
-      const segIdx = domChildIndexToSegmentIndex(editor, chipIdx)
-      const deletedChip = segments[segIdx]
-      const newSegments = removeChipAtIndex(segments, segIdx)
-      events.pushUndo(segments)
-      onChange(newSegments)
-      renderSegmentsToDOM(newSegments, segmentsToPlainText(segments.slice(0, segIdx)).length)
-
-      if (deletedChip?.type === 'chip') {
-        onChipDelete?.(deletedChip)
-      }
-
-      return true
-    },
-    [readSegmentsFromDOM, events, onChange, renderSegmentsToDOM, onChipDelete],
-  )
-
-  // -----------------------------------------------------------------------
-  // Revert an auto-resolved chip back to plain text
-  // -----------------------------------------------------------------------
-
-  const revertChipNodeToText = useCallback(
-    (editor: HTMLElement, chipNode: HTMLElement): boolean => {
-      const segments = readSegmentsFromDOM()
-      const chipIdx = indexOfChildNode(editor, chipNode)
-      if (chipIdx === -1) return false
-
-      const segIdx = domChildIndexToSegmentIndex(editor, chipIdx)
-      const revertedChip = segments[segIdx]
-      const result = revertChipAtIndex(segments, segIdx)
-      if (!result) return false
-
-      // The caret goes to the end of the reverted text.
-      const targetOffset =
-        segmentsToPlainText(segments.slice(0, segIdx)).length + result.revertedText.length
-
-      events.pushUndo(segments)
-      onChange(result.segments)
-      renderSegmentsToDOM(result.segments, targetOffset)
-
-      if (revertedChip?.type === 'chip') {
-        onChipDelete?.(revertedChip)
-      }
-
-      return true
-    },
-    [readSegmentsFromDOM, events, onChange, renderSegmentsToDOM, onChipDelete],
-  )
-
-  // -----------------------------------------------------------------------
-  // Chip backspace (delete chip behind cursor as whole unit)
-  // -----------------------------------------------------------------------
-
-  const handleChipBackspace = useCallback((): boolean => {
-    const editor = editorRef.current
-    if (!editor) return false
-
-    const range = getSelectionRange()
-    if (!range || !range.collapsed) return false
-
-    const node = range.startContainer
-    const offset = range.startOffset
-
-    // Case 1: cursor is at the editor level (between child nodes)
-    if (node === editor && offset > 0) {
-      const prevChild = editor.childNodes[offset - 1]
-      if (prevChild && isChipElement(prevChild)) {
-        if (getChipAutoResolved(prevChild)) {
-          return revertChipNodeToText(editor, prevChild)
-        }
-        return removeChipNodeFromDOM(editor, prevChild)
-      }
-    }
-
-    // Case 2: cursor is at start of a text node, check previous sibling
-    if (node.nodeType === Node.TEXT_NODE && offset === 0) {
-      const directChild = getDirectChildContaining(editor, node)
-      if (!directChild) return false
-
-      let prevSibling = directChild.previousSibling
-      while (
-        prevSibling &&
-        prevSibling.nodeType === Node.TEXT_NODE &&
-        prevSibling.textContent === ''
-      ) {
-        prevSibling = prevSibling.previousSibling
-      }
-      if (prevSibling && isChipElement(prevSibling)) {
-        if (getChipAutoResolved(prevSibling)) {
-          return revertChipNodeToText(editor, prevSibling)
-        }
-        return removeChipNodeFromDOM(editor, prevSibling)
-      }
-    }
-
-    return false
-  }, [removeChipNodeFromDOM, revertChipNodeToText])
-
-  // -----------------------------------------------------------------------
-  // Chip forward delete (delete chip in front of cursor)
-  // -----------------------------------------------------------------------
-
-  const handleChipForwardDelete = useCallback((): boolean => {
-    const editor = editorRef.current
-    if (!editor) return false
-
-    const range = getSelectionRange()
-    if (!range || !range.collapsed) return false
-
-    const node = range.startContainer
-    const offset = range.startOffset
-
-    // Case 1: cursor at the editor level
-    if (node === editor && offset < editor.childNodes.length) {
-      const nextChild = editor.childNodes[offset]
-      if (nextChild && isChipElement(nextChild)) {
-        return removeChipNodeFromDOM(editor, nextChild)
-      }
-    }
-
-    // Case 2: cursor at end of a text node, check next sibling
-    if (node.nodeType === Node.TEXT_NODE && offset === (node.textContent ?? '').length) {
-      const directChild = getDirectChildContaining(editor, node)
-      if (!directChild) return false
-
-      let nextSibling = directChild.nextSibling
-      while (
-        nextSibling &&
-        nextSibling.nodeType === Node.TEXT_NODE &&
-        nextSibling.textContent === ''
-      ) {
-        nextSibling = nextSibling.nextSibling
-      }
-      if (nextSibling && isChipElement(nextSibling)) {
-        return removeChipNodeFromDOM(editor, nextSibling)
-      }
-    }
-
-    return false
-  }, [removeChipNodeFromDOM])
-
-  // -----------------------------------------------------------------------
-  // Auto-resolve active trigger on space
-  // -----------------------------------------------------------------------
-
-  const autoResolveActiveTrigger = useCallback(
-    (trigger: ActiveTrigger) => {
-      const segments = readSegmentsFromDOM()
-      const query = trigger.query
-
-      // Create a synthetic suggestion so onSelect can customize display text
-      const syntheticSuggestion: TriggerSuggestion = {
-        value: query,
-        label: query,
-      }
-
-      const displayText = trigger.config.onSelect?.(syntheticSuggestion) ?? query
-
-      const chipData = {
-        value: query,
-        displayText: displayText || query,
-        autoResolved: true,
-      }
-      const result = resolveChip(segments, trigger, chipData)
-
-      events.pushUndo(segments)
-      onChange(result.segments)
-      renderSegmentsToDOM(result.segments)
-
-      onChipAdd?.({
-        type: 'chip',
-        trigger: trigger.config.char,
-        ...chipData,
-      })
-
-      // Position cursor after the auto-resolved chip + trailing space
-      const editor = editorRef.current
-      if (editor) {
-        setCursorAtOffset(editor, result.cursorOffset)
-      }
-
-      dismissTrigger()
-    },
-    [readSegmentsFromDOM, events, onChange, renderSegmentsToDOM, dismissTrigger, onChipAdd],
-  )
 
   // -----------------------------------------------------------------------
   // Select a suggestion from the dropdown
   // -----------------------------------------------------------------------
 
-  const selectSuggestionInternal = useCallback(
+  const selectSuggestion = useCallback(
     (suggestion: TriggerSuggestion) => {
       if (!activeTrigger) return
 
       const segments = readSegmentsFromDOM()
-      const displayText = activeTrigger.config.onSelect?.(suggestion) ?? suggestion.label
-
       const chipData = {
         value: suggestion.value,
-        displayText: displayText || suggestion.label,
+        displayText: activeTrigger.config.onSelect?.(suggestion) || suggestion.label,
         data: suggestion.data,
       }
 
@@ -1435,134 +1132,90 @@ export function usePromptArea({
       // is re-checked here (not just at open time) in case the composer
       // became disabled while the popover was still open.
       const editing = editingChip.current
-      if (editing) {
-        const editor = editorRef.current
-        if (editor && !disabled) {
-          // Re-verify the click-time index still holds the same chip — the
-          // model may have shifted (external value update, undo/redo) while
-          // the dropdown was open. If it moved, recover ONLY when exactly one
-          // chip in the document now matches trigger+value: with duplicates,
-          // guessing risks silently editing the wrong instance, which is
-          // worse than the no-op this falls back to.
-          const atIndex = segments[editing.segIndex]
-          const stillThere =
-            atIndex?.type === 'chip' &&
-            atIndex.trigger === editing.chip.trigger &&
-            atIndex.value === editing.chip.value
-          const segIdx = stillThere
-            ? editing.segIndex
-            : (() => {
-                const matches: number[] = []
-                segments.forEach((seg, i) => {
-                  if (
-                    seg.type === 'chip' &&
-                    seg.trigger === editing.chip.trigger &&
-                    seg.value === editing.chip.value
-                  ) {
-                    matches.push(i)
-                  }
-                })
-                return matches.length === 1 ? matches[0] : -1
-              })()
-          const oldChip = segIdx !== -1 ? segments[segIdx] : undefined
-
-          if (oldChip?.type === 'chip') {
-            const newChip: ChipSegment = {
-              type: 'chip',
-              trigger: activeTrigger.config.char,
-              ...chipData,
-            }
-            let newSegments = segments.map((seg, i) => (i === segIdx ? newChip : seg))
-
-            // Guarantee a real landing spot after the replaced chip, mirroring
-            // resolveChip's trailing-space convention (prompt-area-engine.ts):
-            // if the new chip is now the last segment (or directly followed by
-            // another chip), the caret would land at a bare element boundary
-            // with no text node, which some engines fail to render/snap a
-            // visible caret at.
-            const nextSeg = newSegments[segIdx + 1]
-            const insertedSpace = !nextSeg || nextSeg.type !== 'text' || nextSeg.text.length === 0
-            if (insertedSpace) {
-              newSegments = [
-                ...newSegments.slice(0, segIdx + 1),
-                { type: 'text', text: ' ' },
-                ...newSegments.slice(segIdx + 1),
-              ]
-            }
-
-            events.pushUndo(segments)
-            onChange(newSegments)
-            renderSegmentsToDOM(newSegments)
-
-            // Same value + display text + data: treat as a no-op confirmation
-            // rather than a destructive delete+add — onChipDelete is
-            // documented as firing on backspace/forward-delete, not on
-            // re-confirming the already-selected suggestion.
-            const unchanged =
-              oldChip.value === newChip.value &&
-              oldChip.displayText === newChip.displayText &&
-              safeJsonStringify(oldChip.data) === safeJsonStringify(newChip.data)
-            if (!unchanged) {
-              onChipDelete?.(oldChip)
-              onChipAdd?.(newChip)
-            }
-
-            // +1 when a space was inserted, matching resolveChip's own
-            // "+1 accounts for the trailing space after the chip" placement —
-            // landing exactly at the chip's end would put the caret at the
-            // same bare element boundary the inserted space exists to avoid.
-            const caretOffset =
-              segmentsToPlainText(newSegments.slice(0, segIdx + 1)).length + (insertedSpace ? 1 : 0)
-            setCursorAtOffset(editor, caretOffset)
-          }
-        }
-
-        dismissTrigger()
-        setTimeout(() => {
-          editorRef.current?.focus()
-        }, 0)
-        return
-      }
-
-      const result = resolveChip(segments, activeTrigger, chipData)
-
-      events.pushUndo(segments)
-      onChange(result.segments)
-      renderSegmentsToDOM(result.segments)
-
-      onChipAdd?.({
-        type: 'chip',
-        trigger: activeTrigger.config.char,
-        ...chipData,
-      })
-
-      // Position cursor after the chip + trailing space
       const editor = editorRef.current
-      if (editor) {
-        setCursorAtOffset(editor, result.cursorOffset)
+      if (!editing) {
+        insertTriggerChip(segments, activeTrigger, chipData)
+      } else if (editor && !disabled) {
+        // Re-verify the click-time index still holds the same chip — the
+        // model may have shifted (external value update, undo/redo) while
+        // the dropdown was open. If it moved, recover ONLY when exactly one
+        // chip in the document now matches trigger+value: with duplicates,
+        // guessing risks silently editing the wrong instance, which is
+        // worse than the no-op this falls back to.
+        const isEditedChip = (seg?: Segment) =>
+          seg?.type === 'chip' &&
+          seg.trigger === editing.chip.trigger &&
+          seg.value === editing.chip.value
+        let segIdx = editing.segIndex
+        if (!isEditedChip(segments[segIdx])) {
+          const matches = segments.filter(isEditedChip)
+          segIdx = matches.length === 1 ? segments.indexOf(matches[0]) : -1
+        }
+        const oldChip = segments[segIdx]
+
+        if (oldChip?.type === 'chip') {
+          const newChip: ChipSegment = {
+            type: 'chip',
+            trigger: activeTrigger.config.char,
+            ...chipData,
+          }
+
+          // Guarantee a real landing spot after the replaced chip, mirroring
+          // resolveChip's trailing-space convention (prompt-area-engine.ts):
+          // if the new chip is now the last segment (or directly followed by
+          // another chip), the caret would land at a bare element boundary
+          // with no text node, which some engines fail to render/snap a
+          // visible caret at.
+          const nextSeg = segments[segIdx + 1]
+          const space = nextSeg?.type === 'text' && nextSeg.text ? '' : ' '
+          const newSegments = [
+            ...segments.slice(0, segIdx),
+            newChip,
+            ...plainTextToSegments(space),
+            ...segments.slice(segIdx + 1),
+          ]
+          applySegments(newSegments, undefined, segments)
+
+          // Same value + display text + data: treat as a no-op confirmation
+          // rather than a destructive delete+add — onChipDelete is
+          // documented as firing on backspace/forward-delete, not on
+          // re-confirming the already-selected suggestion.
+          const unchanged =
+            oldChip.value === newChip.value &&
+            oldChip.displayText === newChip.displayText &&
+            safeJsonStringify(oldChip.data) === safeJsonStringify(newChip.data)
+          if (!unchanged) {
+            onChipDelete?.(oldChip)
+            onChipAdd?.(newChip)
+          }
+
+          // Past the inserted space, matching resolveChip's own
+          // "+1 accounts for the trailing space after the chip" placement —
+          // landing exactly at the chip's end would put the caret at the
+          // same bare element boundary the inserted space exists to avoid.
+          setCursorAtOffset(
+            editor,
+            segmentsToPlainText(newSegments.slice(0, segIdx + 1)).length + space.length,
+          )
+        }
       }
 
       dismissTrigger()
 
       // Refocus editor after popover interaction
-      setTimeout(() => {
-        editorRef.current?.focus()
-      }, 0)
+      setTimeout(() => editorRef.current?.focus(), 0)
     },
     [
       activeTrigger,
       readSegmentsFromDOM,
-      onChange,
-      renderSegmentsToDOM,
+      applySegments,
+      insertTriggerChip,
       dismissTrigger,
       onChipAdd,
       onChipDelete,
-      events,
       disabled,
     ],
   )
-
-  const selectSuggestion = selectSuggestionInternal
 
   // Chip-click dropdown: once the empty-query suggestions arrive, preselect
   // the chip's current value so the list opens "on" the existing choice.
@@ -1586,7 +1239,9 @@ export function usePromptArea({
       ) {
         return
       }
-      if (editorRef.current) moveSelectionOutOfChips(editorRef.current)
+      const editor = editorRef.current
+      if (!editor) return
+      moveSelectionOutOfChips(editor)
 
       // Any real keydown bounds a just-ended composition's claim on the next
       // input event: Chromium's trailing input follows compositionend with no
@@ -1595,44 +1250,30 @@ export function usePromptArea({
       // the guard above so composition keydowns don't release the claim.)
       postCompositionUndo.current = null
 
-      const applyEditResult = (
-        editor: HTMLDivElement,
-        result: { segments: Segment[]; cursorOffset: number },
+      const applyEdit = (
+        before: Segment[],
+        { segments, cursorOffset }: { segments: Segment[]; cursorOffset: number },
       ) => {
+        events.pushUndo(before)
         // Ordered-list numbers are a projection of position: rebuild them on
         // every structural edit and remap the caret across any digit-run width
         // changes. No-op (same reference) when there are no ordered lists.
-        let { segments, cursorOffset } = result
         if (markdownEnabled) {
           const renumbered = renumberOrderedListSegments(segments)
           segments = renumbered.segments
           cursorOffset = remapOffset(cursorOffset, renumbered.edits)
         }
         lastRenderedValue.current = segments
-        onChange(segments)
-        renderSegmentsToDOM(segments)
-        setCursorAtOffset(editor, cursorOffset)
+        applySegments(segments, cursorOffset)
       }
 
-      const applyListEdit = (
-        editor: HTMLDivElement,
-        before: Segment[],
-        result: { segments: Segment[]; cursorOffset: number },
-      ) => {
-        events.pushUndo(before)
-        applyEditResult(editor, result)
-      }
-
-      const tryListContinuation = (editor: HTMLDivElement): boolean => {
-        if (!markdownEnabled) return false
-        const segments = readSegmentsFromDOM()
+      const tryListContinuation = (): boolean => {
         const cursorPos = getCursorOffset(editor)
-        if (cursorPos === null) return false
-        const plainText = segmentsToPlainText(segments)
-        if (!getListContext(plainText, cursorPos)) return false
+        if (!markdownEnabled || cursorPos === null) return false
+        const segments = readSegmentsFromDOM()
         const result = insertListContinuation(segments, cursorPos)
-        if (result) applyListEdit(editor, segments, result)
-        return true
+        if (result) applyEdit(segments, result)
+        return !!result
       }
 
       // 1. Flush pending undo debounce so Cmd+Z has the latest checkpoint
@@ -1652,22 +1293,16 @@ export function usePromptArea({
         (e.key === 'b' || e.key === 'i')
       ) {
         e.preventDefault()
-        const editor = editorRef.current
-        if (!editor) return
-
         const offsets = getSelectionOffsets(editor)
-        if (!offsets || offsets.start === offsets.end) return
+        if (!offsets) return
 
+        const segments = readSegmentsFromDOM()
         const marker = e.key === 'b' ? '**' : '*'
-        const currentSegments = readSegmentsFromDOM()
-        events.pushUndo(currentSegments)
-
-        const result = toggleMarkdownWrap(currentSegments, offsets.start, offsets.end, marker)
+        const result = toggleMarkdownWrap(segments, offsets.start, offsets.end, marker)
         if (!result) return
 
         lastRenderedValue.current = result.segments
-        onChange(result.segments)
-        renderSegmentsToDOM(result.segments)
+        applySegments(result.segments, undefined, segments)
         setSelectionAtOffsets(editor, result.selectionStart, result.selectionEnd)
         return
       }
@@ -1680,24 +1315,21 @@ export function usePromptArea({
       // wants one after the external selection.
       if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key.length === 1) {
         const launcher = triggers.find((t) => t.mode === 'launch' && t.char === e.key)
-        const editor = editorRef.current
-        if (launcher?.onActivate && editor) {
-          const cursorPos = getCursorOffset(editor)
-          if (cursorPos !== null) {
-            const segments = readSegmentsFromDOM()
-            const plainText = segmentsToPlainText(segments)
-            if (isValidTriggerPosition(plainText, cursorPos, launcher.position)) {
-              e.preventDefault()
-              launcher.onActivate({
-                text: plainText,
-                cursorPosition: cursorPos,
-                insertChip: buildInsertChip(
-                  replaceTextRange(segments, cursorPos, cursorPos, launcher.char),
-                  { config: launcher, startOffset: cursorPos, query: '' },
-                ),
-              })
-              return
-            }
+        const cursorPos = launcher?.onActivate ? getCursorOffset(editor) : null
+        if (launcher?.onActivate && cursorPos !== null) {
+          const segments = readSegmentsFromDOM()
+          const plainText = segmentsToPlainText(segments)
+          if (isValidTriggerPosition(plainText, cursorPos, launcher.position)) {
+            e.preventDefault()
+            launcher.onActivate({
+              text: plainText,
+              cursorPosition: cursorPos,
+              insertChip: buildInsertChip(
+                replaceTextRange(segments, cursorPos, cursorPos, launcher.char),
+                { config: launcher, startOffset: cursorPos, query: '' },
+              ),
+            })
+            return
           }
         }
       }
@@ -1717,26 +1349,20 @@ export function usePromptArea({
           suggestionsError !== null ||
           !!activeTrigger.config.emptyMessage)
       if (dropdownVisible) {
-        if (e.key === 'ArrowDown') {
+        const isDown = e.key === 'ArrowDown'
+        if (isDown || e.key === 'ArrowUp') {
           e.preventDefault()
           if (suggestions.length > 0) {
-            setSelectedSuggestionIndex((prev) => Math.min(prev + 1, suggestions.length - 1))
-          }
-          return
-        }
-        if (e.key === 'ArrowUp') {
-          e.preventDefault()
-          if (suggestions.length > 0) {
-            setSelectedSuggestionIndex((prev) => Math.max(prev - 1, 0))
+            setSelectedSuggestionIndex((prev) =>
+              isDown ? Math.min(prev + 1, suggestions.length - 1) : Math.max(prev - 1, 0),
+            )
           }
           return
         }
         if (e.key === 'Enter' || e.key === 'Tab') {
           e.preventDefault()
           const selected = suggestions[selectedSuggestionIndex]
-          if (selected) {
-            selectSuggestionInternal(selected)
-          }
+          if (selected) selectSuggestion(selected)
           return
         }
         if (e.key === 'Escape') {
@@ -1747,52 +1373,48 @@ export function usePromptArea({
       }
 
       // 2.5. Auto-resolve on Space when trigger has resolveOnSpace
-      if (e.key === ' ' && activeTrigger && activeTrigger.config.resolveOnSpace) {
-        const query = activeTrigger.query.trim()
-        if (query.length > 0) {
-          e.preventDefault()
-          autoResolveActiveTrigger(activeTrigger)
-          return
-        }
+      if (e.key === ' ' && activeTrigger?.config.resolveOnSpace && activeTrigger.query.trim()) {
+        e.preventDefault()
+        const { query, config } = activeTrigger
+        insertTriggerChip(readSegmentsFromDOM(), activeTrigger, {
+          value: query,
+          // A synthetic suggestion lets onSelect customize the display text
+          displayText: config.onSelect?.({ value: query, label: query }) || query,
+          autoResolved: true,
+        })
+        dismissTrigger()
+        return
       }
 
       // 2.55. Caret movement next to a chip, where browsers go astray
-      if (editorRef.current && moveCaretByKey(editorRef.current, e)) {
+      if (moveCaretByKey(editor, e)) {
         e.preventDefault()
         return
       }
 
       // 2.6. Tab/Shift+Tab for list indentation (only when trigger dropdown is NOT open)
       if (markdownEnabled && e.key === 'Tab' && !activeTrigger) {
-        const editor = editorRef.current
-        if (editor) {
-          const segments = readSegmentsFromDOM()
-          const plainText = segmentsToPlainText(segments)
-          const cursorPos = getCursorOffset(editor)
-          if (cursorPos !== null) {
-            const ctx = getListContext(plainText, cursorPos)
-            if (ctx) {
-              e.preventDefault()
-              const result = e.shiftKey
-                ? outdentListItem(segments, cursorPos)
-                : indentListItem(segments, cursorPos)
-              if (result) applyListEdit(editor, segments, result)
-              return
-            }
-          }
+        const cursorPos = getCursorOffset(editor)
+        const segments = readSegmentsFromDOM()
+        if (cursorPos !== null && getListContext(segmentsToPlainText(segments), cursorPos)) {
+          e.preventDefault()
+          const shiftItem = e.shiftKey ? outdentListItem : indentListItem
+          const result = shiftItem(segments, cursorPos)
+          if (result) applyEdit(segments, result)
+          return
         }
       }
 
       // Insert a newline at the model level (avoids the browser's broken
       // contentEditable behaviour near <a> elements).
-      const insertPlainNewline = (editor: HTMLDivElement): void => {
+      const insertPlainNewline = (): void => {
         const offsets = getSelectionOffsets(editor)
         if (!offsets) return
+        const { start, end } = offsets
         const scan = scanEditorDOM(editor)
         const cleanScan = !scan.sawForeignElement && !scan.sawNewlineInText
         const currentSegments = cleanScan ? scan.segments : readSegmentsFromDOM()
-        events.pushUndo(currentSegments)
-        const newSegments = replaceTextRange(currentSegments, offsets.start, offsets.end, '\n')
+        const newSegments = replaceTextRange(currentSegments, start, end, '\n')
 
         // Surgical fast path: a full renderSegmentsToDOM tears down and
         // rebuilds (and re-decorates) the entire document, which makes every
@@ -1801,31 +1423,24 @@ export function usePromptArea({
         // provably a no-op, the same end state is reachable by splitting the
         // caret's text node, inserting one <br>, and re-decorating only that
         // line's range.
-        if (
-          cleanScan &&
-          offsets.start === offsets.end &&
-          scan.segments.length > 0 &&
-          !imeDirty.current
-        ) {
-          const plainAfter =
-            scan.plainText.slice(0, offsets.start) + '\n' + scan.plainText.slice(offsets.start)
-          // Exact parity with applyEditResult, which renumbers unconditionally:
-          // the fast path is only taken when that renumber provably does
-          // nothing (renumberOrderedListLines has its own cheap no-list
-          // pre-gate, so this is string work only).
-          let renumberNoop = true
-          if (markdownEnabled) {
-            renumberNoop = renumberOrderedListSegments(newSegments, plainAfter).edits.length === 0
-          }
-          if (renumberNoop && insertNewlineSurgically(editor, offsets.start, plainAfter)) {
+        if (cleanScan && start === end && scan.segments.length > 0 && !imeDirty.current) {
+          const plainAfter = scan.plainText.slice(0, start) + '\n' + scan.plainText.slice(start)
+          // Exact parity with applyEdit, which renumbers unconditionally: the
+          // fast path is only taken when that renumber provably does nothing
+          // (renumberOrderedListLines has its own cheap no-list pre-gate, so
+          // this is string work only).
+          const renumbers =
+            markdownEnabled && renumberOrderedListSegments(newSegments, plainAfter).edits.length > 0
+          if (!renumbers && insertNewlineSurgically(start, plainAfter)) {
+            events.pushUndo(currentSegments)
             lastRenderedValue.current = newSegments
             onChange(newSegments)
-            setCursorAtOffset(editor, offsets.start + 1)
+            setCursorAtOffset(editor, start + 1)
             return
           }
         }
 
-        applyEditResult(editor, { segments: newSegments, cursorOffset: offsets.start + 1 })
+        applyEdit(currentSegments, { segments: newSegments, cursorOffset: start + 1 })
       }
 
       // The DOM half of the fast path above. Strips the caret line's
@@ -1834,22 +1449,16 @@ export function usePromptArea({
       // for a trailing newline, and re-decorates the original line's range —
       // which now spans both halves of the split. Returns false to make the
       // caller fall back to the full re-render.
-      const insertNewlineSurgically = (
-        editor: HTMLDivElement,
-        offset: number,
-        plainAfter: string,
-      ): boolean => {
+      const insertNewlineSurgically = (offset: number, plainAfter: string): boolean => {
         const selRange = getSelectionRange()
-        if (!selRange || !selRange.collapsed || !editor.contains(selRange.startContainer)) {
-          return false
-        }
-        const bounds = findLineBounds(editor, selRange.startContainer, selRange.startOffset)
+        const bounds =
+          selRange?.collapsed &&
+          findLineBounds(editor, selRange.startContainer, selRange.startOffset)
         if (!bounds) return false
 
         stripDecorationsInRange(editor, bounds)
 
         const pos = findDOMPosition(editor, offset)
-        if (!pos) return false
         // A boundary offset in front of an atomic child (a leading chip, a
         // <br> on an empty line) resolves BEFORE that element, which is where
         // the model puts the newline too, so those cases insert here. An
@@ -1860,24 +1469,19 @@ export function usePromptArea({
         // handles it.
         if (getTextOffsetAtPoint(editor, pos.node, pos.offset) !== offset) return false
 
-        const br = document.createElement('br')
+        let next: Node | null
         if (pos.node === editor) {
-          editor.insertBefore(br, editor.childNodes[pos.offset] ?? null)
+          next = editor.childNodes[pos.offset] ?? null
         } else if (isTextNode(pos.node) && pos.node.parentNode === editor) {
-          const text = pos.node.textContent ?? ''
-          if (pos.offset <= 0) {
-            editor.insertBefore(br, pos.node)
-          } else if (pos.offset >= text.length) {
-            editor.insertBefore(br, pos.node.nextSibling)
-          } else {
-            const tail = pos.node.splitText(pos.offset)
-            editor.insertBefore(br, tail)
-          }
+          if (pos.offset <= 0) next = pos.node
+          else if (pos.offset >= pos.node.length) next = pos.node.nextSibling
+          else next = pos.node.splitText(pos.offset)
         } else {
           // A position inside a nested element — shouldn't happen after the
           // strip, so let the full re-render canonicalize instead.
           return false
         }
+        editor.insertBefore(document.createElement('br'), next)
 
         // renderSegmentsToDOM's rule: a trailing real <br> needs the sentinel
         // so the final newline stays visible. Checking the actual last child
@@ -1896,31 +1500,18 @@ export function usePromptArea({
         return true
       }
 
-      // 2.8 Shift+Enter always inserts a newline (after a list-continuation check).
-      if (e.key === 'Enter' && e.shiftKey) {
+      // 3. Enter (skipping IME): continue a list, else submit, else insert a
+      // newline. Shift+Enter never submits. An unset `submitOnEnter` submits only
+      // on a fine pointer, since a touch keyboard has no Shift+Enter. Read at
+      // keydown, not render, to stay hydration-safe.
+      if (e.key === 'Enter') {
         e.preventDefault()
-        const editor = editorRef.current
-        if (editor && !tryListContinuation(editor)) insertPlainNewline(editor)
-        return
-      }
-
-      // 3. Enter without Shift (skipping IME): continue a list, else submit, else
-      // insert a newline. An unset `submitOnEnter` submits only on a fine pointer,
-      // since a touch keyboard has no Shift+Enter. Read at keydown, not render, to
-      // stay hydration-safe.
-      if (e.key === 'Enter' && !e.shiftKey) {
-        const editor = editorRef.current
-        if (editor && tryListContinuation(editor)) {
-          e.preventDefault()
-          return
-        }
-        if (submitOnEnter ?? !isCoarsePrimaryPointer()) {
-          e.preventDefault()
+        if (tryListContinuation()) return
+        if (!e.shiftKey && (submitOnEnter ?? !isCoarsePrimaryPointer())) {
           onSubmit?.(readSegmentsFromDOM())
-          return
+        } else {
+          insertPlainNewline()
         }
-        e.preventDefault()
-        if (editor) insertPlainNewline(editor)
         return
       }
 
@@ -1930,51 +1521,65 @@ export function usePromptArea({
         return
       }
 
-      // 4.5 Non-collapsed selection delete (Backspace/Delete across <a> boundaries)
-      if (e.key === 'Backspace' || e.key === 'Delete') {
-        const editor = editorRef.current
-        if (editor) {
-          const offsets = getSelectionOffsets(editor)
-          if (offsets && offsets.start !== offsets.end) {
-            e.preventDefault()
-            const currentSegments = readSegmentsFromDOM()
-            events.pushUndo(currentSegments)
-            const newSegments = replaceTextRange(currentSegments, offsets.start, offsets.end, '')
-            applyEditResult(editor, { segments: newSegments, cursorOffset: offsets.start })
-            runTriggerDetection()
-            return
-          }
+      // Deletes the chip touching the caret as one unit. Backspace turns an
+      // auto-resolved chip back into text first.
+      const deleteAdjacentChip = (forward: boolean): boolean => {
+        const range = getSelectionRange()
+        if (!range?.collapsed) return false
+        const { startContainer: node, startOffset: offset } = range
+
+        let chipNode: Node | null | undefined
+        if (node === editor) {
+          chipNode = editor.childNodes[forward ? offset : offset - 1]
+        } else if (isTextNode(node) && offset === (forward ? node.length : 0)) {
+          const directChild = getDirectChildContaining(editor, node)
+          chipNode = directChild && getVisibleSibling(directChild, forward)
         }
+        if (!chipNode || !isChipElement(chipNode)) return false
+
+        const segments = readSegmentsFromDOM()
+        const segIdx = segmentIndexOfNode(editor, chipNode)
+        const chip = segments[segIdx]
+        const start = segmentsToPlainText(segments.slice(0, segIdx)).length
+        if (!forward && getChipAutoResolved(chipNode)) {
+          const reverted = revertChipAtIndex(segments, segIdx)
+          if (!reverted) return false
+          // The caret goes to the end of the reverted text.
+          applySegments(reverted.segments, start + reverted.revertedText.length, segments)
+        } else {
+          applySegments(removeChipAtIndex(segments, segIdx), start, segments)
+        }
+        if (chip?.type === 'chip') onChipDelete?.(chip)
+        return true
       }
 
-      // 5. Backspace: check list prefix removal, then chip deletion
-      if (e.key === 'Backspace') {
-        const editor = editorRef.current
-        if (editor) {
-          const segments = readSegmentsFromDOM()
-          const cursorPos = getCursorOffset(editor)
-          if (markdownEnabled && cursorPos !== null) {
-            const result = removeListPrefix(segments, cursorPos)
-            if (result) {
-              e.preventDefault()
-              applyListEdit(editor, segments, result)
-              runTriggerDetection()
-              return
-            }
-          }
-        }
-        if (handleChipBackspace()) {
-          e.preventDefault()
-          runTriggerDetection()
-          return
-        }
+      // Deletes the selection (the browser breaks these across <a> boundaries),
+      // or on Backspace the list prefix before the caret.
+      const deleteSelectionOrPrefix = (isBackspace: boolean): boolean => {
+        const offsets = getSelectionOffsets(editor)
+        if (!offsets) return false
+        const { start, end } = offsets
+        // A plain key press deletes natively, without reading the document.
+        if (start === end && !(isBackspace && markdownEnabled)) return false
+
+        const segments = readSegmentsFromDOM()
+        const result =
+          start === end
+            ? removeListPrefix(segments, start)
+            : { segments: replaceTextRange(segments, start, end, ''), cursorOffset: start }
+        if (!result) return false
+        // Before the callbacks run, so a throwing one can't let the browser delete too.
+        e.preventDefault()
+        applyEdit(segments, result)
+        return true
       }
 
-      // 6. Delete (forward): delete chip as whole unit
-      if (e.key === 'Delete' && handleChipForwardDelete()) {
+      // 5. Backspace/Delete
+      const isBackspace = e.key === 'Backspace'
+      if (isBackspace || e.key === 'Delete') {
+        if (!deleteSelectionOrPrefix(isBackspace) && !deleteAdjacentChip(!isBackspace)) return
         e.preventDefault()
         runTriggerDetection()
-        return
       }
     },
     [
@@ -1988,16 +1593,15 @@ export function usePromptArea({
       onEscape,
       readSegmentsFromDOM,
       onChange,
-      renderSegmentsToDOM,
+      applySegments,
+      insertTriggerChip,
       markdownEnabled,
       headingsEnabled,
       restyleCodeBelow,
       dismissTrigger,
-      handleChipBackspace,
-      handleChipForwardDelete,
-      autoResolveActiveTrigger,
+      onChipDelete,
       runTriggerDetection,
-      selectSuggestionInternal,
+      selectSuggestion,
       events,
       triggers,
       buildInsertChip,
@@ -2016,33 +1620,20 @@ export function usePromptArea({
       insertChip: (chip) => {
         const segments = readSegmentsFromDOM()
         const newChip: ChipSegment = { type: 'chip', ...chip }
-        const newSegments: Segment[] = [...segments, newChip, { type: 'text', text: ' ' }]
-        events.pushUndo(segments)
-        onChange(newSegments)
-        renderSegmentsToDOM(newSegments)
+        applySegments([...segments, newChip, { type: 'text', text: ' ' }], undefined, segments)
         onChipAdd?.(newChip)
       },
       getPlainText: () => segmentsToPlainText(readSegmentsFromDOM()),
       clear: () => {
         onChange([])
-        const editor = editorRef.current
-        if (editor) {
-          while (editor.firstChild) editor.removeChild(editor.firstChild)
-        }
+        editorRef.current?.replaceChildren()
         events.resetUndoHistory()
         takePendingUndoBase()
       },
-      setText: (text) => {
-        events.pushUndo(readSegmentsFromDOM())
-        const segments = plainTextToSegments(text)
-        onChange(segments)
-        renderSegmentsToDOM(segments)
-        const editor = editorRef.current
-        if (editor) setCursorAtOffset(editor, text.length)
-      },
+      setText: (text) =>
+        applySegments(plainTextToSegments(text), text.length, readSegmentsFromDOM()),
       appendText: (text) => {
         const segments = readSegmentsFromDOM()
-        events.pushUndo(segments)
         // Merge into the trailing text segment so the onChange value doesn't
         // carry two adjacent un-merged text segments.
         const last = segments[segments.length - 1]
@@ -2050,10 +1641,7 @@ export function usePromptArea({
           last?.type === 'text'
             ? [...segments.slice(0, -1), { type: 'text', text: last.text + text }]
             : [...segments, { type: 'text', text }]
-        onChange(next)
-        renderSegmentsToDOM(next)
-        const editor = editorRef.current
-        if (editor) setCursorAtOffset(editor, segmentsToPlainText(next).length)
+        applySegments(next, segmentsToPlainText(next).length, segments)
       },
       getCursorPosition: () => {
         const editor = editorRef.current
@@ -2076,66 +1664,20 @@ export function usePromptArea({
         if (editor) setSelectionAtOffsets(editor, start, end)
       },
     }),
-    [readSegmentsFromDOM, onChange, renderSegmentsToDOM, onChipAdd, events, takePendingUndoBase],
+    [readSegmentsFromDOM, onChange, applySegments, onChipAdd, events, takePendingUndoBase],
   )
 
   // -----------------------------------------------------------------------
   // Compose event handlers
   // -----------------------------------------------------------------------
 
-  const handleCompositionStart = useCallback(() => {
-    const base = takePendingUndoBase()
-    if (base) events.pushUndo(base)
-    // A new composition supersedes any unconsumed trailing-input claim from
-    // the previous one.
-    postCompositionUndo.current = null
-    compositionBaseState.current = readSegmentsFromDOM()
-    events.handleCompositionStart()
-  }, [events, readSegmentsFromDOM, takePendingUndoBase])
-
-  const handleCompositionEnd = useCallback(() => {
-    events.handleCompositionEnd()
-    handleInput()
-
-    const before = compositionBaseState.current
-    compositionBaseState.current = null
-    if (!before) {
-      // No baseline: blur already closed this session's bookkeeping and the
-      // compositionend arrived late. There is no composition undo entry to
-      // record, and the debounced group the handleInput above just opened
-      // holds the pre-composition value — cancelling it here would make the
-      // committed text un-undoable. Leave the ordinary path to record it.
-      return
-    }
-
-    // The composition owns this session's undo entry, so the debounced group
-    // handleInput opened for the commit is redundant.
-    takePendingUndoBase()
-
-    // Push the pre-composition state as the composition's single undo entry
-    // (skipped when the commit didn't change anything — or hasn't reached
-    // the DOM yet). Either way, hand the base to handleInput for the one
-    // trailing input event Chromium may still fire for this composition.
-    const pushed = !segmentsEqual(before, readSegmentsFromDOM())
-    if (pushed) events.pushUndo(before)
-    postCompositionUndo.current = { base: before, pushed }
-  }, [events, handleInput, readSegmentsFromDOM, takePendingUndoBase])
-
-  const handleBlur = useCallback(() => {
-    // Blur ends any in-flight composition (events.handleBlur resets the flag);
-    // composition undo state must not survive into a future session.
-    compositionBaseState.current = null
-    postCompositionUndo.current = null
-    events.handleBlur()
-  }, [events])
-
-  // Paste and cut edit the live DOM and emit what it now holds. Finish that DOM
-  // the way renderSegmentsToDOM would (sentinel, decorations, caret) and record
-  // it as rendered, so the value coming back is not drawn a second time.
-  // Whenever the DOM isn't simply `emitted`, leave it unrecorded: the value-sync
-  // effect then handles it as it does any other value.
-  const adoptNativeEdit = useCallback(
-    (emitted: Segment[]) => {
+  const eventHandlers = useMemo(() => {
+    // Paste and cut edit the live DOM and emit what it now holds. Finish that DOM
+    // the way renderSegmentsToDOM would (sentinel, decorations, caret) and record
+    // it as rendered, so the value coming back is not drawn a second time.
+    // Whenever the DOM isn't simply `emitted`, leave it unrecorded: the value-sync
+    // effect then handles it as it does any other value.
+    const adoptNativeEdit = (emitted: Segment[]) => {
       const editor = editorRef.current
       if (!editor || emitted.length === 0 || emitted === lastRenderedValue.current) return
       // The value-sync effect owns list-prefix normalization.
@@ -2156,12 +1698,9 @@ export function usePromptArea({
       // composition's trailing-input claim and rebases a running composition.
       postCompositionUndo.current = null
       if (events.isComposing.current) compositionBaseState.current = emitted
-    },
-    [readSegmentsFromDOM, markdownEnabled, headingsEnabled, normalizeBullets, events],
-  )
+    }
 
-  const runNativeEdit = useCallback(
-    (
+    const runNativeEdit = (
       handler: (e: React.ClipboardEvent<HTMLDivElement>) => void,
       e: React.ClipboardEvent<HTMLDivElement>,
     ) => {
@@ -2170,33 +1709,65 @@ export function usePromptArea({
       const emitted = eventEmission.current
       eventEmission.current = null
       if (emitted) adoptNativeEdit(emitted)
-    },
-    [adoptNativeEdit],
-  )
+    }
 
-  const eventHandlers = useMemo(
-    () => ({
+    return {
       onPaste: (e: React.ClipboardEvent<HTMLDivElement>) => runNativeEdit(events.handlePaste, e),
       onCopy: events.handleCopy,
       onCut: (e: React.ClipboardEvent<HTMLDivElement>) => runNativeEdit(events.handleCut, e),
       onDrop: events.handleDrop,
       onDragOver: events.handleDragOver,
-      onCompositionStart: handleCompositionStart,
-      onCompositionEnd: handleCompositionEnd,
-      onBlur: handleBlur,
-    }),
-    [
-      runNativeEdit,
-      events.handlePaste,
-      events.handleCopy,
-      events.handleCut,
-      events.handleDrop,
-      events.handleDragOver,
-      handleCompositionStart,
-      handleCompositionEnd,
-      handleBlur,
-    ],
-  )
+      onCompositionStart: () => {
+        const base = takePendingUndoBase()
+        if (base) events.pushUndo(base)
+        // A new composition supersedes any unconsumed trailing-input claim from
+        // the previous one.
+        postCompositionUndo.current = null
+        compositionBaseState.current = readSegmentsFromDOM()
+        events.handleCompositionStart()
+      },
+      onCompositionEnd: () => {
+        events.handleCompositionEnd()
+        handleInput()
+
+        const before = compositionBaseState.current
+        compositionBaseState.current = null
+        // No baseline: blur already closed this session's bookkeeping and the
+        // compositionend arrived late. There is no composition undo entry to
+        // record, and the debounced group the handleInput above just opened
+        // holds the pre-composition value — cancelling it here would make the
+        // committed text un-undoable. Leave the ordinary path to record it.
+        if (!before) return
+
+        // The composition owns this session's undo entry, so the debounced group
+        // handleInput opened for the commit is redundant.
+        takePendingUndoBase()
+
+        // Push the pre-composition state as the composition's single undo entry
+        // (skipped when the commit didn't change anything — or hasn't reached
+        // the DOM yet). Either way, hand the base to handleInput for the one
+        // trailing input event Chromium may still fire for this composition.
+        const pushed = !segmentsEqual(before, readSegmentsFromDOM())
+        if (pushed) events.pushUndo(before)
+        postCompositionUndo.current = { base: before, pushed }
+      },
+      onBlur: () => {
+        // Blur ends any in-flight composition (events.handleBlur resets the flag);
+        // composition undo state must not survive into a future session.
+        compositionBaseState.current = null
+        postCompositionUndo.current = null
+        events.handleBlur()
+      },
+    }
+  }, [
+    readSegmentsFromDOM,
+    takePendingUndoBase,
+    handleInput,
+    markdownEnabled,
+    headingsEnabled,
+    normalizeBullets,
+    events,
+  ])
 
   return {
     editorRef,

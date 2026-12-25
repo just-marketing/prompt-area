@@ -2,23 +2,20 @@
  * Pure logic engine for the PromptArea component.
  * No DOM dependencies - fully testable in Node.
  */
-import type { Segment, ChipSegment, TriggerConfig, TriggerPosition, ActiveTrigger } from './types'
+import type { Segment, TriggerConfig, TriggerPosition, ActiveTrigger } from './types'
 
 // ---------------------------------------------------------------------------
 // Serialization
 // ---------------------------------------------------------------------------
 
-/**
- * Converts an array of segments to a plain text string.
- * Chips are represented as `{trigger}{displayText}` (e.g., "@Alice").
- */
+/** Plain text of one segment. A chip reads as `{trigger}{displayText}` (e.g., "@Alice"). */
+export function segmentText(seg: Segment): string {
+  return seg.type === 'text' ? seg.text : seg.trigger + seg.displayText
+}
+
+/** Converts an array of segments to a plain text string. */
 export function segmentsToPlainText(segments: Segment[]): string {
-  return segments
-    .map((seg) => {
-      if (seg.type === 'text') return seg.text
-      return `${seg.trigger}${seg.displayText}`
-    })
-    .join('')
+  return segments.map(segmentText).join('')
 }
 
 /**
@@ -41,8 +38,7 @@ export function truncateSegmentsToLength(segments: Segment[], maxLength: number)
   const result: Segment[] = []
   let length = 0
   for (const seg of segments) {
-    const segLength =
-      seg.type === 'text' ? seg.text.length : seg.trigger.length + seg.displayText.length
+    const segLength = segmentText(seg).length
     if (length + segLength <= maxLength) {
       result.push(seg)
       length += segLength
@@ -150,24 +146,8 @@ export function detectActiveTrigger(
   for (let i = cursorPos - 1; i >= 0; i--) {
     const char = text[i]
 
-    // If we hit whitespace before finding a trigger, check if this whitespace
-    // is immediately followed by a trigger character
-    if (isInlineWhitespace(char)) {
-      // The character after this whitespace could be a trigger
-      if (i + 1 < cursorPos) {
-        const nextChar = text[i + 1]
-        const matchingTrigger = triggerByChar.get(nextChar)
-        if (matchingTrigger && isValidTriggerPosition(text, i + 1, matchingTrigger.position)) {
-          return {
-            config: matchingTrigger,
-            startOffset: i + 1,
-            query: text.slice(i + 2, cursorPos),
-          }
-        }
-      }
-      // No trigger found after this whitespace, stop searching
-      return null
-    }
+    // The trigger word has ended, and every character in it was checked
+    if (isInlineWhitespace(char)) return null
 
     // Check if this character is a trigger character
     const matchingTrigger = triggerByChar.get(char)
@@ -187,7 +167,7 @@ export function detectActiveTrigger(
 export function isInsideChip(segments: Segment[], offset: number): boolean {
   let end = 0
   for (const seg of segments) {
-    end += seg.type === 'text' ? seg.text.length : seg.trigger.length + seg.displayText.length
+    end += segmentText(seg).length
     if (offset < end) return seg.type === 'chip'
   }
   return false
@@ -218,60 +198,35 @@ export function resolveChip(
   const newSegments: Segment[] = []
   let offset = 0
 
+  const trigger = activeTrigger.config.char
+
   for (const seg of segments) {
-    if (seg.type === 'chip') {
-      const chipText = `${seg.trigger}${seg.displayText}`
-      const chipStart = offset
-      const chipEnd = offset + chipText.length
+    const segStart = offset
+    offset += segmentText(seg).length
 
-      // If the trigger range overlaps with this chip, something is wrong.
-      // Chips should not be partially replaced.
-      if (chipEnd <= triggerStart || chipStart >= triggerEnd) {
-        newSegments.push(seg)
-      }
-      offset = chipEnd
-    } else {
-      const textStart = offset
-      const textEnd = offset + seg.text.length
-
-      if (textEnd <= triggerStart) {
-        // Entirely before the trigger - keep as-is
-        newSegments.push(seg)
-      } else if (textStart >= triggerEnd) {
-        // Entirely after the trigger - keep as-is
-        newSegments.push(seg)
-      } else {
-        // This text segment contains (part of) the trigger range
-        const beforeText = seg.text.slice(0, Math.max(0, triggerStart - textStart))
-        const afterText = seg.text.slice(Math.min(seg.text.length, triggerEnd - textStart))
-
-        if (beforeText) {
-          newSegments.push({ type: 'text', text: beforeText })
-        }
-
-        const newChip: ChipSegment = {
+    if (offset <= triggerStart || segStart >= triggerEnd) {
+      // Entirely before or after the trigger - keep as-is
+      newSegments.push(seg)
+    } else if (seg.type === 'text') {
+      // This text segment contains (part of) the trigger range. A chip in the
+      // range is dropped: chips should not be partially replaced.
+      newSegments.push(
+        { type: 'text', text: seg.text.slice(0, Math.max(0, triggerStart - segStart)) },
+        {
           type: 'chip',
-          trigger: activeTrigger.config.char,
+          trigger,
           value: chip.value,
           displayText: chip.displayText,
-          ...(chip.data !== undefined ? { data: chip.data } : {}),
-          ...(chip.autoResolved ? { autoResolved: true } : {}),
-        }
-        newSegments.push(newChip)
-
-        // Add trailing space after chip, then any remaining text
-        if (afterText) {
-          newSegments.push({ type: 'text', text: ' ' + afterText.replace(/^\s/, '') })
-        } else {
-          newSegments.push({ type: 'text', text: ' ' })
-        }
-      }
-
-      offset = textEnd
+          ...(chip.data !== undefined && { data: chip.data }),
+          ...(chip.autoResolved && { autoResolved: true }),
+        },
+        // Trailing space after the chip, then any remaining text
+        { type: 'text', text: ' ' + seg.text.slice(triggerEnd - segStart).replace(/^\s/, '') },
+      )
     }
   }
 
-  // Merge adjacent text segments
+  // Merge adjacent text segments (and drop the empty ones)
   const merged = mergeAdjacentTextSegments(newSegments)
 
   // Cursor should be placed after the chip + trailing space.
@@ -279,17 +234,14 @@ export function resolveChip(
   let lastChipEndOffset = -1
   let runningOffset = 0
   for (const seg of merged) {
-    if (seg.type === 'text') {
-      runningOffset += seg.text.length
-    } else {
-      runningOffset += seg.trigger.length + seg.displayText.length
-      if (
-        seg.value === chip.value &&
-        seg.displayText === chip.displayText &&
-        seg.trigger === activeTrigger.config.char
-      ) {
-        lastChipEndOffset = runningOffset
-      }
+    runningOffset += segmentText(seg).length
+    if (
+      seg.type === 'chip' &&
+      seg.value === chip.value &&
+      seg.displayText === chip.displayText &&
+      seg.trigger === trigger
+    ) {
+      lastChipEndOffset = runningOffset
     }
   }
   // +1 accounts for the trailing space after the chip
@@ -310,8 +262,7 @@ export function resolveChip(
  * @returns New segments array with the chip removed
  */
 export function removeChipAtIndex(segments: Segment[], index: number): Segment[] {
-  if (index < 0 || index >= segments.length) return segments
-  if (segments[index].type !== 'chip') return segments
+  if (segments[index]?.type !== 'chip') return segments
 
   const result = [...segments.slice(0, index), ...segments.slice(index + 1)]
   return mergeAdjacentTextSegments(result)
@@ -329,11 +280,10 @@ export function revertChipAtIndex(
   segments: Segment[],
   index: number,
 ): { segments: Segment[]; revertedText: string } | null {
-  if (index < 0 || index >= segments.length) return null
   const seg = segments[index]
-  if (seg.type !== 'chip' || !seg.autoResolved) return null
+  if (seg?.type !== 'chip' || !seg.autoResolved) return null
 
-  const revertedText = `${seg.trigger}${seg.displayText}`
+  const revertedText = segmentText(seg)
   const result = [
     ...segments.slice(0, index),
     { type: 'text' as const, text: revertedText },
@@ -394,35 +344,30 @@ function splitTextByTriggerPatterns(
   while (i < text.length) {
     const char = text[i]
 
-    if (triggerByChar.has(char)) {
-      const isAtBoundary = i === 0 || isInlineWhitespace(text[i - 1])
+    // A valid position is always a word boundary: the start, or after whitespace.
+    const trigger = triggerByChar.get(char)
+    if (trigger && isValidTriggerPosition(text, i, trigger.position)) {
+      let end = i + 1
+      while (end < text.length && !isInlineWhitespace(text[end])) {
+        end++
+      }
 
-      if (isAtBoundary) {
-        const trigger = triggerByChar.get(char)
-        if (trigger && isValidTriggerPosition(text, i, trigger.position)) {
-          let end = i + 1
-          while (end < text.length && !isInlineWhitespace(text[end])) {
-            end++
-          }
-
-          const query = text.slice(i + 1, end)
-          // A run of the trigger itself is not a query: "## Title" is a heading.
-          if (Array.from(query).some((c) => c !== char)) {
-            // Treat both undefined and '' from onSelect as "no custom label"
-            // and fall back to the query — an empty displayText would render
-            // a blank chip.
-            const displayText = trigger.onSelect?.({ value: query, label: query }) || query
-            segments.push({
-              type: 'chip',
-              trigger: char,
-              value: query,
-              displayText,
-              autoResolved: true,
-            })
-            i = end
-            continue
-          }
-        }
+      const query = text.slice(i + 1, end)
+      // A run of the trigger itself is not a query: "## Title" is a heading.
+      if (Array.from(query).some((c) => c !== char)) {
+        // Treat both undefined and '' from onSelect as "no custom label"
+        // and fall back to the query — an empty displayText would render
+        // a blank chip.
+        const displayText = trigger.onSelect?.({ value: query, label: query }) || query
+        segments.push({
+          type: 'chip',
+          trigger: char,
+          value: query,
+          displayText,
+          autoResolved: true,
+        })
+        i = end
+        continue
       }
     }
 
@@ -458,66 +403,40 @@ export function replaceTextRange(
   replacement: string,
 ): Segment[] {
   const newSegments: Segment[] = []
+  const isInsertion = start === end
   let offset = 0
   let inserted = false
 
+  const insertOnce = (): void => {
+    if (!inserted) newSegments.push({ type: 'text', text: replacement })
+    inserted = true
+  }
+
   for (const seg of segments) {
+    const segStart = offset
+    offset += segmentText(seg).length
+
     if (seg.type === 'chip') {
-      const chipText = `${seg.trigger}${seg.displayText}`
-      const chipStart = offset
-      const chipEnd = offset + chipText.length
-
-      // For insertion (start === end), insert before this chip if position matches
-      if (!inserted && start === end && chipStart === start) {
-        newSegments.push({ type: 'text', text: replacement })
-        inserted = true
-      }
-
-      if (chipEnd <= start || chipStart >= end) {
-        newSegments.push(seg)
-      }
+      // For insertion, insert before this chip if position matches
+      if (isInsertion && segStart === start) insertOnce()
       // Chips within the range are removed
-      offset = chipEnd
+      if (offset <= start || segStart >= end) newSegments.push(seg)
+    } else if (
+      isInsertion ? offset < start || segStart > end : offset <= start || segStart >= end
+    ) {
+      // Entirely before or after the range
+      newSegments.push(seg)
     } else {
-      const textStart = offset
-      const textEnd = offset + seg.text.length
-
-      // Check if this segment contains the insertion/replacement point
-      const isBefore = start === end ? textEnd < start : textEnd <= start
-      const isAfter = start === end ? textStart > end : textStart >= end
-
-      if (isBefore) {
-        // Entirely before the range
-        newSegments.push(seg)
-      } else if (isAfter) {
-        // Entirely after the range
-        newSegments.push(seg)
-      } else {
-        // Overlaps with the range (or contains the insertion point)
-        const beforeText = seg.text.slice(0, Math.max(0, start - textStart))
-        const afterText = seg.text.slice(Math.min(seg.text.length, end - textStart))
-
-        if (beforeText) {
-          newSegments.push({ type: 'text', text: beforeText })
-        }
-        // Insert replacement only once (when we first enter the range)
-        if (!inserted && textStart <= start) {
-          newSegments.push({ type: 'text', text: replacement })
-          inserted = true
-        }
-        if (afterText) {
-          newSegments.push({ type: 'text', text: afterText })
-        }
-      }
-
-      offset = textEnd
+      // Overlaps with the range (or contains the insertion point). The merge
+      // below drops whatever comes out empty.
+      newSegments.push({ type: 'text', text: seg.text.slice(0, Math.max(0, start - segStart)) })
+      if (segStart <= start) insertOnce()
+      newSegments.push({ type: 'text', text: seg.text.slice(end - segStart) })
     }
   }
 
   // Fallback: if replacement wasn't inserted (e.g., insertion at very end)
-  if (!inserted && replacement) {
-    newSegments.push({ type: 'text', text: replacement })
-  }
+  insertOnce()
 
   return mergeAdjacentTextSegments(newSegments)
 }
@@ -548,51 +467,23 @@ export function toggleMarkdownWrap(
   const plainText = segmentsToPlainText(segments)
   const markerLen = marker.length
 
-  // Check if already wrapped
-  const hasOpeningMarker =
-    selectionStart >= markerLen &&
-    plainText.slice(selectionStart - markerLen, selectionStart) === marker
-  const hasClosingMarker =
-    selectionEnd + markerLen <= plainText.length &&
-    plainText.slice(selectionEnd, selectionEnd + markerLen) === marker
+  // Already wrapped? A single-char marker (e.g., '*') must not match inside a
+  // multi-char one (e.g., '**').
+  const isWrapped =
+    plainText.endsWith(marker, selectionStart) &&
+    plainText.startsWith(marker, selectionEnd) &&
+    (markerLen > 1 ||
+      (plainText[selectionStart - 2] !== marker && plainText[selectionEnd + 1] !== marker))
 
-  let isWrapped = hasOpeningMarker && hasClosingMarker
-
-  // For single-char markers (e.g., '*'), ensure we're not matching
-  // inside a multi-char marker (e.g., '**')
-  if (isWrapped && markerLen === 1) {
-    const charBeforeOpening =
-      selectionStart > markerLen ? plainText[selectionStart - markerLen - 1] : ''
-    const charAfterClosing =
-      selectionEnd + markerLen < plainText.length ? plainText[selectionEnd + markerLen] : ''
-    if (charBeforeOpening === marker || charAfterClosing === marker) {
-      isWrapped = false
-    }
-  }
-
-  if (isWrapped) {
-    // Unwrap: remove closing marker first (preserves start offsets), then opening
-    const afterClosing = replaceTextRange(segments, selectionEnd, selectionEnd + markerLen, '')
-    const afterOpening = replaceTextRange(
-      afterClosing,
-      selectionStart - markerLen,
-      selectionStart,
-      '',
-    )
-    return {
-      segments: afterOpening,
-      selectionStart: selectionStart - markerLen,
-      selectionEnd: selectionEnd - markerLen,
-    }
-  }
-
-  // Wrap: insert closing marker first (preserves start offsets), then opening
-  const afterClosing = replaceTextRange(segments, selectionEnd, selectionEnd, marker)
-  const afterOpening = replaceTextRange(afterClosing, selectionStart, selectionStart, marker)
+  // Unwrap or wrap, closing marker first: that preserves the start offsets
+  const removed = isWrapped ? markerLen : 0
+  const added = isWrapped ? '' : marker
+  const afterClosing = replaceTextRange(segments, selectionEnd, selectionEnd + removed, added)
+  const shift = added.length - removed
   return {
-    segments: afterOpening,
-    selectionStart: selectionStart + markerLen,
-    selectionEnd: selectionEnd + markerLen,
+    segments: replaceTextRange(afterClosing, selectionStart - removed, selectionStart, added),
+    selectionStart: selectionStart + shift,
+    selectionEnd: selectionEnd + shift,
   }
 }
 
@@ -731,27 +622,20 @@ export function isInsideCodeBlock(text: string, offset: number): boolean {
  * Avoids JSON.stringify overhead for the common case.
  */
 export function segmentsEqual(a: Segment[], b: Segment[]): boolean {
-  if (a === b) return true
-  if (a.length !== b.length) return false
-
-  for (let i = 0; i < a.length; i++) {
-    const sa = a[i]
-    const sb = b[i]
-    if (sa.type !== sb.type) return false
-    if (sa.type === 'text') {
-      if (sb.type !== 'text' || sa.text !== sb.text) return false
-    } else {
-      if (
-        sb.type !== 'chip' ||
-        sa.trigger !== sb.trigger ||
-        sa.value !== sb.value ||
-        sa.displayText !== sb.displayText ||
-        sa.autoResolved !== sb.autoResolved
-      )
-        return false
-    }
-  }
-  return true
+  return (
+    a === b ||
+    (a.length === b.length &&
+      a.every((sa, i) => {
+        const sb = b[i]
+        return sa.type === 'text'
+          ? sb.type === 'text' && sa.text === sb.text
+          : sb.type === 'chip' &&
+              sa.trigger === sb.trigger &&
+              sa.value === sb.value &&
+              sa.displayText === sb.displayText &&
+              sa.autoResolved === sb.autoResolved
+      }))
+  )
 }
 
 // ---------------------------------------------------------------------------

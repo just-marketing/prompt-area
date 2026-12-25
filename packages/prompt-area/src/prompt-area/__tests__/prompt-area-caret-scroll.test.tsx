@@ -2,6 +2,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, act, fireEvent } from '@testing-library/react'
 import { useState } from 'react'
 import { PromptArea } from '../prompt-area'
+import { getTextOffsetAtPoint } from '../cursor-helpers'
 import type { Segment } from '../types'
 import { placeCursorAtEnd, mockEditorGeometry, restoreRangeRect } from './test-helpers'
 
@@ -90,5 +91,25 @@ describe('caret stays visible in an overflowing editor', () => {
     })
 
     expect(editor.scrollTop).toBe(250)
+  })
+
+  it('places only the new caret when an edit redraws the text', () => {
+    const editor = renderEditor([{ type: 'text', text: 'one two three' }])
+    act(() => editor.focus())
+    window.getSelection()!.setBaseAndExtent(editor.firstChild!, 4, editor.firstChild!, 7)
+
+    // Restoring the old caret first would scroll to it.
+    const placed: (number | null)[] = []
+    const addRange = vi.spyOn(Selection.prototype, 'addRange')
+    addRange.mockImplementation((range) =>
+      placed.push(getTextOffsetAtPoint(editor, range.startContainer, range.startOffset)),
+    )
+    act(() => {
+      fireEvent.keyDown(editor, { key: 'Enter', shiftKey: true })
+    })
+    addRange.mockRestore()
+
+    expect(editor.textContent).toBe('one  three')
+    expect(new Set(placed)).toEqual(new Set([5]))
   })
 })

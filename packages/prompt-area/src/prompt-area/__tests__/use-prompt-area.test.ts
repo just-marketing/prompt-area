@@ -588,6 +588,7 @@ describe('usePromptArea', () => {
     it('calls onEscape on Escape', () => {
       const onEscape = vi.fn()
       const { result } = renderHook(() => usePromptArea(defaultProps({ onEscape })))
+      attachEditor(result.current)
 
       const event = createKeyEvent('Escape')
 
@@ -1119,6 +1120,7 @@ describe('usePromptArea', () => {
     it('calls onEscape', () => {
       const onEscape = vi.fn()
       const { result } = renderHook(() => usePromptArea(defaultProps({ onEscape })))
+      attachEditor(result.current)
 
       const event = new KeyboardEvent('keydown', {
         key: 'Escape',

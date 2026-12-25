@@ -14,7 +14,7 @@ import {
   isChipElement,
   isHTMLElement,
 } from './dom-helpers'
-import { mergeAdjacentTextSegments } from './prompt-area-engine'
+import { mergeAdjacentTextSegments, segmentText } from './prompt-area-engine'
 import { getTextLengthInRange } from './cursor-helpers'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -166,39 +166,24 @@ export function insertSegmentsAtCursor(
   let inserted = false
 
   const insertOnce = (): void => {
-    if (!inserted) {
-      result.push(...pastedSegments)
-      inserted = true
-    }
+    if (!inserted) result.push(...pastedSegments)
+    inserted = true
   }
 
   for (const seg of currentSegments) {
-    if (seg.type === 'chip') {
-      const chipLen = seg.trigger.length + seg.displayText.length
-      if (offset >= cursorOffset) insertOnce()
-      result.push(seg)
-      offset += chipLen
-      continue
-    }
+    const splitAt = cursorOffset - offset
+    const { length } = segmentText(seg)
+    offset += length
 
-    const segEnd = offset + seg.text.length
-    if (segEnd <= cursorOffset) {
-      // Entirely before the cursor
-      result.push(seg)
-    } else if (offset >= cursorOffset) {
-      // Entirely after the cursor
-      insertOnce()
-      result.push(seg)
-    } else {
+    if (splitAt <= 0) insertOnce()
+    if (seg.type === 'text' && splitAt > 0 && splitAt < length) {
       // Cursor falls inside this text segment — split it.
-      const splitAt = cursorOffset - offset
-      const before = seg.text.slice(0, splitAt)
-      const after = seg.text.slice(splitAt)
-      if (before) result.push({ type: 'text', text: before })
+      result.push({ type: 'text', text: seg.text.slice(0, splitAt) })
       insertOnce()
-      if (after) result.push({ type: 'text', text: after })
+      result.push({ type: 'text', text: seg.text.slice(splitAt) })
+    } else {
+      result.push(seg)
     }
-    offset = segEnd
   }
 
   insertOnce()

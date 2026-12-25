@@ -1,10 +1,10 @@
 'use client'
 
-import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import type { PromptAreaProps, PromptAreaHandle } from './types'
 import { usePromptArea } from './use-prompt-area'
-import { BLUR_DELAY_MS } from './use-prompt-area-events'
+import { afterFocusLeaves } from './use-prompt-area-events'
 import { TriggerPopover } from './trigger-popover'
 import { AnimatedPlaceholder } from './animated-placeholder'
 import { useFileDrop } from './use-file-drop'
@@ -51,23 +51,9 @@ function isAtMaxHeight(el: HTMLElement): boolean {
  */
 export function PromptArea({
   value,
-  onChange,
-  triggers,
   placeholder,
   className,
   disabled = false,
-  markdown,
-  markdownHeadings,
-  normalizeBullets,
-  onSubmit,
-  onEscape,
-  onChipClick,
-  onChipAdd,
-  onChipDelete,
-  onLinkClick,
-  onPaste,
-  onUndo,
-  onRedo,
   minHeight = 80,
   maxHeight,
   autoFocus = false,
@@ -87,12 +73,11 @@ export function PromptArea({
   onFileClick,
   onKeyDown,
   onBlur,
-  onRawPaste,
-  submitOnEnter,
   spellCheck,
-  maxLength,
   'aria-describedby': ariaDescribedBy,
   ref,
+  // The rest is for the editor itself.
+  ...editorProps
 }: PromptAreaProps & { ref?: React.Ref<PromptAreaHandle> }) {
   const {
     editorRef,
@@ -111,27 +96,11 @@ export function PromptArea({
     triggerRect,
     eventHandlers,
   } = usePromptArea({
+    ...editorProps,
     value,
-    onChange,
-    triggers,
     disabled,
-    onSubmit,
-    onEscape,
-    onChipClick,
-    onChipAdd,
-    onChipDelete,
-    onLinkClick,
-    onPaste,
-    onRawPaste,
-    onUndo,
-    onRedo,
     onImagePaste: onFilesAdd ? undefined : onImagePaste,
     onFilesAdd: disabled ? undefined : onFilesAdd,
-    markdown,
-    markdownHeadings,
-    normalizeBullets,
-    submitOnEnter,
-    maxLength,
   })
 
   const { isDragging, dropProps } = useFileDrop({ onFilesAdd, disabled, onDropped: handle.focus })
@@ -200,32 +169,18 @@ export function PromptArea({
     }
   }, [])
 
-  const handleFocus = useCallback(() => {
+  const handleFocus = () => {
     if (!autoGrow) return
     setIsFocused(true)
     syncHeight()
-  }, [autoGrow, syncHeight])
+  }
 
-  const handleBlurWithShrink = useCallback(() => {
-    eventHandlers.onBlur()
-    if (!autoGrow) return
-    setTimeout(() => {
-      const editor = editorRef.current
-      if (!editor) return
-      // Only shrink if focus truly left the component
-      const activeEl = document.activeElement
-      if (activeEl && editor.parentElement?.contains(activeEl)) return
-      setIsFocused(false)
-      setEditorHeight(undefined)
-    }, BLUR_DELAY_MS)
-  }, [eventHandlers, autoGrow, editorRef])
-
-  const handleInputWithGrow = useCallback(() => {
+  const handleInputWithGrow = () => {
     handleInput()
     if (autoGrow && isFocused) {
       scheduleSyncHeight()
     }
-  }, [handleInput, autoGrow, isFocused, scheduleSyncHeight])
+  }
 
   // Re-measure on value changes (chip insertion, undo/redo, programmatic updates)
   useEffect(() => {
@@ -269,18 +224,10 @@ export function PromptArea({
   // Compute editor style
   // -----------------------------------------------------------------------
 
-  const editorStyle = useMemo((): React.CSSProperties => {
-    if (!autoGrow) {
-      const style: React.CSSProperties = { minHeight: `${minHeight}px` }
-      if (maxHeight) {
-        style.maxHeight = `${maxHeight}px`
-        style.overflowY = 'auto'
-      }
-      return style
-    }
-    return {
+  const editorStyle: React.CSSProperties = { minHeight: `${minHeight}px` }
+  if (autoGrow) {
+    Object.assign(editorStyle, {
       height: isFocused && editorHeight ? `${editorHeight}px` : `${minHeight}px`,
-      minHeight: `${minHeight}px`,
       // Respect an explicit maxHeight; otherwise fall back to a viewport-relative
       // cap so the editor never grows past the screen.
       maxHeight: maxHeight ? `${maxHeight}px` : '70dvh',
@@ -291,31 +238,31 @@ export function PromptArea({
       // to the content: easing it at the cap would be invisible, yet would lay
       // out the whole prompt again on every frame of the transition.
       transition: `${isFocused ? '' : 'height 150ms ease-out, '}min-height 240ms cubic-bezier(0.33, 1, 0.68, 1)`,
-    }
-  }, [autoGrow, minHeight, maxHeight, isFocused, editorHeight])
+    } satisfies React.CSSProperties)
+  } else if (maxHeight) {
+    editorStyle.maxHeight = `${maxHeight}px`
+    editorStyle.overflowY = 'auto'
+  }
 
   // Run a consumer's onKeyDown first; if it calls preventDefault, skip all of
   // PromptArea's built-in key handling (submit, trigger nav, etc.).
-  const handleKeyDownCombined = useCallback(
-    (e: React.KeyboardEvent<HTMLDivElement>) => {
-      onKeyDown?.(e)
-      if (e.defaultPrevented) return
-      handleKeyDown(e)
-    },
-    [onKeyDown, handleKeyDown],
-  )
+  const handleKeyDownCombined = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    onKeyDown?.(e)
+    if (!e.defaultPrevented) handleKeyDown(e)
+  }
 
   // Forward blur to the consumer (with relatedTarget) alongside the internal
   // trigger-dismiss / auto-grow-shrink handling.
-  const handleBlurCombined = useCallback(
-    (e: React.FocusEvent<HTMLDivElement>) => {
-      onBlur?.(e)
-      // handleBlurWithShrink already calls eventHandlers.onBlur() and only
-      // shrinks when autoGrow is on, so it covers both modes.
-      handleBlurWithShrink()
-    },
-    [onBlur, handleBlurWithShrink],
-  )
+  const handleBlurCombined = (e: React.FocusEvent<HTMLDivElement>) => {
+    onBlur?.(e)
+    eventHandlers.onBlur()
+    if (!autoGrow) return
+    // Only shrink if focus truly left the component
+    afterFocusLeaves(editorRef, () => {
+      setIsFocused(false)
+      setEditorHeight(undefined)
+    })
+  }
 
   const isEmpty =
     value.length === 0 || (value.length === 1 && value[0].type === 'text' && value[0].text === '')

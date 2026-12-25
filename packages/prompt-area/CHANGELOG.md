@@ -51,6 +51,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
   ahead into the text after it.
 - Suggestions no longer open for a chip when the caret is right after it.
 - After pasting chips, undo or redo, the caret is after the text that changed.
+- In a prompt that scrolls, an edit that redraws the text, such as pressing Enter
+  over a selection, no longer scrolls when the caret is already in view, and
+  otherwise scrolls only as far as needed to show it.
 - Pasting a heading such as "## Title" no longer turns "##" into a chip when "#"
   is a trigger.
 
@@ -62,10 +65,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - With `autoGrow`, the editor no longer re-measures the whole prompt on every
   key once it reaches its maximum height.
 - Pasted and cut content is drawn once instead of twice.
-- The JavaScript is about 0.3 kB smaller and `styles.css` about 0.5 kB smaller
-  (brotli), with no change in behavior. `styles.css` no longer includes utility
-  classes that the components don't use, such as `.container` and `.table`,
-  which could also affect the rest of a page.
+- Shared code in the components saves about 1.5 kB of JavaScript, and
+  `styles.css` is about 0.5 kB smaller (brotli), with no change in behavior.
+  `styles.css` no longer includes utility classes that the components don't use,
+  such as `.container` and `.table`, which could also affect the rest of a page.
 
 ## 0.7.3
 
