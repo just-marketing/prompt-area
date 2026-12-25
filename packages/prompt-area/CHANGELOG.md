@@ -16,6 +16,20 @@ project adheres to [Semantic Versioning](https://semver.org/).
   count, and says which limit a rejected file breaks.
 - **Saved drafts.** The new `usePromptDraft` hook keeps an unsent prompt across
   reloads, chips included, with one draft per key.
+- **Queue messages while the AI answers.** `usePromptQueue` lines up messages and
+  sends them one at a time. `PromptQueue` lists them, and `SendButton` turns into a
+  stop button. `CompactPromptArea` has the stop button too, with `busy` and `onStop`.
+- **Prompts with blanks.** `usePromptBlanks` turns `{{name}}` in a prompt into a blank
+  to fill in, with Tab to the next one.
+- **Questions from the AI.** `usePromptQuestion` and `PromptQuestion` show a question
+  above the input, answered with a number key, the arrow keys, a click or other text.
+- **Dictation.** `usePromptDictation` and `DictationControls` type speech at the caret,
+  with the browser's speech recognition or your own `engine`.
+- `CompactPromptArea` has `onKeyDown`, so `usePromptHistory` works with it.
+- The ref has `replaceText()` and `getElement()`.
+
+If you installed with shadcn, add the three `::highlight` rules from the README to your
+`globals.css`.
 
 ### Fixed
 

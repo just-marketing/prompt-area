@@ -365,6 +365,18 @@ export default function PromptAreaApiPage() {
               'Add plain text at the end and keep the chips. The caret moves to the end, and undo works.',
           },
           {
+            name: 'replaceText()',
+            type: '(start: number, end: number, text: string) => void',
+            description:
+              'Replace the text between two plain-text positions. A caret in the editor moves behind the new text, and undo works.',
+          },
+          {
+            name: 'getElement()',
+            type: '() => HTMLElement | null',
+            description:
+              'The editable element, to read or measure. Its content belongs to PromptArea, so do not change it.',
+          },
+          {
             name: 'getCursorPosition()',
             type: '() => number | null',
             description: 'Caret position in plain-text characters, or null when there is none.',

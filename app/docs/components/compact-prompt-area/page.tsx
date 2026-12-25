@@ -38,9 +38,17 @@ export default function CompactPromptAreaPage() {
       <DocsP>
         Set <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">onFilesAdd</code> to
         receive dropped and pasted files, as in the full Prompt Area.{' '}
-        <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">usePromptHistory</code> and{' '}
-        <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">createPromptArea</code> are
+        <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">createPromptArea</code> is
         for Prompt Area only.
+      </DocsP>
+
+      <DocsH2 id="stop">Stop button</DocsH2>
+      <DocsP>
+        Pass <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">busy</code> and{' '}
+        <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">onStop</code> to show a
+        stop button while an answer is on its way. With text in the input, the submit button stays
+        next to it, so that people can queue a message with{' '}
+        <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">usePromptQueue</code>.
       </DocsP>
     </>
   )
