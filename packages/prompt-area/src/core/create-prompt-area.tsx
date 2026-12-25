@@ -20,6 +20,7 @@ type FeatureProps = {
     | 'onFileClick'
     | 'onFilesAdd'
     | 'dropLabel'
+    | 'uploadStatus'
 }
 
 export type CorePromptAreaProps<Features extends PromptAreaFeatures> = Omit<

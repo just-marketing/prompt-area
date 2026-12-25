@@ -5,6 +5,7 @@ import {
   PromptArea,
   checkFiles,
   pasteLongTextAsFile,
+  UploadStatus,
   type Segment,
   type PromptAreaFile,
 } from 'prompt-area'
@@ -85,6 +86,7 @@ export function FileAttachmentsExample() {
             value={normalSegments}
             onChange={setNormalSegments}
             files={normalFiles}
+            uploadStatus={UploadStatus}
             filePosition="above"
             onFilesAdd={handleFilesAdd}
             onRawPaste={pasteLongTextAsFile({ onFilesAdd: handleFilesAdd, maxLength: 1000 })}
@@ -125,6 +127,7 @@ export const fileAttachmentsCode = `import { useState, useCallback } from 'react
 import { PromptArea } from '@/components/prompt-area'
 import { checkFiles } from '@/components/file-limits'
 import { pasteLongTextAsFile } from '@/components/long-paste'
+import { UploadStatus } from '@/components/upload-status'
 import type { Segment, PromptAreaFile } from '@/components/types'
 
 const SAMPLE_FILES: PromptAreaFile[] = [
@@ -168,6 +171,7 @@ function FileAttachmentsExample() {
       value={segments}
       onChange={setSegments}
       files={files}
+      uploadStatus={UploadStatus}
       filePosition="above"
       onFilesAdd={handleFilesAdd}
       onRawPaste={pasteLongTextAsFile({ onFilesAdd: handleFilesAdd, maxLength: 1000 })}

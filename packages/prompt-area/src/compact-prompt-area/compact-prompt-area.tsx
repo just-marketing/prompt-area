@@ -4,7 +4,6 @@ import { forwardRef, useCallback, useImperativeHandle, useRef, useState } from '
 import { cn } from '@/lib/utils'
 import { PromptArea } from '@/registry/new-york/blocks/prompt-area/prompt-area'
 import { Icon } from '@/registry/new-york/blocks/prompt-area/prompt-icon'
-import { SendButton } from '@/registry/new-york/blocks/prompt-area/send-button'
 import { useFileDrop } from '@/registry/new-york/blocks/prompt-area/use-file-drop'
 import { DropOverlay } from '@/registry/new-york/blocks/prompt-area/drop-overlay'
 import { BLUR_DELAY_MS } from '@/registry/new-york/blocks/prompt-area/use-prompt-area-events'
@@ -12,6 +11,7 @@ import type { PromptAreaHandle } from '@/registry/new-york/blocks/prompt-area/ty
 import type { CompactPromptAreaProps } from './types'
 
 const PLUS = 'M5 12h14M12 5v14'
+const ARROW_UP = 'm5 12 7-7 7 7M12 19V5'
 
 /**
  * Shared timing for the collapse/expand morph. The same duration + easing is
@@ -73,10 +73,9 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
     plusButtonIcon,
     onPlusClick,
     submitButtonIcon,
+    submitButton,
     beforeSubmitSlot,
-    busy,
-    onStop,
-    canSubmitEmpty,
+    uploadStatus,
     maxHeight = 320,
     className,
     'aria-label': ariaLabel,
@@ -200,6 +199,7 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
           onImageRemove={onImageRemove}
           files={files}
           onFileRemove={onFileRemove}
+          uploadStatus={uploadStatus}
           autoGrow
           minHeight={isExpanded ? 48 : 24}
           maxHeight={maxHeight}
@@ -228,18 +228,25 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
       <div
         className={cn(
           'absolute right-1.5 bottom-1.5 z-10 flex items-center gap-1.5',
-          // A slot that has grown, like a running dictation, covers the placeholder.
-          beforeSubmitSlot && !isExpanded && 'bg-inherit',
+          // A running dictation is wider than the slot, and covers the placeholder.
+          'has-[[role=timer]]:bg-inherit',
         )}>
         {beforeSubmitSlot}
-        <SendButton
-          onSend={handleSubmit}
-          onStop={onStop}
-          busy={busy}
-          empty={isEmpty && !canSubmitEmpty}
-          disabled={disabled}
-          icon={submitButtonIcon}
-        />
+        {submitButton ?? (
+          <button
+            type="button"
+            onClick={handleSubmit}
+            disabled={disabled || isEmpty}
+            className={cn(
+              'prompt-area-button flex size-9 shrink-0 items-center justify-center rounded-full transition-colors',
+              'bg-primary text-primary-foreground',
+              'hover:bg-primary/90',
+              'disabled:pointer-events-none disabled:opacity-50',
+            )}
+            aria-label="Send message">
+            {submitButtonIcon ?? <Icon path={ARROW_UP} />}
+          </button>
+        )}
       </div>
 
       {isDragging && <DropOverlay label={dropLabel} className="inset-0 rounded-[inherit]" />}

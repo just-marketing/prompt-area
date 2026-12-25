@@ -5,21 +5,25 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+Everything under "Added" is off until your app uses it. An app that only upgrades keeps
+working as before, and doesn't download the new parts.
+
 ### Added
 
 - **Attach a long paste as a file.** Pass `pasteLongTextAsFile({ onFilesAdd })` to
   `onRawPaste`, and a pasted text over 10,000 characters becomes a text file instead
   of filling the input. `CompactPromptArea` now has `onRawPaste` too.
 - **Upload progress and errors.** Files and images can have a `progress` from 0 to
-  1, shown as a bar, and an `error`, shown in place of the file's details.
+  1, shown as a bar, and an `error`, shown in place of the file's details. Turn it on
+  with `uploadStatus={UploadStatus}`.
 - **File limits.** `checkFiles` splits the files from `onFilesAdd` by type, size and
   count, and says which limit a rejected file breaks.
 - **Saved drafts.** The new `usePromptDraft` hook keeps an unsent prompt across
   reloads, chips included, with one draft per key.
 - **Queue messages while the AI answers.** `usePromptQueue` lines up messages and
   sends them one at a time. `PromptQueue` shows how many wait and keeps the next one
-  in view, and `SendButton` turns into a stop button. `CompactPromptArea` has the stop
-  button too, with `busy` and `onStop`.
+  in view, and `SendButton` turns into a stop button. `CompactPromptArea` takes it as
+  `submitButton`.
 - **Prompts with blanks.** `usePromptBlanks` turns `{{name}}` in a prompt into a blank
   to fill in, with Tab to the next one.
 - **Questions from the AI.** `usePromptQuestion` and `PromptQuestion` show a question
@@ -33,13 +37,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
   request, and brings it back with the text, caret and undo history once it is answered
   or skipped, with the X or Escape. This is the recommended way; `PromptRequest` shows it
   above the input.
-- `CompactPromptArea` has `canSubmitEmpty`, to send files without text.
 - **Dictation.** `usePromptDictation` and `DictationControls` type speech at the caret,
   with the browser's speech recognition or your own `engine`.
 - `CompactPromptArea` has `onKeyDown`, so `usePromptHistory` works with it.
 - The ref has `replaceText()` and `getElement()`.
-- With `onImageClick` and `onFileClick`, attachments can be opened with the keyboard too,
-  and on phones a tap in the middle of a thumbnail no longer removes it.
 
 If you installed with shadcn, add the three `::highlight` rules from the README to your
 `globals.css`.
@@ -94,6 +95,8 @@ If you installed with shadcn, add the three `::highlight` rules from the README 
   cover the end of a long file name.
 - The buttons of `CompactPromptArea` are round, and the corners of images and of the
   suggestion list match the parts around them.
+- With `onImageClick` and `onFileClick`, attachments can be opened with the keyboard too,
+  and on phones a tap in the middle of a thumbnail no longer removes it.
 
 ## 0.8.0
 

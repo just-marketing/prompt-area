@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
-import { AttachmentState, OpenButton } from './attachment-state'
+import { OpenButton } from './open-button'
 import { RemoveButton } from './remove-button'
-import type { PromptAreaFile } from './types'
+import type { PromptAreaFile, UploadStatusProps } from './types'
 
 /** Outline of the document that every file icon except the image one starts from. */
 const FILE_OUTLINE =
@@ -28,6 +28,7 @@ type FileStripProps = {
   files: PromptAreaFile[]
   onRemove?: (file: PromptAreaFile) => void
   onClick?: (file: PromptAreaFile) => void
+  uploadStatus?: React.ComponentType<UploadStatusProps>
   className?: string
 }
 
@@ -56,20 +57,20 @@ function FileCard({
   compact,
   onRemove,
   onClick,
+  uploadStatus: UploadStatus,
 }: {
   file: PromptAreaFile
   compact: boolean
   onRemove?: (file: PromptAreaFile) => void
   onClick?: (file: PromptAreaFile) => void
+  uploadStatus?: React.ComponentType<UploadStatusProps>
 }) {
   const ext = getExtensionLabel(file.name)
   const sizeStr = file.size != null ? formatFileSize(file.size) : null
-  const { error } = file
-  const meta = error || [ext, sizeStr].filter(Boolean).join(' · ')
-  const iconClass = cn(
-    'flex-shrink-0',
-    error ? 'text-destructive' : 'text-muted-foreground',
-    compact ? 'h-4 w-4' : 'h-5 w-5',
+  const meta = [ext, sizeStr].filter(Boolean).join(' · ')
+  const iconClass = cn('text-muted-foreground flex-shrink-0', compact ? 'h-4 w-4' : 'h-5 w-5')
+  const details = !compact && meta && (
+    <div className="text-muted-foreground truncate text-xs">{meta}</div>
   )
 
   return (
@@ -78,14 +79,12 @@ function FileCard({
       className={cn(
         'border-border relative box-border flex flex-shrink-0 items-center gap-2 overflow-hidden rounded-lg border transition-colors',
         'hover:bg-accent',
-        error && 'border-destructive',
         compact ? 'h-10 w-40 px-2' : 'h-14 w-52 px-3',
         onRemove && 'pr-6',
         onClick && 'cursor-pointer',
       )}
-      title={error}
       onClick={() => onClick?.(file)}>
-      {file.loading && !error ? (
+      {file.loading && !file.error ? (
         <div
           className={cn(
             iconClass,
@@ -111,29 +110,25 @@ function FileCard({
       <div className="min-w-0 flex-1">
         <div
           className={cn('truncate font-medium', compact ? 'text-xs' : 'text-sm')}
-          title={error ? undefined : file.name}>
+          title={file.name}>
           {file.name}
         </div>
-        {meta && (error || !compact) && (
-          <div
-            className={cn(
-              'truncate text-xs',
-              error ? 'text-destructive' : 'text-muted-foreground',
-            )}>
-            {meta}
-          </div>
+        {UploadStatus ? (
+          <UploadStatus kind="file" name={file.name} progress={file.progress} error={file.error}>
+            {details}
+          </UploadStatus>
+        ) : (
+          details
         )}
       </div>
 
-      {!error && <AttachmentState name={file.name} progress={file.progress} />}
-
-      {onClick && <OpenButton name={file.name} title={error || file.name} />}
+      {onClick && <OpenButton name={file.name} title={file.error || file.name} />}
       {onRemove && <RemoveButton onClick={() => onRemove(file)} label={`Remove ${file.name}`} />}
     </div>
   )
 }
 
-export function FileStrip({ files, onRemove, onClick, className }: FileStripProps) {
+export function FileStrip({ files, onRemove, onClick, uploadStatus, className }: FileStripProps) {
   const [expanded, setExpanded] = useState(false)
   const popoverRef = useRef<HTMLDivElement>(null)
   const toggleRef = useRef<HTMLButtonElement>(null)
@@ -166,6 +161,7 @@ export function FileStrip({ files, onRemove, onClick, className }: FileStripProp
         compact={collapsible}
         onRemove={onRemove}
         onClick={onClick}
+        uploadStatus={uploadStatus}
       />
     ))
 

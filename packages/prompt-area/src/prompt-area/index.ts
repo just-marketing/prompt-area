@@ -12,6 +12,7 @@ export type {
   ActiveTrigger,
   PromptAreaImage,
   PromptAreaFile,
+  UploadStatusProps,
   PromptAreaProps,
   PromptAreaHandle,
 } from './types'
@@ -73,6 +74,7 @@ export type { DictationControlsProps } from './dictation-controls'
 export { pasteLongTextAsFile } from './long-paste'
 export type { LongPasteOptions } from './long-paste'
 
+export { UploadStatus } from './upload-status'
 export { checkFiles } from './file-limits'
 export type { FileLimits, RejectedFile } from './file-limits'
 

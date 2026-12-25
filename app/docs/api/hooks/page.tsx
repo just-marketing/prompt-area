@@ -255,8 +255,8 @@ const send = () => {
         ]}
       />
       <DocsP>
-        CompactPromptArea has the stop button built in: pass <code className="font-mono">busy</code>{' '}
-        and <code className="font-mono">onStop</code>.
+        In CompactPromptArea, pass the <code className="font-mono">SendButton</code> as{' '}
+        <code className="font-mono">submitButton</code>.
       </DocsP>
 
       <DocsH2 id="use-prompt-blanks">usePromptBlanks()</DocsH2>
@@ -405,7 +405,7 @@ const send = () => {
         <code className="font-mono">addLabel</code> for the text of its button, and{' '}
         <code className="font-mono">children</code> for other ways to answer, such as a date picker.
         Give each request its own <code className="font-mono">id</code>. Add{' '}
-        <code className="font-mono">canSubmitEmpty</code> to{' '}
+        <code className="font-mono">{'submitButton={<SendButton ... />}'}</code> to{' '}
         <code className="font-mono">CompactPromptArea</code> so that files can be sent without text.
       </DocsP>
 

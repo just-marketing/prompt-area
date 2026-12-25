@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, act, cleanup, createEvent, fireEvent } from '@testing-library/react'
 import { createRef, type DragEvent } from 'react'
 import { createPortal } from 'react-dom'
+import { SendButton } from '../../prompt-area/send-button'
 import { CompactPromptArea } from '../compact-prompt-area'
 import type { PromptAreaHandle, Segment } from '@/registry/new-york/blocks/prompt-area/types'
 
@@ -159,42 +160,22 @@ describe('CompactPromptArea', () => {
   })
 })
 
-describe('CompactPromptArea with canSubmitEmpty', () => {
-  it('submits an empty input', () => {
+describe('CompactPromptArea with a submitButton', () => {
+  it('shows it in place of its own, and still submits with Enter', () => {
     const onSubmit = vi.fn()
-    render(<CompactPromptArea value={[]} onChange={() => {}} onSubmit={onSubmit} canSubmitEmpty />)
-    fireEvent.click(screen.getByRole('button', { name: 'Send message' }))
-    expect(onSubmit).toHaveBeenCalledExactlyOnceWith([])
-  })
-})
-
-describe('CompactPromptArea while busy', () => {
-  const setup = (value: Segment[]) => {
     const onStop = vi.fn()
-    const onSubmit = vi.fn()
     render(
       <CompactPromptArea
-        value={value}
+        value={[{ type: 'text', text: 'next' }]}
         onChange={() => {}}
-        busy
-        onStop={onStop}
         onSubmit={onSubmit}
+        submitButton={<SendButton busy onStop={onStop} onSend={() => {}} />}
       />,
     )
-    return { onStop, onSubmit }
-  }
-
-  it('shows the stop button in place of the submit button when empty', () => {
-    const { onStop } = setup([])
+    expect(screen.queryByRole('button', { name: 'Send message' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Stop answering' }))
     expect(onStop).toHaveBeenCalledOnce()
-    expect(screen.queryByRole('button', { name: 'Queue message' })).toBeNull()
-  })
-
-  it('shows both when there is a message to queue', () => {
-    const { onSubmit } = setup([{ type: 'text', text: 'next' }])
-    expect(screen.getByRole('button', { name: 'Stop answering' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Queue message' }))
+    fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter' })
     expect(onSubmit).toHaveBeenCalledOnce()
   })
 })
