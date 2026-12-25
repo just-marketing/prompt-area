@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode, type SVGProps } from 'react'
+import { useState, type ReactNode, type SVGProps } from 'react'
 import {
   Plus,
   X,
@@ -28,6 +28,7 @@ import {
 } from 'prompt-area'
 import { useSubmittablePrompt } from './use-submittable-prompt'
 import { SubmittedPreview } from './submitted-preview'
+import { useDismissableMenu } from './use-dismissable-menu'
 
 // ---------------------------------------------------------------------------
 // Juma's brand mark — the eight-petal "spark" from the official logo
@@ -145,7 +146,7 @@ type JumaModel = { id: string; name: string; desc: string; advanced?: boolean }
 
 const MODELS: JumaModel[] = [
   { id: 'juma-agent', name: 'Juma Agent', desc: 'Most optimized for Juma' },
-  { id: 'gpt-5.6-terra', name: 'GPT-5.6 Terra', desc: "Free during World Cup '26" },
+  { id: 'gpt-5.6-terra', name: 'GPT-5.6 Terra', desc: 'Quick everyday tasks' },
 ]
 // Tucked behind the "Advanced" disclosure at the bottom of the model menu.
 const ADVANCED_MODELS: JumaModel[] = [
@@ -283,12 +284,12 @@ function MenuSearch({
 }) {
   return (
     <div className={SEARCH_BOX}>
-      <Search className="size-4 shrink-0 text-[#8aa0a8] dark:text-[#7f939b]" />
+      <Search className="size-4 shrink-0 text-[#68787e] dark:text-[#7f939b]" />
       <input
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="min-w-0 flex-1 bg-transparent text-[#1a2b32] outline-none placeholder:text-[#8aa0a8] dark:text-[#e6eef1] dark:placeholder:text-[#7f939b]"
+        className="min-w-0 flex-1 bg-transparent text-[#1a2b32] outline-none placeholder:text-[#68787e] dark:text-[#e6eef1] dark:placeholder:text-[#7f939b]"
         // Stop the card's onClick from refocusing the editor while typing here.
         onClick={(e) => e.stopPropagation()}
       />
@@ -299,7 +300,7 @@ function MenuSearch({
 // Five-dot brand swatch (or a palette glyph when a profile has no colors yet).
 function Swatches({ colors }: { colors: string[] }) {
   if (colors.length === 0) {
-    return <Palette className="size-4 shrink-0 text-[#8aa0a8] dark:text-[#7f939b]" />
+    return <Palette className="size-4 shrink-0 text-[#68787e] dark:text-[#7f939b]" />
   }
   return (
     <span className="flex shrink-0 items-center gap-1">
@@ -356,7 +357,7 @@ function AddMenu({
             <Icon className="size-[18px] shrink-0 text-[#516068] dark:text-[#9fb1b9]" />
             {label}
           </span>
-          <ChevronRight className="size-4 shrink-0 text-[#8aa0a8] dark:text-[#7f939b]" />
+          <ChevronRight className="size-4 shrink-0 text-[#68787e] dark:text-[#7f939b]" />
         </button>
         {sub === id && (
           <SubMenu>
@@ -377,14 +378,14 @@ function AddMenu({
                         attachProject(p)
                         setOpen(false)
                       }}>
-                      <Box className="size-[18px] shrink-0 text-[#8aa0a8] dark:text-[#7f939b]" />
+                      <Box className="size-[18px] shrink-0 text-[#68787e] dark:text-[#7f939b]" />
                       <span className="min-w-0 flex-1 truncate">{p}</span>
                     </button>
                   ))}
                 </div>
                 <div className="mx-2 my-1 h-px bg-black/[0.07] dark:bg-white/10" />
                 <button type="button" className={ROW} onClick={() => setOpen(false)}>
-                  <Plus className="size-[18px] shrink-0 text-[#8aa0a8] dark:text-[#7f939b]" />
+                  <Plus className="size-[18px] shrink-0 text-[#68787e] dark:text-[#7f939b]" />
                   Create new project
                 </button>
               </>
@@ -407,7 +408,7 @@ function AddMenu({
                         setOpen(false)
                       }}>
                       <span className="flex min-w-0 items-center gap-2.5">
-                        <Palette className="size-[18px] shrink-0 text-[#8aa0a8] dark:text-[#7f939b]" />
+                        <Palette className="size-[18px] shrink-0 text-[#68787e] dark:text-[#7f939b]" />
                         <span className="min-w-0 flex-1 truncate">{b.name}</span>
                       </span>
                       <Swatches colors={b.colors} />
@@ -416,7 +417,7 @@ function AddMenu({
                 </div>
                 <div className="mx-2 my-1 h-px bg-black/[0.07] dark:bg-white/10" />
                 <button type="button" className={ROW} onClick={() => setOpen(false)}>
-                  <Plus className="size-[18px] shrink-0 text-[#8aa0a8] dark:text-[#7f939b]" />
+                  <Plus className="size-[18px] shrink-0 text-[#68787e] dark:text-[#7f939b]" />
                   Create new brand profile
                 </button>
               </>
@@ -495,7 +496,7 @@ function AddMenu({
 
 // The connected-integrations cluster — the product's "Tools & Settings" pill: a
 // flat row of brand marks plus a "+N" overflow. Acts as a shortcut into the add
-// menu's integrations fly-out.
+// menu's integrations fly-out, so phones leave it out to fit the send button.
 function ToolsCluster({ onOpen }: { onOpen: () => void }) {
   const shown = INTEGRATIONS.slice(0, 3)
   const overflow = INTEGRATIONS.length - shown.length
@@ -505,14 +506,14 @@ function ToolsCluster({ onOpen }: { onOpen: () => void }) {
       onClick={onOpen}
       title="Tools & Settings"
       aria-label="Tools and settings"
-      className="flex h-9 min-w-9 shrink-0 items-center gap-1 rounded-full px-2 transition-colors hover:bg-black/[0.05] dark:hover:bg-white/[0.08]">
+      className="hidden h-9 min-w-9 shrink-0 items-center gap-1 rounded-full px-2 transition-colors hover:bg-black/[0.05] sm:flex dark:hover:bg-white/[0.08]">
       {shown.map((it) => (
         <span key={it.id} className="flex shrink-0 items-center">
           {it.glyph({ className: 'size-3.5' })}
         </span>
       ))}
       {overflow > 0 && (
-        <span className="text-xs text-[#8aa0a8] dark:text-[#7f939b]">+{overflow}</span>
+        <span className="text-xs text-[#68787e] dark:text-[#7f939b]">+{overflow}</span>
       )}
     </button>
   )
@@ -591,7 +592,7 @@ function BrandControl({
                     setOpen(false)
                   }}>
                   <span className="flex min-w-0 items-center gap-2.5">
-                    <Palette className="size-[18px] shrink-0 text-[#8aa0a8] dark:text-[#7f939b]" />
+                    <Palette className="size-[18px] shrink-0 text-[#68787e] dark:text-[#7f939b]" />
                     <span className="min-w-0 flex-1 truncate">{b.name}</span>
                   </span>
                   {active ? (
@@ -605,7 +606,7 @@ function BrandControl({
           </div>
           <div className="mx-2 my-1 h-px bg-black/[0.07] dark:bg-white/10" />
           <button type="button" className={ROW} onClick={() => setOpen(false)}>
-            <Plus className="size-[18px] shrink-0 text-[#8aa0a8] dark:text-[#7f939b]" />
+            <Plus className="size-[18px] shrink-0 text-[#68787e] dark:text-[#7f939b]" />
             Create new brand profile
           </button>
         </div>
@@ -646,7 +647,7 @@ function ModelMenu({
         <ModelGlyph id={m.id} className="size-5 shrink-0" />
         <span className="min-w-0 flex-1">
           <span className="block font-medium text-[#1a2b32] dark:text-[#e6eef1]">{m.name}</span>
-          <span className="block text-[13px] text-[#7a8d95] dark:text-[#86979f]">{m.desc}</span>
+          <span className="block text-[13px] text-[#68787f] dark:text-[#86979f]">{m.desc}</span>
         </span>
         {active && <Check className="size-4 shrink-0" style={{ color: BRAND_SOFT }} />}
       </button>
@@ -671,10 +672,10 @@ function ModelMenu({
       </button>
       {open && (
         <div role="menu" className={cn(MENU, 'right-0 bottom-full mb-2 w-[280px]')}>
-          <div className="px-3 pt-1 pb-1.5 text-[11px] font-semibold tracking-wider text-[#8aa0a8] uppercase dark:text-[#7f939b]">
+          <div className="px-3 pt-1 pb-1.5 text-[11px] font-semibold tracking-wider text-[#68787e] uppercase dark:text-[#7f939b]">
             Models
           </div>
-          <div className="px-3 pb-1 text-[11px] font-medium tracking-wider text-[#a7b6bc] uppercase dark:text-[#6b7c84]">
+          <div className="px-3 pb-1 text-[11px] font-medium tracking-wider text-[#6d777b] uppercase dark:text-[#7d8c93]">
             Juma
           </div>
           {MODELS.map(modelRow)}
@@ -684,7 +685,7 @@ function ModelMenu({
           <button
             type="button"
             aria-expanded={advancedOpen}
-            className={cn(ROW, SUB_TRIGGER, 'text-[#7a8d95] dark:text-[#86979f]')}
+            className={cn(ROW, SUB_TRIGGER, 'text-[#68787f] dark:text-[#86979f]')}
             onClick={() => setAdvancedOpen((v) => !v)}>
             Advanced
             <ChevronDown
@@ -698,27 +699,14 @@ function ModelMenu({
   )
 }
 
-// Each model's leading glyph: Juma Agent wears the brand spark, GPT-5.6 Terra a World
-// Cup ball (its "Free during World Cup" promo), and the Advanced models their
+// Each model's leading glyph: Juma Agent wears the brand spark, and the others their
 // real vendor marks — so the selector button reflects the picked vendor, just
 // like the product (whose button showed the Anthropic mark for Claude).
 function ModelGlyph({ id, className }: { id: string; className?: string }) {
   if (id === 'juma-agent') {
     return <JumaSpark className={cn('text-[#0f8bab] dark:text-[#40c4d3]', className)} />
   }
-  if (id === 'gpt-5.6-terra') {
-    return (
-      <span
-        aria-hidden
-        className={cn(
-          'inline-flex items-center justify-center text-[13px] leading-none',
-          className,
-        )}>
-        ⚽
-      </span>
-    )
-  }
-  if (id === 'gpt-6-astra') {
+  if (id === 'gpt-5.6-terra' || id === 'gpt-6-astra') {
     return <OpenAiMark className={cn('text-[#0d0d0d] dark:text-white', className)} />
   }
   if (id === 'opus-5') {
@@ -798,7 +786,7 @@ const CONTEXT_SUGGESTIONS: TriggerSuggestion[] = [
   ...BRANDS.map((b) => ({ value: `brand:${b.id}`, label: b.name, description: 'Brand profile' })),
 ]
 const CONTEXT_CHIP =
-  'rounded-md bg-[#40c4d3]/15 px-1 font-medium text-[#0f8bab] dark:bg-[#40c4d3]/20 dark:text-[#7de4f0]'
+  'rounded-md bg-[#40c4d3]/15 px-1 font-medium text-[#14728b] dark:bg-[#40c4d3]/20 dark:text-[#7de4f0]'
 const PROMPT_CHIP =
   'rounded-md bg-black/[0.06] px-1 font-medium text-[#1a2b32] dark:bg-white/10 dark:text-[#e6eef1]'
 
@@ -847,7 +835,6 @@ export function JumaInputExample({
   const [brand, setBrandState] = useState<Brand | null>(null)
   const [openMenu, setOpenMenu] = useState<'add' | 'model' | 'brand' | null>(null)
   const [addSub, setAddSub] = useState<'project' | 'brand' | 'integrations' | null>(null)
-  const rootRef = useRef<HTMLDivElement>(null)
 
   const isEmpty = isSegmentsEmpty(segments)
 
@@ -856,21 +843,7 @@ export function JumaInputExample({
   const removeProject = (name: string) => setProjects((prev) => prev.filter((p) => p !== name))
 
   // Close any open menu on outside click or Escape — one root ref covers them all.
-  useEffect(() => {
-    if (!openMenu) return
-    const onDown = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpenMenu(null)
-    }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpenMenu(null)
-    }
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [openMenu])
+  const rootRef = useDismissableMenu(openMenu !== null, () => setOpenMenu(null))
 
   return (
     <div className="flex flex-col gap-3" ref={rootRef}>
@@ -884,7 +857,7 @@ export function JumaInputExample({
           'dark:border-white/[0.08] dark:bg-[#0e1619] dark:text-[#e6eef1] dark:shadow-none',
           'dark:focus-within:border-[#40c4d3]/45',
           '[--prompt-area-surface:#ffffff] dark:[--prompt-area-surface:#0e1619]',
-          '[--prompt-area-placeholder:#7a8d95] dark:[--prompt-area-placeholder:#6f8088]',
+          '[--prompt-area-placeholder:#68787f] dark:[--prompt-area-placeholder:#7c8c93]',
         )}>
         {/* Attached projects show as removable context chips above the input. */}
         {projects.length > 0 && (
@@ -893,9 +866,9 @@ export function JumaInputExample({
               <span
                 key={p}
                 className="flex h-7 items-center gap-1.5 rounded-lg border border-black/[0.08] bg-black/[0.03] pr-1 pl-2 text-[13px] text-[#1a2b32] dark:border-white/10 dark:bg-white/[0.04] dark:text-[#e6eef1]">
-                <Box className="size-3.5 shrink-0 text-[#8aa0a8] dark:text-[#7f939b]" />
+                <Box className="size-3.5 shrink-0 text-[#68787e] dark:text-[#7f939b]" />
                 <span className="max-w-44 truncate">{p}</span>
-                <span className="text-[#8aa0a8] dark:text-[#7f939b]">(1/1)</span>
+                <span className="text-[#68787e] dark:text-[#7f939b]">(1/1)</span>
                 <button
                   type="button"
                   onClick={(e) => {
@@ -903,7 +876,7 @@ export function JumaInputExample({
                     removeProject(p)
                   }}
                   aria-label={`Remove ${p}`}
-                  className="flex size-4 items-center justify-center rounded-full text-[#8aa0a8] transition-colors hover:bg-black/[0.08] hover:text-[#1a2b32] dark:text-[#7f939b] dark:hover:bg-white/10 dark:hover:text-[#e6eef1]">
+                  className="flex size-4 items-center justify-center rounded-full text-[#68787e] transition-colors hover:bg-black/[0.08] hover:text-[#1a2b32] dark:text-[#7f939b] dark:hover:bg-white/10 dark:hover:text-[#e6eef1]">
                   <X className="size-3" />
                 </button>
               </span>
@@ -916,7 +889,7 @@ export function JumaInputExample({
                 setAddSub(null)
               }}
               aria-label="Add more context"
-              className="flex size-7 items-center justify-center rounded-lg border border-dashed border-black/15 text-[#8aa0a8] transition-colors hover:border-black/25 hover:text-[#1a2b32] dark:border-white/15 dark:text-[#7f939b] dark:hover:border-white/30 dark:hover:text-[#e6eef1]">
+              className="flex size-7 items-center justify-center rounded-lg border border-dashed border-black/15 text-[#68787e] transition-colors hover:border-black/25 hover:text-[#1a2b32] dark:border-white/15 dark:text-[#7f939b] dark:hover:border-white/30 dark:hover:text-[#e6eef1]">
               <Plus className="size-3.5" />
             </button>
           </div>
@@ -1045,7 +1018,7 @@ function CursorIcon({ className }: { className?: string }) {
 type JumaModel = { id: string; name: string; desc: string }
 const MODELS: JumaModel[] = [
   { id: 'juma-agent', name: 'Juma Agent', desc: 'Most optimized for Juma' },
-  { id: 'gpt-5.6-terra', name: 'GPT-5.6 Terra', desc: "Free during World Cup '26" },
+  { id: 'gpt-5.6-terra', name: 'GPT-5.6 Terra', desc: "Quick everyday tasks" },
 ]
 const ADVANCED_MODELS: JumaModel[] = [
   { id: 'gpt-6-astra', name: 'GPT-6 Astra', desc: 'Frontier reasoning and code' },
@@ -1075,7 +1048,7 @@ const ROW = 'flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left tex
 const DEFAULT_TRIGGERS: TriggerConfig[] = [
   {
     char: '@', position: 'any', mode: 'dropdown', accessibilityLabel: 'context',
-    chipClassName: 'rounded-md bg-[#40c4d3]/15 px-1 font-medium text-[#0f8bab] dark:bg-[#40c4d3]/20 dark:text-[#7de4f0]',
+    chipClassName: 'rounded-md bg-[#40c4d3]/15 px-1 font-medium text-[#14728b] dark:bg-[#40c4d3]/20 dark:text-[#7de4f0]',
     onSearch: (q) => [
       ...PROJECTS.map((p) => ({ value: 'project:' + p, label: p, description: 'Project' })),
       ...BRANDS.map((b) => ({ value: 'brand:' + b.id, label: b.name, description: 'Brand profile' })),
@@ -1140,16 +1113,16 @@ function JumaInputExample() {
           'relative cursor-text rounded-3xl border border-black/[0.08] bg-white text-[#1a2b32] shadow-[0_4px_24px_rgba(8,40,48,0.06)]',
           'focus-within:border-[#0f8bab]/45 dark:border-white/[0.08] dark:bg-[#0e1619] dark:text-[#e6eef1] dark:focus-within:border-[#40c4d3]/45',
           '[--prompt-area-surface:#ffffff] dark:[--prompt-area-surface:#0e1619]',
-          '[--prompt-area-placeholder:#7a8d95] dark:[--prompt-area-placeholder:#6f8088]',
+          '[--prompt-area-placeholder:#68787f] dark:[--prompt-area-placeholder:#7c8c93]',
         )}>
         {projects.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5 px-3 pt-3">
             {projects.map((p) => (
               <span key={p} className="flex h-7 items-center gap-1.5 rounded-lg border border-black/[0.08] bg-black/[0.03] pr-1 pl-2 text-[13px] dark:border-white/10 dark:bg-white/[0.04]">
-                <Box className="size-3.5 shrink-0 text-[#8aa0a8]" />
+                <Box className="size-3.5 shrink-0 text-[#68787e]" />
                 <span className="max-w-44 truncate">{p}</span>
-                <span className="text-[#8aa0a8]">(1/1)</span>
-                <button onClick={(e) => { e.stopPropagation(); removeProject(p) }} aria-label={'Remove ' + p} className="flex size-4 items-center justify-center rounded-full text-[#8aa0a8] hover:bg-black/[0.08] dark:hover:bg-white/10">
+                <span className="text-[#68787e]">(1/1)</span>
+                <button onClick={(e) => { e.stopPropagation(); removeProject(p) }} aria-label={'Remove ' + p} className="flex size-4 items-center justify-center rounded-full text-[#68787e] hover:bg-black/[0.08] dark:hover:bg-white/10">
                   <X className="size-3" />
                 </button>
               </span>

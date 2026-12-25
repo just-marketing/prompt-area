@@ -34,14 +34,15 @@ export function SendButton({
 }: SendButtonProps) {
   const canStop = busy && onStop
   const buttonClass =
-    'flex size-9 shrink-0 items-center justify-center rounded-xl transition-colors disabled:pointer-events-none disabled:opacity-50'
+    'flex size-9 shrink-0 items-center justify-center rounded-full transition-colors disabled:pointer-events-none disabled:opacity-50'
   const primary = 'bg-primary text-primary-foreground hover:bg-primary/90'
   return (
     <>
       {canStop && (
         <button
           type="button"
-          onClick={onStop}
+          // The second click of a double click on send lands here.
+          onClick={(e) => e.detail < 2 && onStop()}
           className={cn(
             'prompt-area-button',
             buttonClass,

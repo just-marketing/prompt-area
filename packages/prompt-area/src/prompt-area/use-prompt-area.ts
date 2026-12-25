@@ -1622,10 +1622,31 @@ export function usePromptAreaCore(
   // Imperative handle (memoized to avoid identity changes)
   // -----------------------------------------------------------------------
 
+  // Browsers put the caret at the start when focus() brings it back, unless the
+  // selection never left the editor.
+  const leftSelection = useRef<{ start: number; end: number; text: string | null } | null>(null)
+  const rememberSelection = useCallback(() => {
+    const editor = editorRef.current
+    const offsets = editor && getSelectionOffsets(editor)
+    if (offsets) leftSelection.current = { ...offsets, text: editor.textContent }
+  }, [])
+
   const handle: PromptAreaHandle = useMemo(
     () => ({
-      focus: () => editorRef.current?.focus(),
-      blur: () => editorRef.current?.blur(),
+      focus: () => {
+        const editor = editorRef.current
+        if (!editor || editor === document.activeElement) return
+        rememberSelection()
+        editor.focus()
+        const left = leftSelection.current
+        // A text set in the meantime has its own caret.
+        if (left?.text === editor.textContent) setSelectionAtOffsets(editor, left.start, left.end)
+      },
+      blur: () => {
+        // Safari drops the selection before it reports the blur.
+        rememberSelection()
+        editorRef.current?.blur()
+      },
       getElement: () => editorRef.current,
       insertChip: (chip) => {
         const segments = readSegmentsFromDOM()
@@ -1677,7 +1698,15 @@ export function usePromptAreaCore(
         if (editor) setSelectionAtOffsets(editor, start, end)
       },
     }),
-    [readSegmentsFromDOM, onChange, applySegments, onChipAdd, events, takePendingUndoBase],
+    [
+      readSegmentsFromDOM,
+      onChange,
+      applySegments,
+      onChipAdd,
+      events,
+      takePendingUndoBase,
+      rememberSelection,
+    ],
   )
 
   // -----------------------------------------------------------------------
@@ -1772,10 +1801,12 @@ export function usePromptAreaCore(
         // composition undo state must not survive into a future session.
         compositionBaseState.current = null
         postCompositionUndo.current = null
+        rememberSelection()
         events.handleBlur()
       },
     }
   }, [
+    rememberSelection,
     readSegmentsFromDOM,
     flushPendingUndo,
     takePendingUndoBase,

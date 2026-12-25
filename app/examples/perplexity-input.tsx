@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   Plus,
   Search,
@@ -42,6 +42,7 @@ import {
 } from 'prompt-area'
 import { useSubmittablePrompt } from './use-submittable-prompt'
 import { SubmittedPreview } from './submitted-preview'
+import { useDismissableMenu } from './use-dismissable-menu'
 
 // ---------------------------------------------------------------------------
 // Option data (representative placeholders)
@@ -94,7 +95,7 @@ const SUPER = '#20b8cd'
 // warm-neutral palette (light + dark) rather than the docs theme so the composer
 // reads as Perplexity on any page.
 const ICON_BTN =
-  'flex h-8 w-9 shrink-0 items-center justify-center rounded-full text-[#6b6b66] transition-colors hover:bg-black/[0.05] hover:text-[#1f201e] dark:text-[#9a9b98] dark:hover:bg-white/[0.08] dark:hover:text-[#f3f4f1]'
+  'flex size-8 shrink-0 items-center justify-center rounded-full text-[#6b6b66] transition-colors hover:bg-black/[0.05] hover:text-[#1f201e] dark:text-[#9a9b98] dark:hover:bg-white/[0.08] dark:hover:text-[#f3f4f1]'
 const PILL =
   'flex h-8 items-center gap-1 rounded-full px-3 text-sm text-[#6b6b66] transition-colors hover:bg-black/[0.05] hover:text-[#1f201e] dark:text-[#9a9b98] dark:hover:bg-white/[0.08] dark:hover:text-[#f3f4f1]'
 const MENU =
@@ -112,14 +113,14 @@ function ModelItem({ row, onSelect }: { row: ModelRow; onSelect: () => void }) {
   return (
     <button type="button" role="menuitem" className={MENU_ITEM} onClick={onSelect}>
       <Icon className="size-4 shrink-0 text-[#6b6b66] dark:text-[#9a9b98]" />
-      <span className="min-w-0 flex-1 truncate text-[#8a8a85] dark:text-[#85877f]">{row.name}</span>
+      <span className="min-w-0 flex-1 truncate text-[#767672] dark:text-[#93958e]">{row.name}</span>
       {row.badge && (
         <span
           className={cn(
             'rounded px-1 text-[11px] font-medium',
             row.badge === 'New'
-              ? 'text-[#13889a] dark:text-[#20b8cd]'
-              : 'text-[#a3a39d] dark:text-[#76786f]',
+              ? 'text-[#128192] dark:text-[#20b8cd]'
+              : 'text-[#767672] dark:text-[#93958e]',
           )}>
           {row.badge}
         </span>
@@ -143,7 +144,7 @@ function ModelMenu({
 }) {
   const models = mode === 'search' ? SEARCH_MODELS : COMPUTER_MODELS
   return (
-    <div className="relative -mr-1">
+    <div className="-mr-1 sm:relative">
       <button
         type="button"
         aria-haspopup="menu"
@@ -154,7 +155,7 @@ function ModelMenu({
         <ChevronDown className="-mr-0.5 size-3.5 opacity-70" />
       </button>
       {open && (
-        <div role="menu" className={cn(MENU, 'top-full right-0 mt-2 w-[280px]')}>
+        <div role="menu" className={cn(MENU, 'inset-x-0 top-full mt-2 sm:left-auto sm:w-[280px]')}>
           {mode === 'search' && (
             <button
               type="button"
@@ -324,7 +325,6 @@ export function PerplexityInputExample({
   const [connectors, setConnectors] = useState<Set<string>>(new Set(['web']))
   const [starters, setStarters] = useState(STARTERS)
   const [shuffleKey, setShuffleKey] = useState(0)
-  const rootRef = useRef<HTMLDivElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const isEmpty = isSegmentsEmpty(segments)
@@ -343,21 +343,7 @@ export function PerplexityInputExample({
   }
 
   // Close any open menu on outside click or Escape — one root ref covers them all.
-  useEffect(() => {
-    if (!openMenu) return
-    const onDown = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpenMenu(null)
-    }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpenMenu(null)
-    }
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [openMenu])
+  const rootRef = useDismissableMenu(openMenu !== null, () => setOpenMenu(null))
 
   return (
     <div className="flex flex-col gap-4" ref={rootRef}>
@@ -373,7 +359,7 @@ export function PerplexityInputExample({
           'dark:border-white/[0.08] dark:bg-[#1f2121] dark:shadow-none',
           'dark:focus-within:border-[#20b8cd]/45 dark:focus-within:shadow-[0_0_0_3px_rgba(32,184,205,0.14),0_2px_24px_rgba(32,184,205,0.12)]',
           '[--prompt-area-surface:#ffffff] dark:[--prompt-area-surface:#1f2121]',
-          '[--prompt-area-placeholder:#9b9b95] dark:[--prompt-area-placeholder:#6c6e6c]',
+          '[--prompt-area-placeholder:#767672] dark:[--prompt-area-placeholder:#939493]',
         )}>
         <div className="flex flex-col gap-2.5 px-3.5 pt-3.5 pb-2.5">
           <div className="text-[15px] leading-relaxed text-[#1f201e] dark:text-[#f3f4f1]">
@@ -428,7 +414,7 @@ export function PerplexityInputExample({
                           : 'border-transparent text-[#6b6b66] hover:text-[#1f201e] dark:text-[#9a9b98] dark:hover:text-[#f3f4f1]',
                       )}>
                       <Icon className="size-3.5 shrink-0" />
-                      {label}
+                      <span className="max-sm:sr-only">{label}</span>
                       {active && <ChevronDown className="-mr-1 size-3.5 opacity-70" />}
                     </button>
                   )
@@ -452,7 +438,7 @@ export function PerplexityInputExample({
                 <button
                   type="button"
                   aria-label="Use voice mode"
-                  className="flex h-8 w-9 shrink-0 items-center justify-center rounded-full bg-[#1f201e] text-white transition-opacity hover:opacity-80 dark:bg-white dark:text-[#1f2121]">
+                  className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#1f201e] text-white transition-opacity hover:opacity-80 dark:bg-white dark:text-[#1f2121]">
                   <AudioLines className="size-5" />
                 </button>
               ) : (
@@ -460,7 +446,7 @@ export function PerplexityInputExample({
                   type="button"
                   onClick={() => submit(segments)}
                   aria-label="Send message"
-                  className="flex h-8 w-9 shrink-0 items-center justify-center rounded-full bg-[#1f201e] text-white transition-opacity hover:opacity-80 dark:bg-white dark:text-[#1f2121]">
+                  className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#1f201e] text-white transition-opacity hover:opacity-80 dark:bg-white dark:text-[#1f2121]">
                   <ArrowUp className="size-5" />
                 </button>
               )}
@@ -545,7 +531,7 @@ const CONNECTORS = [
 ]
 const SUPER = '#20b8cd' // Perplexity turquoise accent
 
-const ICON_BTN = 'flex h-8 w-9 shrink-0 items-center justify-center rounded-full text-[#6b6b66] transition-colors hover:bg-black/[0.05] hover:text-[#1f201e] dark:text-[#9a9b98] dark:hover:bg-white/[0.08] dark:hover:text-[#f3f4f1]'
+const ICON_BTN = 'flex size-8 shrink-0 items-center justify-center rounded-full text-[#6b6b66] transition-colors hover:bg-black/[0.05] hover:text-[#1f201e] dark:text-[#9a9b98] dark:hover:bg-white/[0.08] dark:hover:text-[#f3f4f1]'
 const PILL = 'flex h-8 items-center gap-1 rounded-full px-3 text-sm text-[#6b6b66] transition-colors hover:bg-black/[0.05] hover:text-[#1f201e] dark:text-[#9a9b98] dark:hover:bg-white/[0.08] dark:hover:text-[#f3f4f1]'
 const MENU = 'absolute z-30 flex flex-col rounded-2xl border border-black/[0.08] bg-white p-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.14)] dark:border-white/10 dark:bg-[#1a1c1c]'
 const MENU_ITEM = 'flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm text-[#1f201e] transition-colors hover:bg-black/[0.04] dark:text-[#f3f4f1] dark:hover:bg-white/[0.05]'
@@ -611,7 +597,7 @@ function PerplexityInputExample() {
           'focus-within:border-[#20b8cd]/55 focus-within:shadow-[0_0_0_3px_rgba(32,184,205,0.10),0_2px_22px_rgba(32,184,205,0.10)]',
           'dark:border-white/[0.08] dark:bg-[#1f2121] dark:shadow-none',
           '[--prompt-area-surface:#ffffff] dark:[--prompt-area-surface:#1f2121]',
-          '[--prompt-area-placeholder:#9b9b95] dark:[--prompt-area-placeholder:#6c6e6c]',
+          '[--prompt-area-placeholder:#767672] dark:[--prompt-area-placeholder:#939493]',
         )}>
         <div className="flex flex-col gap-2.5 px-3.5 pt-3.5 pb-2.5">
           <div className="text-[15px] leading-relaxed text-[#1f201e] dark:text-[#f3f4f1]">
@@ -689,7 +675,7 @@ function PerplexityInputExample() {
                           : 'border-transparent text-[#6b6b66] hover:text-[#1f201e] dark:text-[#9a9b98] dark:hover:text-[#f3f4f1]',
                       )}>
                       <Icon className="size-3.5" />
-                      {label}
+                      <span className="max-sm:sr-only">{label}</span>
                       {active && <ChevronDown className="-mr-1 size-3.5 opacity-70" />}
                     </button>
                   )
@@ -699,13 +685,13 @@ function PerplexityInputExample() {
 
             <div className="ml-auto flex items-center gap-1">
               {/* Model / Orchestrator picker — gated list, switches with the mode */}
-              <div className="relative -mr-1">
+              <div className="-mr-1 sm:relative">
                 <button onClick={() => setOpenMenu(openMenu === 'model' ? null : 'model')} className={PILL}>
                   {mode === 'search' ? 'Model' : 'Orchestrator'}
                   <ChevronDown className="-mr-0.5 size-3.5 opacity-70" />
                 </button>
                 {openMenu === 'model' && (
-                  <div role="menu" className={cn(MENU, 'top-full right-0 mt-2 w-[280px]')}>
+                  <div role="menu" className={cn(MENU, 'inset-x-0 top-full mt-2 sm:left-auto sm:w-[280px]')}>
                     {mode === 'search' && (
                       <button className={UPSELL} onClick={() => setOpenMenu(null)}>
                         Access the top AI models
@@ -717,9 +703,9 @@ function PerplexityInputExample() {
                       return (
                         <button key={row.id} className={MENU_ITEM} onClick={() => setOpenMenu(null)}>
                           <Icon className="size-4 text-[#6b6b66] dark:text-[#9a9b98]" />
-                          <span className="min-w-0 flex-1 truncate text-[#8a8a85] dark:text-[#85877f]">{row.name}</span>
+                          <span className="min-w-0 flex-1 truncate text-[#767672] dark:text-[#93958e]">{row.name}</span>
                           {row.badge && (
-                            <span className={cn('rounded px-1 text-[11px] font-medium', row.badge === 'New' ? 'text-[#13889a] dark:text-[#20b8cd]' : 'text-[#a3a39d] dark:text-[#76786f]')}>{row.badge}</span>
+                            <span className={cn('rounded px-1 text-[11px] font-medium', row.badge === 'New' ? 'text-[#128192] dark:text-[#20b8cd]' : 'text-[#767672] dark:text-[#93958e]')}>{row.badge}</span>
                           )}
                           <Lock className="size-3.5 text-[#b4b4ae] dark:text-[#6a6c64]" />
                         </button>
@@ -735,7 +721,7 @@ function PerplexityInputExample() {
               <button
                 onClick={() => !isEmpty && submit(segments)}
                 aria-label={isEmpty ? 'Use voice mode' : 'Send message'}
-                className="flex h-8 w-9 shrink-0 items-center justify-center rounded-full bg-[#1f201e] text-white transition-opacity hover:opacity-80 dark:bg-white dark:text-[#1f2121]">
+                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#1f201e] text-white transition-opacity hover:opacity-80 dark:bg-white dark:text-[#1f2121]">
                 {isEmpty ? <AudioLines className="size-5" /> : <ArrowUp className="size-5" />}
               </button>
             </div>

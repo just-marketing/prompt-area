@@ -4,8 +4,7 @@ import { CodeBlock } from '@/components/code-block'
 import { PackageManagerTabs } from '@/components/package-manager-tabs'
 import { InstallPromptBox } from '@/components/install-prompt-box'
 import { DocsLead, DocsP, DocsH2, Callout } from '@/components/docs/docs-primitives'
-
-const SITE_URL = 'https://prompt-area.com'
+import { SITE_URL } from '@/lib/site'
 
 export const metadata: Metadata = {
   title: 'Installation',

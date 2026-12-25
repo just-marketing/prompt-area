@@ -1,7 +1,9 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ArrowLeft, ArrowRight } from 'lucide-react'
-import { POSTS, SITE_URL } from './posts'
+import { ArrowRight } from 'lucide-react'
+import { POSTS } from './posts'
+import { SITE_URL } from '@/lib/site'
+import { BackToHome } from '@/components/back-to-home'
 
 export const metadata: Metadata = {
   title: 'Blog — Guides for React Chat Inputs & AI Prompt UIs',
@@ -30,12 +32,7 @@ export default function BlogIndexPage() {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-10 px-4 py-16">
-      <Link
-        href="/"
-        className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm transition-colors">
-        <ArrowLeft className="size-3.5" />
-        Back to Prompt Area
-      </Link>
+      <BackToHome />
 
       <header className="flex flex-col gap-3">
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Blog</h1>

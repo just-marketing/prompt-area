@@ -1,7 +1,7 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
-import { Plus, ChevronDown, Mic, AudioLines, ArrowUp } from 'lucide-react'
+import { useState } from 'react'
+import { Plus, Check, ChevronDown, Mic, AudioLines, ArrowUp } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
   PromptArea,
@@ -10,8 +10,10 @@ import {
   type TriggerConfig,
   type PromptAreaFile,
 } from 'prompt-area'
+import { useStackedInput } from './use-stacked-input'
 import { useSubmittablePrompt } from './use-submittable-prompt'
 import { SubmittedPreview } from './submitted-preview'
+import { useDismissableMenu } from './use-dismissable-menu'
 
 // ---------------------------------------------------------------------------
 // Option data (representative placeholders)
@@ -60,11 +62,11 @@ function ModelMenu({
         onClick={() => setOpen(!open)}
         className={PILL}>
         <span className="max-w-40 truncate">{selected}</span>
-        <ChevronDown className="-me-0.5 size-3.5 text-[#b4b4b4] dark:text-[#8e8e8e]" />
+        <ChevronDown className="-me-0.5 size-3.5 text-[#b4b4b4] dark:text-[#989898]" />
       </button>
       {open && (
         <div role="menu" className={MENU}>
-          <div className="px-3 pt-1.5 pb-1 text-xs text-[#8f8f8f] dark:text-[#8e8e8e]">
+          <div className="px-3 pt-1.5 pb-1 text-xs text-[#757575] dark:text-[#989898]">
             Latest • {LATEST_VERSION}
           </div>
           {MODELS.map((model) => (
@@ -78,7 +80,8 @@ function ModelMenu({
                 onSelect(model)
                 setOpen(false)
               }}>
-              {model}
+              <span className="flex-1">{model}</span>
+              {model === selected && <Check className="size-4" />}
             </button>
           ))}
           <div className="mx-2 my-1 h-px bg-black/8 dark:bg-white/10" />
@@ -107,26 +110,12 @@ export function ChatGptInputExample({
 
   const [model, setModel] = useState<Model>(MODELS[0])
   const [menuOpen, setMenuOpen] = useState(false)
-  const rootRef = useRef<HTMLDivElement>(null)
 
   const isEmpty = isSegmentsEmpty(segments)
+  const { inputRef, stacked } = useStackedInput(isEmpty, 24)
 
   // Close the model menu on outside click or Escape.
-  useEffect(() => {
-    if (!menuOpen) return
-    const onDown = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setMenuOpen(false)
-    }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenuOpen(false)
-    }
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [menuOpen])
+  const rootRef = useDismissableMenu(menuOpen, () => setMenuOpen(false))
 
   const plusButton = (
     <button type="button" className={ICON_BTN} aria-label="Add files and more">
@@ -137,7 +126,7 @@ export function ChatGptInputExample({
   // Trailing cluster: model selector, dictation, and the primary button — a blue
   // voice affordance while empty, swapping to a send arrow once there's text.
   const trailing = (
-    <div className="flex items-center gap-0.5">
+    <div className="ms-auto flex items-center gap-0.5">
       <ModelMenu open={menuOpen} setOpen={setMenuOpen} selected={model} onSelect={setModel} />
       <button type="button" className={ICON_BTN} aria-label="Dictate">
         <Mic className="size-5" />
@@ -162,9 +151,9 @@ export function ChatGptInputExample({
     </div>
   )
 
-  // One row, controls inline around the input. The pill grows in height with the
-  // content (autoGrow) but never reflows the controls — matching ChatGPT's
-  // single-line composer, where the model menu can open over a still-collapsed pill.
+  // One row, controls inline around the input. When the text wraps to a second
+  // line it takes the full width, and the controls move to a row below it. Only
+  // the CSS order changes, so the input keeps its focus.
   return (
     <div className="flex flex-col gap-3" ref={rootRef}>
       <div
@@ -174,10 +163,17 @@ export function ChatGptInputExample({
           'border border-black/8 shadow-[0_2px_10px_rgba(0,0,0,0.06)]',
           'dark:border-transparent dark:bg-[#303030] dark:text-[#ececec] dark:shadow-none',
           '[--prompt-area-surface:#ffffff] dark:[--prompt-area-surface:#303030]',
-          '[--prompt-area-placeholder:#8f8f8f] dark:[--prompt-area-placeholder:#9a9a9a]',
+          '[--prompt-area-placeholder:#757575] dark:[--prompt-area-placeholder:#9a9a9a]',
+          stacked && 'flex-wrap',
         )}>
         {plusButton}
-        <div className="min-w-0 flex-1 px-1.5" onClick={() => promptRef.current?.focus()}>
+        <div
+          ref={inputRef}
+          className={cn(
+            'min-w-0 flex-1 px-1.5',
+            stacked && 'order-first basis-full px-3 pt-2 pb-1',
+          )}
+          onClick={() => promptRef.current?.focus()}>
           <PromptArea
             ref={promptRef}
             value={segments}
@@ -200,7 +196,7 @@ export function ChatGptInputExample({
 }
 
 export const chatgptInputCode = `import { useEffect, useRef, useState } from 'react'
-import { Plus, ChevronDown, Mic, AudioLines, ArrowUp, RotateCcw } from 'lucide-react'
+import { Plus, Check, ChevronDown, Mic, AudioLines, ArrowUp, RotateCcw } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { PromptArea, isSegmentsEmpty } from '@/components/prompt-area'
 import type { Segment, PromptAreaHandle } from '@/components/types'
@@ -214,6 +210,26 @@ const PILL = 'flex items-center gap-1 rounded-full px-2.5 py-1.5 text-sm text-[#
 const MENU = 'absolute right-0 bottom-full z-20 mb-2 flex min-w-[208px] flex-col rounded-2xl border border-black/8 bg-white p-1.5 shadow-[0_12px_32px_rgba(0,0,0,0.14)] dark:border-white/10 dark:bg-[#2f2f2f]'
 const MENU_ITEM = 'flex w-full items-center rounded-xl px-3 py-2 text-left text-sm text-[#0d0d0d] transition-colors hover:bg-black/6 dark:text-[#ececec] dark:hover:bg-white/8'
 
+// Moves the buttons to a row below the text once it wraps to a second line,
+// until the input is empty again.
+function useStackedInput(isEmpty: boolean, lineHeight: number) {
+  const inputRef = useRef<HTMLDivElement>(null)
+  const [wrapped, setWrapped] = useState(false)
+  if (isEmpty && wrapped) setWrapped(false)
+
+  useEffect(() => {
+    const input = inputRef.current
+    if (!input) return
+    const observer = new ResizeObserver(() => {
+      if (input.clientHeight > lineHeight * 1.5) setWrapped(true)
+    })
+    observer.observe(input)
+    return () => observer.disconnect()
+  }, [lineHeight])
+
+  return { inputRef, stacked: wrapped && !isEmpty }
+}
+
 function ChatGptInputExample() {
   const [segments, setSegments] = useState<Segment[]>([])
   // Snapshot of the last submission so Reset can restore it for another send.
@@ -224,6 +240,7 @@ function ChatGptInputExample() {
   const promptRef = useRef<PromptAreaHandle>(null)
 
   const isEmpty = isSegmentsEmpty(segments)
+  const { inputRef, stacked } = useStackedInput(isEmpty, 24)
 
   const submit = (segs: Segment[]) => {
     if (isSegmentsEmpty(segs)) return
@@ -252,21 +269,22 @@ function ChatGptInputExample() {
   )
 
   const trailing = (
-    <div className="flex items-center gap-0.5">
+    <div className="ms-auto flex items-center gap-0.5">
       {/* Model selector — opens above the composer */}
       <div className="relative">
         <button onClick={() => setMenuOpen((v) => !v)} className={PILL}>
           <span className="max-w-40 truncate">{model}</span>
-          <ChevronDown className="-me-0.5 size-3.5 text-[#b4b4b4] dark:text-[#8e8e8e]" />
+          <ChevronDown className="-me-0.5 size-3.5 text-[#b4b4b4] dark:text-[#989898]" />
         </button>
         {menuOpen && (
           <div role="menu" className={MENU}>
-            <div className="px-3 pt-1.5 pb-1 text-xs text-[#8f8f8f] dark:text-[#8e8e8e]">
+            <div className="px-3 pt-1.5 pb-1 text-xs text-[#757575] dark:text-[#989898]">
               Latest • {LATEST_VERSION}
             </div>
             {MODELS.map((m) => (
               <button key={m} className={MENU_ITEM} onClick={() => { setModel(m); setMenuOpen(false) }}>
-                {m}
+                <span className="flex-1">{m}</span>
+                {m === model && <Check className="size-4" />}
               </button>
             ))}
             <div className="mx-2 my-1 h-px bg-black/8 dark:bg-white/10" />
@@ -304,10 +322,14 @@ function ChatGptInputExample() {
           'border border-black/8 shadow-[0_2px_10px_rgba(0,0,0,0.06)]',
           'dark:border-transparent dark:bg-[#303030] dark:text-[#ececec] dark:shadow-none',
           '[--prompt-area-surface:#ffffff] dark:[--prompt-area-surface:#303030]',
-          '[--prompt-area-placeholder:#8f8f8f] dark:[--prompt-area-placeholder:#9a9a9a]',
+          '[--prompt-area-placeholder:#757575] dark:[--prompt-area-placeholder:#9a9a9a]',
+          stacked && 'flex-wrap',
         )}>
         {plusButton}
-        <div className="min-w-0 flex-1 px-1.5" onClick={() => promptRef.current?.focus()}>
+        <div
+          ref={inputRef}
+          className={cn('min-w-0 flex-1 px-1.5', stacked && 'order-first basis-full px-3 pt-2 pb-1')}
+          onClick={() => promptRef.current?.focus()}>
           <PromptArea
             ref={promptRef}
             value={segments}

@@ -2,8 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { CodeBlock } from '@/components/code-block'
 import { DocsLead, DocsP, DocsH2, PropTable } from '@/components/docs/docs-primitives'
-
-const SITE_URL = 'https://prompt-area.com'
+import { SITE_URL } from '@/lib/site'
 
 export const metadata: Metadata = {
   title: 'Hooks & Helpers',
@@ -416,7 +415,8 @@ const send = () => {
         AI waits, and comes back with its text, caret and undo history. It takes the options of{' '}
         <code className="font-mono">usePromptRequest</code>, and the attachments of the answer as{' '}
         <code className="font-mono">files</code> and <code className="font-mono">images</code>. Keys
-        typed in the first half second are ignored, so that they don&apos;t answer by accident.
+        typed in the first half second are ignored, so that they don&apos;t answer by accident. A
+        second Enter or click right after the answer doesn&apos;t send the input either.
       </DocsP>
       <CodeBlock
         code={`<PromptRequestInput

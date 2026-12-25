@@ -55,6 +55,34 @@ describe('PromptArea imperative handle', () => {
     expect(handle.getElement()).toBe(editor)
   })
 
+  describe('focus', () => {
+    const leave = () => {
+      const other = document.body.appendChild(document.createElement('input'))
+      other.focus()
+      window.getSelection()?.removeAllRanges()
+      other.remove()
+    }
+
+    it('brings back the selection', () => {
+      const { handle } = renderHarness([{ type: 'text', text: 'hello' }])
+      act(() => handle.focus())
+      handle.setSelection(1, 3)
+      act(leave)
+      act(() => handle.focus())
+      expect(handle.getSelection()).toEqual({ start: 1, end: 3 })
+    })
+
+    it('leaves the caret to the browser when the text has changed', () => {
+      const { handle, editor } = renderHarness([{ type: 'text', text: 'hello' }])
+      act(() => handle.focus())
+      handle.setSelection(1, 3)
+      act(leave)
+      editor.textContent = 'other'
+      act(() => handle.focus())
+      expect(handle.getSelection()).not.toEqual({ start: 1, end: 3 })
+    })
+  })
+
   describe('replaceText', () => {
     const initial = [chip('@', 'alice', 'Alice'), { type: 'text', text: ' says no' } as const]
 

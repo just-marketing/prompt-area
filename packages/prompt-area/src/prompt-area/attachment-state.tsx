@@ -3,11 +3,12 @@
 type AttachmentStateProps = {
   /** Name of the file or image, for screen readers. */
   name: string
+  /** Whether to cover it with a spinner. */
   loading?: boolean
   progress?: number
 }
 
-/** Covers an attachment with a spinner while it loads, and shows its upload progress. */
+/** Shows the upload progress of an attachment, and covers it with a spinner while it loads. */
 export function AttachmentState({ name, loading, progress }: AttachmentStateProps) {
   const percent =
     progress === undefined ? undefined : Math.round(Math.min(1, Math.max(0, progress || 0)) * 100)

@@ -15,15 +15,17 @@ export function RemoveButton({ onClick, label, className }: RemoveButtonProps) {
         onClick()
       }}
       className={cn(
-        'prompt-area-button absolute top-0.5 right-0.5 grid h-3.5 w-3.5 cursor-pointer place-items-center',
+        'prompt-area-button absolute top-1 right-1 grid h-4.5 w-4.5 cursor-pointer place-items-center',
+        // Takes clicks a little outside the circle too.
+        'before:absolute before:-inset-1',
         'rounded-full bg-black/60 text-white hover:bg-black/80 dark:bg-white/60 dark:text-black dark:hover:bg-white/80',
         'transition-colors',
         className,
       )}
       aria-label={label}>
       <svg
-        width="8"
-        height="8"
+        width="10"
+        height="10"
         viewBox="0 0 10 10"
         fill="none"
         stroke="currentColor"

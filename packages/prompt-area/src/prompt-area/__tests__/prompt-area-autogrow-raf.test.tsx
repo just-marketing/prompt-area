@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, act } from '@testing-library/react'
 import { StrictMode } from 'react'
 import { PromptArea } from '../prompt-area'
+import { BLUR_DELAY_MS } from '../use-prompt-area-events'
 import type { Segment } from '../types'
 
 // ---------------------------------------------------------------------------
@@ -103,6 +104,23 @@ describe('autoGrow rAF coalescing', () => {
     // The pending-rAF cleanup of the StrictMode remount must not leave the
     // scheduler thinking a frame is still pending.
     expect(reads.count()).toBeGreaterThan(before)
+  })
+
+  it('stays closed when a measurement was pending as the focus left', () => {
+    render(<PromptArea {...defaultProps} autoGrow minHeight={24} />)
+    const editor = screen.getByRole('textbox')
+    instrumentScrollHeight(editor)
+
+    act(() => editor.focus())
+    act(() => vi.advanceTimersToNextFrame())
+    expect(editor.style.height).toBe('180px')
+
+    act(() => editor.blur())
+    act(() => vi.advanceTimersByTime(BLUR_DELAY_MS - 1))
+    fireEvent.input(editor)
+    act(() => vi.advanceTimersByTime(1))
+    act(() => vi.advanceTimersToNextFrame())
+    expect(editor.style.height).toBe('24px')
   })
 
   it('does not measure at all while blurred', () => {

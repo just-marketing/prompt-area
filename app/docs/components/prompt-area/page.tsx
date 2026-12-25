@@ -5,8 +5,7 @@ import { DocsLead, DocsP, DocsH2, DocsH3, DocsUl } from '@/components/docs/docs-
 import { DocsExample } from '@/components/docs/docs-example'
 import { InstallTabs } from '@/components/docs/install-tabs'
 import { BasicExample, basicCode } from '@/app/examples'
-
-const SITE_URL = 'https://prompt-area.com'
+import { SITE_URL } from '@/lib/site'
 
 export const metadata: Metadata = {
   title: 'Prompt Area Component',

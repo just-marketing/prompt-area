@@ -4,8 +4,8 @@ import { DocsLead, DocsP, DocsH2, Callout } from '@/components/docs/docs-primiti
 import { DocsExample } from '@/components/docs/docs-example'
 import { CodeBlock } from '@/components/code-block'
 import { CollaborativeExample, collaborativeCode } from '@/app/examples'
+import { SITE_URL } from '@/lib/site'
 
-const SITE_URL = 'https://prompt-area.com'
 const REPO = 'https://github.com/just-marketing/prompt-area/blob/main'
 
 export const metadata: Metadata = {

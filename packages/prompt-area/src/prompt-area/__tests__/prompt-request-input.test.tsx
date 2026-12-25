@@ -51,4 +51,33 @@ describe('PromptRequestInput', () => {
     rerender(show({ ...request, required: true }, { onSkip }))
     expect(screen.queryByRole('button', { name: 'Skip' })).toBeNull()
   })
+
+  it('does not send the draft with a second click or Enter after the answer', () => {
+    vi.useFakeTimers({ toFake: ['performance'] })
+    const onSend = vi.fn()
+    const both = (asked: InputRequest | null) => (
+      <PromptRequestInput request={asked} onAnswer={vi.fn()}>
+        <button onClick={onSend} onKeyDown={onSend}>
+          Send draft
+        </button>
+      </PromptRequestInput>
+    )
+    const { rerender } = render(both(request))
+    rerender(both(null))
+    const button = screen.getByRole('button', { name: 'Send draft' })
+    fireEvent.click(button, { detail: 2 })
+    fireEvent.keyDown(button, { key: 'Enter' })
+    // Held down, for longer than a second press takes.
+    vi.advanceTimersByTime(900)
+    fireEvent.keyDown(button, { key: 'Enter', repeat: true })
+    vi.advanceTimersByTime(900)
+    fireEvent.keyDown(button, { key: 'Enter', repeat: true })
+    expect(onSend).not.toHaveBeenCalled()
+
+    fireEvent.click(button, { detail: 1 })
+    vi.advanceTimersByTime(501)
+    fireEvent.keyDown(button, { key: 'Enter' })
+    expect(onSend).toHaveBeenCalledTimes(2)
+    vi.useRealTimers()
+  })
 })

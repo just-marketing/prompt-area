@@ -9,8 +9,7 @@ import {
   CopyPasteExample,
   copyPasteCode,
 } from '@/app/examples'
-
-const SITE_URL = 'https://prompt-area.com'
+import { SITE_URL } from '@/lib/site'
 
 export const metadata: Metadata = {
   title: 'Attachments',

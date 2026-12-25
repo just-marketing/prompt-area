@@ -3,8 +3,7 @@ import Link from 'next/link'
 import { CodeBlock } from '@/components/code-block'
 import { CodeTabs } from '@/components/code-tabs'
 import { DocsLead, DocsP, DocsH2, Callout } from '@/components/docs/docs-primitives'
-
-const SITE_URL = 'https://prompt-area.com'
+import { SITE_URL } from '@/lib/site'
 
 export const metadata: Metadata = {
   title: 'Quick Start',

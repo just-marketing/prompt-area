@@ -1,10 +1,11 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ArrowLeft, ArrowUpRight, Bot, Boxes, Code2, Plug, ShieldCheck, Zap } from 'lucide-react'
+import { ArrowUpRight, Bot, Boxes, Code2, Plug, ShieldCheck, Zap } from 'lucide-react'
 import { CodeBlock } from '@/components/code-block'
 import { InstallMethodTabs } from '@/components/install-method-tabs'
-
-const SITE_URL = 'https://prompt-area.com'
+import { SITE_URL } from '@/lib/site'
+import { BackToHome } from '@/components/back-to-home'
+import { FaqSection } from '@/components/faq-section'
 
 export const metadata: Metadata = {
   title: 'React Input for AI Chatbots & LLM Apps — Prompt Area',
@@ -109,12 +110,7 @@ export default function ForAiAppsPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData()) }}
       />
 
-      <Link
-        href="/"
-        className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm transition-colors">
-        <ArrowLeft className="size-3.5" />
-        Back to Prompt Area
-      </Link>
+      <BackToHome />
 
       <header className="flex flex-col gap-4">
         <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
@@ -177,17 +173,7 @@ await streamChat({
         </div>
       </section>
 
-      <section className="flex flex-col gap-4">
-        <h2 className="text-xl font-semibold">Frequently asked questions</h2>
-        <div className="flex flex-col gap-4">
-          {FAQ.map((f) => (
-            <div key={f.question} className="flex flex-col gap-1.5">
-              <h3 className="text-sm font-semibold">{f.question}</h3>
-              <p className="text-muted-foreground text-sm leading-relaxed">{f.answer}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+      <FaqSection items={FAQ} />
 
       <section className="flex flex-col gap-3 border-t pt-8">
         <h2 className="text-sm font-semibold">Keep exploring</h2>

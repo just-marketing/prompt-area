@@ -4,8 +4,8 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { DocsLead, DocsP, DocsH2 } from '@/components/docs/docs-primitives'
 import { LiveExample } from '@/components/live-example'
+import { SITE_URL } from '@/lib/site'
 
-const SITE_URL = 'https://prompt-area.com'
 const SOURCE_URL = 'https://github.com/just-marketing/prompt-area/tree/main/examples/basic'
 
 export const metadata: Metadata = {

@@ -22,7 +22,7 @@ export function ImageStrip({ images, onRemove, onClick, className }: ImageStripP
           key={image.id}
           role="listitem"
           className={cn(
-            'border-border relative h-16 w-16 flex-shrink-0 overflow-hidden rounded-md border',
+            'border-border relative box-border h-16 w-16 flex-shrink-0 overflow-hidden rounded-lg border',
             image.error && 'border-destructive',
             onClick && 'cursor-pointer',
           )}

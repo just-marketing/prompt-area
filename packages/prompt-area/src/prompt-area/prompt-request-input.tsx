@@ -33,8 +33,8 @@ import { useFileDrop } from './use-file-drop'
 import { useIsomorphicLayoutEffect } from './use-isomorphic-layout-effect'
 import { usePromptAreaState } from './use-prompt-area-state'
 
-/** Keys typed for the input must not answer a request that just took its place. */
-const HOLD_KEYS_MS = 500
+/** What was meant for one of the two must not reach the other that just took its place. */
+const HOLD_MS = 500
 
 export type PromptRequestInputProps<Request extends InputRequest = InputRequest> = Omit<
   UsePromptRequestOptions<Request>,
@@ -68,14 +68,18 @@ export function PromptRequestInput<Request extends InputRequest = InputRequest>(
   const hasFocus = useRef(false)
   const caret = useRef<Range | null>(null)
   const holdUntil = useRef(0)
+  const swappedAt = useRef(-Infinity)
   const id = request?.id
+  const shownId = useRef(id)
 
   // Moves the focus along, but only if it was here, and never opens the keyboard on touch.
   useIsomorphicLayoutEffect(() => {
+    if (shownId.current !== id) swappedAt.current = performance.now()
+    shownId.current = id
     const input = inputRef.current
     const selection = window.getSelection()
     if (id !== undefined && input?.contains(document.activeElement)) {
-      holdUntil.current = performance.now() + HOLD_KEYS_MS
+      holdUntil.current = performance.now() + HOLD_MS
       const range = selection?.rangeCount ? selection.getRangeAt(0) : null
       caret.current = input.contains(range?.startContainer ?? null) ? range : null
     }
@@ -102,8 +106,21 @@ export function PromptRequestInput<Request extends InputRequest = InputRequest>(
       onPointerDownCapture={() => {
         holdUntil.current = 0
       }}
+      onClickCapture={(e) => {
+        // The second click of a double click on Send or Skip.
+        if (e.detail < 2 || performance.now() - swappedAt.current > HOLD_MS) return
+        e.preventDefault()
+        e.stopPropagation()
+      }}
       onKeyDownCapture={(e) => {
-        if (id === undefined || performance.now() > holdUntil.current) return
+        const now = performance.now()
+        if (id !== undefined) {
+          if (now > holdUntil.current) return
+        } else {
+          // Enter answered the request. Pressed again or held down, it would send the draft.
+          if (e.key !== 'Enter' || now - swappedAt.current > (e.repeat ? 2 : 1) * HOLD_MS) return
+          if (e.repeat) swappedAt.current = now
+        }
         e.preventDefault()
         e.stopPropagation()
       }}>
@@ -209,7 +226,7 @@ function RequestForm<Request extends InputRequest>({
           <button
             type="button"
             onClick={skip}
-            className="prompt-area-button text-muted-foreground hover:bg-accent hover:text-foreground h-9 shrink-0 cursor-pointer rounded-xl px-3 text-sm transition-colors">
+            className="prompt-area-button text-muted-foreground hover:bg-accent hover:text-foreground h-9 shrink-0 cursor-pointer rounded-full px-3 text-sm transition-colors">
             {skipLabel}
           </button>
         )}

@@ -1,9 +1,11 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ArrowLeft, ArrowRight } from 'lucide-react'
-import { COMPARISONS, SITE_URL } from '../vs/comparisons'
+import { ArrowRight } from 'lucide-react'
+import { COMPARISONS } from '../vs/comparisons'
 import { ComparisonSection } from '../sections/comparison-section'
 import { InstallCta } from '@/components/install-cta'
+import { SITE_URL } from '@/lib/site'
+import { BackToHome } from '@/components/back-to-home'
 
 export const metadata: Metadata = {
   title: 'Compare Prompt Area vs Tiptap, Lexical, Plate.js & react-mentions',
@@ -22,12 +24,7 @@ export const metadata: Metadata = {
 export default function ComparePage() {
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-10 px-4 py-16">
-      <Link
-        href="/"
-        className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm transition-colors">
-        <ArrowLeft className="size-3.5" />
-        Back to Prompt Area
-      </Link>
+      <BackToHome />
 
       <header className="flex flex-col gap-3">
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Compare Prompt Area</h1>

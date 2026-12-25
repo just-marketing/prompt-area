@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import { chip, expect, test, text } from './editor'
 
 test.describe('typing', () => {
@@ -100,6 +101,18 @@ test.describe('deleting', () => {
     await editor.expectText('alpha beta ')
   })
 
+  for (const [name, keys] of [
+    ['Control+Backspace', ['Control+Backspace']],
+    ['Control+Delete', ['Home', 'Control+Delete']],
+  ] as const) {
+    test(`${name} deletes the last word below an empty line`, async ({ editor }) => {
+      await editor.start({ value: [text('one\n\ntwo')] })
+      await editor.press(...keys)
+      await editor.expectText('one\n\n')
+      await editor.expectTypingLandsAt('one\n\nX')
+    })
+  }
+
   test('selecting all and deleting brings the placeholder back', async ({ editor, page }) => {
     await editor.start({ value: [text('one\n**two** '), chip('anna')] })
     await expect(page.getByText('Ask anything')).toBeHidden()
@@ -114,6 +127,20 @@ test.describe('deleting', () => {
     await editor.press('ArrowLeft', 'Shift+ArrowUp', 'Shift+ArrowUp')
     await editor.expectTypingLandsAt('aaXc')
   })
+
+  for (const [name, value, keys, expected] of [
+    ['the last line', 'one\ntwo', ['Shift+Home'], 'one\nX'],
+    ['the last line below an empty line', 'one\n\ntwo', ['Shift+Home'], 'one\n\nX'],
+    ['a bold last line', 'one\n**two**', ['Shift+Home'], 'one\nX'],
+    ['the last two lines', 'one\ntwo\nsix', ['Shift+ArrowUp', 'Shift+Home'], 'one\nX'],
+    ['the last line and its line break', 'one\ntwo', ['Shift+Home', 'Shift+ArrowLeft'], 'oneX'],
+  ] as const) {
+    test(`typing replaces ${name}`, async ({ editor }) => {
+      await editor.start({ value: [text(value)] })
+      await editor.press(...keys)
+      await editor.expectTypingLandsAt(expected)
+    })
+  }
 })
 
 test.describe('moving the caret', () => {
@@ -155,19 +182,19 @@ test.describe('moving the caret', () => {
     await editor.expectTypingLandsAt('some X here')
   })
 
-  test('the caret is where it was after leaving and coming back', async ({
-    editor,
-    page,
-    browserName,
-  }) => {
-    test.fail(browserName === 'webkit', 'WebKit puts it at the start')
-    await editor.start({ value: [text('abc def')] })
-    await editor.press('ArrowLeft', 'ArrowLeft')
-    await page.evaluate(() => window.harness.handle?.blur())
-    await expect(editor.box).not.toBeFocused()
-    await page.evaluate(() => window.harness.handle?.focus())
-    await editor.expectTypingLandsAt('abc dXef')
-  })
+  for (const [how, leave] of Object.entries({
+    'after blur()': (page: Page) => page.evaluate(() => window.harness.handle?.blur()),
+    'after a click elsewhere': (page: Page) => page.getByLabel('Other field').click(),
+  })) {
+    test(`focus() brings the caret back to where it was ${how}`, async ({ editor, page }) => {
+      await editor.start({ value: [text('abc def')] })
+      await editor.press('ArrowLeft', 'ArrowLeft')
+      await leave(page)
+      await expect(editor.box).not.toBeFocused()
+      await page.evaluate(() => window.harness.handle?.focus())
+      await editor.expectTypingLandsAt('abc dXef')
+    })
+  }
 
   test('Tab leaves the editor', async ({ editor, page }) => {
     await editor.start({ value: [text('plain')] })
@@ -277,6 +304,17 @@ test.describe('growing', () => {
     await expect.poll(() => height(editor)).toBeGreaterThan(120)
     await editor.press('ControlOrMeta+a', 'Backspace')
     await expect.poll(() => height(editor)).toBeCloseTo(40, 0)
+  })
+
+  test('refits the text when the width changes', async ({ editor, page }) => {
+    await page.setViewportSize({ width: 360, height: 700 })
+    await editor.start({ props: { autoGrow: true, minHeight: 24 } })
+    await editor.type('This sentence needs two lines in a narrow window, one in a wide one')
+    const height = () => editor.box.evaluate((el) => el.clientHeight)
+    await expect.poll(height).toBeGreaterThan(40)
+    await page.setViewportSize({ width: 900, height: 700 })
+    await page.locator('#frame').evaluate((el) => (el.style.maxWidth = 'none'))
+    await expect.poll(height).toBeLessThan(30)
   })
 
   test('wraps long words instead of widening', async ({ editor }) => {

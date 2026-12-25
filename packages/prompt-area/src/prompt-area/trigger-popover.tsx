@@ -132,7 +132,7 @@ export function TriggerPopover({
       role="option"
       aria-selected={index === selectedIndex}
       className={cn(
-        'prompt-area-button text-foreground flex w-full items-start gap-2 rounded-lg px-3 py-2 text-left text-sm',
+        'group/option prompt-area-button text-foreground flex w-full items-start gap-2 rounded-lg px-3 py-2 text-left text-sm',
         // Leaves room for the group heading when scrolled to with the arrow keys.
         suggestion.group && 'scroll-mt-9',
         'hover:bg-accent cursor-pointer transition-colors',
@@ -146,7 +146,14 @@ export function TriggerPopover({
       <div className="min-w-0 flex-1">
         <div className="truncate font-medium">{suggestion.label}</div>
         {suggestion.description && (
-          <div className="text-muted-foreground truncate text-xs">{suggestion.description}</div>
+          <div
+            className={cn(
+              'group-hover/option:text-foreground/60 truncate text-xs',
+              // The usual gray is too faint on the gray of the selected row.
+              index === selectedIndex ? 'text-foreground/60' : 'text-muted-foreground',
+            )}>
+            {suggestion.description}
+          </div>
         )}
       </div>
     </button>
@@ -159,7 +166,7 @@ export function TriggerPopover({
         // Undo the browser's own centering of popovers.
         'inset-auto m-0',
         'min-w-[200px] overflow-y-auto',
-        'bg-popover border-border rounded-xl border p-2 shadow-md',
+        'bg-popover border-border rounded-xl border p-1 shadow-md',
         'animate-in fade-in-0 zoom-in-95',
       )}
       style={style}

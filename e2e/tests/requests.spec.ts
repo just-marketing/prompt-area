@@ -107,4 +107,34 @@ test.describe('a request in place of the input', () => {
     await page.getByRole('button', { name: 'Skip' }).click()
     await editor.expectCalls('skip', ['words'])
   })
+
+  test('does not send the draft when Enter is pressed twice', async ({ editor, page }) => {
+    await editor.start({ takesRequests: true, value: [text('not ready')] })
+    await editor.press('End')
+    await editor.ask(words)
+    await page.waitForTimeout(HOLD_MS)
+    await editor.type('It broke')
+    await editor.press('Enter', 'Enter')
+    await expect(editorField(page)).toBeFocused()
+    await editor.expectCalls('submit', [])
+    await page.waitForTimeout(HOLD_MS)
+    await editor.press('Enter')
+    await editor.expectCalls('submit', ['not ready'])
+  })
+
+  test('wraps long words', async ({ editor, page }) => {
+    await editor.start({ takesRequests: true })
+    const long = 'x'.repeat(400)
+    await editor.ask({
+      ...images,
+      question: long,
+      description: long,
+      options: [{ value: 'a', label: long, description: long }],
+    })
+    await expect(page.getByRole('group')).toBeVisible()
+    const overflow = await page
+      .locator('.prompt-request-input')
+      .evaluate((box) => box.scrollWidth - box.clientWidth)
+    expect(overflow).toBe(0)
+  })
 })

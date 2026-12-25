@@ -179,7 +179,7 @@ export function PromptQuestion<Option extends QuestionOption = QuestionOption>({
       role="group"
       aria-labelledby={id}
       className={cn(
-        'prompt-question border-border bg-background text-foreground mb-2 rounded-xl border p-2 text-sm shadow-xs',
+        'prompt-question border-border bg-background text-foreground mb-2 rounded-xl border p-2 text-sm [overflow-wrap:anywhere] shadow-xs',
         className,
       )}>
       <div className="flex items-start gap-2 px-2 pt-1 pb-1.5">
@@ -193,7 +193,7 @@ export function PromptQuestion<Option extends QuestionOption = QuestionOption>({
             onClick={onSkip}
             aria-label="Skip question"
             title="Skip question (Esc)"
-            className="prompt-area-button text-muted-foreground hover:bg-accent hover:text-foreground -my-0.5 -mr-1 grid size-6 shrink-0 cursor-pointer place-items-center rounded-md transition-colors">
+            className="prompt-area-button text-muted-foreground hover:bg-accent hover:text-foreground relative -my-0.5 -mr-1 grid size-6 shrink-0 cursor-pointer place-items-center rounded-md transition-colors before:absolute before:-inset-1">
             <Icon path="M18 6 6 18M6 6l12 12" />
           </button>
         )}
@@ -206,13 +206,18 @@ export function PromptQuestion<Option extends QuestionOption = QuestionOption>({
           aria-pressed={picked?.includes(option.value)}
           data-selected={index === selectedIndex || undefined}
           className={cn(
-            'prompt-area-button hover:bg-accent flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors',
+            'prompt-area-button hover:bg-accent flex w-full cursor-pointer items-start gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors [&>svg]:mt-0.5',
             index === selectedIndex && 'bg-accent',
           )}>
           {index < 9 && (
             <kbd
               aria-hidden="true"
-              className="border-border bg-muted text-foreground/70 grid size-5 shrink-0 place-items-center rounded border font-mono text-xs">
+              className={cn(
+                'box-border grid size-5 shrink-0 place-items-center rounded border font-mono text-xs',
+                picked?.includes(option.value)
+                  ? 'border-primary bg-primary text-primary-foreground'
+                  : 'border-border bg-muted text-foreground/70',
+              )}>
               {index + 1}
             </kbd>
           )}

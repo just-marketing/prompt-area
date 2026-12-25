@@ -2,8 +2,10 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowLeft, ArrowUpRight } from 'lucide-react'
-import { POSTS, getPost, SITE_URL, type Post } from '../posts'
+import { POSTS, getPost, type Post } from '../posts'
 import { PostContent } from '../post-content'
+import { SITE_URL } from '@/lib/site'
+import { FaqSection } from '@/components/faq-section'
 
 export function generateStaticParams() {
   return POSTS.map((p) => ({ slug: p.slug }))
@@ -111,19 +113,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
 
       <PostContent blocks={post.blocks} />
 
-      {post.faq?.length ? (
-        <section className="flex flex-col gap-4 border-t pt-8">
-          <h2 className="text-xl font-semibold">Frequently asked questions</h2>
-          <div className="flex flex-col gap-4">
-            {post.faq.map((f) => (
-              <div key={f.question} className="flex flex-col gap-1.5">
-                <h3 className="text-sm font-semibold">{f.question}</h3>
-                <p className="text-muted-foreground text-sm leading-relaxed">{f.answer}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-      ) : null}
+      {post.faq?.length ? <FaqSection items={post.faq} className="border-t pt-8" /> : null}
 
       {post.related?.length ? (
         <section className="flex flex-col gap-3 border-t pt-8">

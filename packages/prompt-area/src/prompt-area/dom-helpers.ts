@@ -401,8 +401,16 @@ export function appendSentinelIfNeeded(editor: HTMLElement): void {
  * When a key empties the last line, the browser fills it with a `<br>`
  * (Firefox sometimes with a "\n") to keep it visible. That is the sentinel's
  * job, so make it one: unmarked, it reads as one more newline.
+ *
+ * Firefox adds no filler when it deletes a whole word. The caret is then behind
+ * the last `<br>`, not in front of it, and that `<br>` is the text's own.
  */
 export function adoptFillerAsSentinel(editor: HTMLElement): void {
+  const range = getSelectionRange()
+  if (range?.startContainer === editor && range.startOffset === editor.childNodes.length) {
+    appendSentinelIfNeeded(editor)
+    return
+  }
   let last = editor.lastChild
   if (!last?.previousSibling || !isBRElement(last.previousSibling)) return
   if (last.nodeValue === '\n') {

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   Cloud,
   Plus,
@@ -27,6 +27,7 @@ import {
 } from 'prompt-area'
 import { useSubmittablePrompt } from './use-submittable-prompt'
 import { SubmittedPreview } from './submitted-preview'
+import { useDismissableMenu } from './use-dismissable-menu'
 
 // ---------------------------------------------------------------------------
 // Option data (representative placeholders)
@@ -69,7 +70,7 @@ const ACCENT = '#2c7fff'
 // Shared class fragments, following the per-example naming convention. Colors are
 // pinned to Claude's warm neutral palette (light + dark) rather than the docs theme
 // so the composer reads as Claude Code on any page.
-const MUTED = 'text-[#8a887f] dark:text-[#92908a]'
+const MUTED = 'text-[#706e67] dark:text-[#9a9892]'
 // Filled context chip (repo / environment row, above the input).
 const CHIP =
   'inline-flex h-7 items-center gap-1.5 rounded-md bg-black/[0.05] px-2.5 text-[13px] text-[#37352f] transition-colors hover:bg-black/[0.08] aria-[expanded=true]:bg-black/[0.09] dark:bg-white/[0.07] dark:text-[#e8e6df] dark:hover:bg-white/[0.10] dark:aria-[expanded=true]:bg-white/[0.12]'
@@ -260,26 +261,11 @@ export function ClaudeCodeInputExample({
 
   // Single source of truth for which popover is open — only one at a time.
   const [openMenu, setOpenMenu] = useState<string | null>(null)
-  const rootRef = useRef<HTMLDivElement>(null)
 
   const isEmpty = isSegmentsEmpty(segments)
 
   // Close the open popover on outside click or Escape.
-  useEffect(() => {
-    if (!openMenu) return
-    const onDown = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpenMenu(null)
-    }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpenMenu(null)
-    }
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [openMenu])
+  const rootRef = useDismissableMenu(openMenu !== null, () => setOpenMenu(null))
 
   return (
     <div className="flex flex-col gap-2" ref={rootRef}>
@@ -365,7 +351,7 @@ export function ClaudeCodeInputExample({
           'shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus-within:border-black/[0.16]',
           'dark:border-white/[0.10] dark:bg-[#30302e] dark:shadow-none dark:focus-within:border-white/[0.18]',
           '[--prompt-area-surface:#ffffff] dark:[--prompt-area-surface:#30302e]',
-          '[--prompt-area-placeholder:#8a887f] dark:[--prompt-area-placeholder:#92908a]',
+          '[--prompt-area-placeholder:#706e67] dark:[--prompt-area-placeholder:#9a9892]',
         )}>
         <div className="flex items-end gap-1 py-1.5 pr-1.5 pl-3.5">
           <div className="min-w-0 flex-1 py-1.5 text-[16px] leading-6 text-[#1f1e1d] dark:text-[#f5f4ee]">
@@ -606,7 +592,7 @@ const USAGE = [
 const PLAN_PCT = 21
 const ACCENT = '#2c7fff' // usage meters + recording state
 
-const MUTED = 'text-[#8a887f] dark:text-[#92908a]'
+const MUTED = 'text-[#706e67] dark:text-[#9a9892]'
 const CHIP = 'inline-flex h-7 items-center gap-1.5 rounded-md bg-black/[0.05] px-2.5 text-[13px] text-[#37352f] transition-colors hover:bg-black/[0.08] dark:bg-white/[0.07] dark:text-[#e8e6df] dark:hover:bg-white/[0.10]'
 const GHOST = 'inline-flex h-7 items-center gap-1 rounded-md px-2 text-[13px] text-[#5a5851] transition-colors hover:bg-black/[0.05] hover:text-[#1f1e1d] aria-[expanded=true]:bg-black/[0.06] dark:text-[#b3b1a8] dark:hover:bg-white/[0.07]'
 const GHOST_SQ = 'inline-flex size-7 shrink-0 items-center justify-center rounded-md text-[#5a5851] transition-colors hover:bg-black/[0.05] hover:text-[#1f1e1d] dark:text-[#b3b1a8] dark:hover:bg-white/[0.07]'
@@ -762,7 +748,7 @@ function ClaudeCodeInputExample() {
           'cursor-text rounded-2xl border border-black/[0.08] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus-within:border-black/[0.16]',
           'dark:border-white/[0.10] dark:bg-[#30302e] dark:focus-within:border-white/[0.18]',
           '[--prompt-area-surface:#ffffff] dark:[--prompt-area-surface:#30302e]',
-          '[--prompt-area-placeholder:#8a887f] dark:[--prompt-area-placeholder:#92908a]',
+          '[--prompt-area-placeholder:#706e67] dark:[--prompt-area-placeholder:#9a9892]',
         )}>
         <div className="flex items-end gap-1 py-1.5 pr-1.5 pl-3.5">
           <div className="min-w-0 flex-1 py-1.5 text-[16px] leading-6">

@@ -6,11 +6,12 @@ import { cn } from '@/lib/utils'
 import {
   COMPARISONS,
   getComparison,
-  SITE_URL,
   INSTALL_CMD,
   type Comparison,
   type Support,
 } from '../comparisons'
+import { FaqSection } from '@/components/faq-section'
+import { SITE_URL } from '@/lib/site'
 
 export function generateStaticParams() {
   return COMPARISONS.map((c) => ({ slug: c.slug }))
@@ -264,17 +265,7 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
       )}
 
       {/* FAQ */}
-      <section className="flex flex-col gap-4">
-        <h2 className="text-xl font-semibold">Frequently asked questions</h2>
-        <div className="flex flex-col gap-4">
-          {c.faq.map((f) => (
-            <div key={f.question} className="flex flex-col gap-1.5">
-              <h3 className="text-sm font-semibold">{f.question}</h3>
-              <p className="text-muted-foreground text-sm leading-relaxed">{f.answer}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+      <FaqSection items={c.faq} />
 
       {/* CTA */}
       <section className="bg-muted/30 flex flex-col gap-4 rounded-xl border p-6">

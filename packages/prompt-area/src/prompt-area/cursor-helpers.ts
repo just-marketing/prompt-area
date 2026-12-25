@@ -440,6 +440,14 @@ function leaveChipFront(editor: HTMLElement, extend: boolean): boolean {
   return !isOnRowOf(front, firstVisibleRect(after))
 }
 
+/** The child of the editor that the caret is in, or else the one on the given side of it. */
+function getChildAtCaret(editor: HTMLElement, range: Range, forward: boolean): Node | null {
+  let node: Node | null = range.startContainer
+  if (node === editor) return editor.childNodes[range.startOffset - (forward ? 0 : 1)] ?? null
+  while (node && node.parentNode !== editor) node = node.parentNode
+  return node
+}
+
 /**
  * Moves the caret to the start or end of its line when a chip is there.
  * Returns false, leaving the key to the browser, otherwise.
@@ -448,15 +456,8 @@ function moveCaretToEdgeChip(editor: HTMLElement, forward: boolean): boolean {
   const range = getCaretRange(editor)
   if (!range) return false
 
-  let node: Node | null = range.startContainer
-  let ahead: Node | null
-  if (node === editor) {
-    ahead = editor.childNodes[range.startOffset] ?? null
-    node = forward ? ahead : (editor.childNodes[range.startOffset - 1] ?? null)
-  } else {
-    while (node && node.parentNode !== editor) node = node.parentNode
-    ahead = node
-  }
+  let node = getChildAtCaret(editor, range, forward)
+  let ahead = getChildAtCaret(editor, range, true)
   let edge: Node | null = null
   while (node && !isBRElement(node)) {
     edge = node
@@ -482,6 +483,24 @@ function moveCaretToEdgeChip(editor: HTMLElement, forward: boolean): boolean {
 }
 
 /**
+ * Safari doesn't move up or down to a line that holds only chips when the caret
+ * would land on one of them. Once the browser has had its turn, moves a caret
+ * that stayed put behind the nearest chip there.
+ */
+function moveCaretToChipLine(editor: HTMLElement, forward: boolean): void {
+  const caret = getCursorOffset(editor)
+  setTimeout(() => {
+    const range = getCaretRange(editor)
+    if (!range || getCursorOffset(editor) !== caret) return
+    let node = getChildAtCaret(editor, range, forward)
+    while (node && !isBRElement(node)) node = getVisibleSibling(node, forward)
+
+    node &&= getVisibleSibling(node, forward)
+    if (node && isChipElement(node)) setCaretBesideChip(editor, node, true)
+  })
+}
+
+/**
  * Handles a caret key next to a chip. Returns false, leaving it to the browser,
  * for every other key and place.
  */
@@ -503,6 +522,9 @@ export function moveCaretByKey(
   if (!e.shiftKey) {
     if (isSideways && !e.metaKey) return moveCaretOverChip(editor, forward)
     if (toLineEdge && moveCaretToEdgeChip(editor, forward)) return true
+    if (!e.metaKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      moveCaretToChipLine(editor, forward)
+    }
   }
   if (!forward || (!toLineEdge && (e.key !== 'ArrowDown' || e.metaKey))) return false
   return leaveChipFront(editor, e.shiftKey) && toLineEdge

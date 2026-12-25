@@ -1,6 +1,14 @@
 import { expect, test } from './editor'
 
 test.describe('CompactPromptArea', () => {
+  test('has the border color of the theme', async ({ editor, page }) => {
+    await editor.open({ component: 'compact' })
+    const colorOf = (selector: string) =>
+      page.locator(selector).evaluate((el) => getComputedStyle(el).borderTopColor)
+    // The frame around it is drawn with `--border`.
+    expect(await colorOf('.compact-prompt-area')).toBe(await colorOf('#frame'))
+  })
+
   test('opens on focus, closes when left empty', async ({ editor, page }) => {
     await editor.open({ component: 'compact' })
     const box = page.locator('.compact-prompt-area')
