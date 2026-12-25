@@ -50,11 +50,21 @@ test.describe('chips', () => {
     await editor.expectText('\n@anna\nX')
   })
 
-  test('ArrowUp reaches a line that holds only a chip', async ({ editor, browserName }) => {
-    test.fail(browserName === 'webkit', 'WebKit keeps the caret on the lower line')
-    await editor.start({ value: [chip('anna'), text('\nb')] })
+  test('ArrowUp and ArrowDown reach lines that hold only chips', async ({ editor }) => {
+    await editor.start({
+      value: [text('ab\n'), chip('anna'), text('\n'), chip('bob'), text('\nab')],
+    })
+    // On "@bob", on "@anna", on "ab", and back down.
     await editor.press('ArrowUp')
-    expect(await editor.caret()).toBeLessThanOrEqual(5)
+    await expect.poll(() => editor.caret()).toBe(13)
+    await editor.press('ArrowUp')
+    await expect.poll(() => editor.caret()).toBe(8)
+    await editor.press('ArrowUp')
+    await expect.poll(() => editor.caret()).toBeLessThanOrEqual(2)
+    await editor.press('ArrowDown')
+    await expect.poll(() => editor.caret()).toBe(8)
+    await editor.press('ArrowDown')
+    await expect.poll(() => editor.caret()).toBe(13)
   })
 
   test('selects a chip as one unit with the keyboard', async ({ editor }) => {

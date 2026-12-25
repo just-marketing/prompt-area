@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import { chip, expect, test, text } from './editor'
 
 test.describe('typing', () => {
@@ -155,19 +156,19 @@ test.describe('moving the caret', () => {
     await editor.expectTypingLandsAt('some X here')
   })
 
-  test('the caret is where it was after leaving and coming back', async ({
-    editor,
-    page,
-    browserName,
-  }) => {
-    test.fail(browserName === 'webkit', 'WebKit puts it at the start')
-    await editor.start({ value: [text('abc def')] })
-    await editor.press('ArrowLeft', 'ArrowLeft')
-    await page.evaluate(() => window.harness.handle?.blur())
-    await expect(editor.box).not.toBeFocused()
-    await page.evaluate(() => window.harness.handle?.focus())
-    await editor.expectTypingLandsAt('abc dXef')
-  })
+  for (const [how, leave] of Object.entries({
+    'after blur()': (page: Page) => page.evaluate(() => window.harness.handle?.blur()),
+    'after a click elsewhere': (page: Page) => page.getByLabel('Other field').click(),
+  })) {
+    test(`focus() brings the caret back to where it was ${how}`, async ({ editor, page }) => {
+      await editor.start({ value: [text('abc def')] })
+      await editor.press('ArrowLeft', 'ArrowLeft')
+      await leave(page)
+      await expect(editor.box).not.toBeFocused()
+      await page.evaluate(() => window.harness.handle?.focus())
+      await editor.expectTypingLandsAt('abc dXef')
+    })
+  }
 
   test('Tab leaves the editor', async ({ editor, page }) => {
     await editor.start({ value: [text('plain')] })

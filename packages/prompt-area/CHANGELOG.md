@@ -60,6 +60,10 @@ If you installed with shadcn, add the three `::highlight` rules from the README 
   the value.
 - Suggestions stay at the edge of the editor when their trigger is scrolled out of view.
   Before, the list moved on over the rest of the page.
+- `focus()` on the ref puts the caret back where it was. Before, it went to the start
+  after `blur()` in Safari, and after another field had the focus in every browser.
+- In Safari, the up and down arrows reach a line that holds only chips.
+- The description of the selected suggestion is easier to read.
 
 ## 0.8.0
 
