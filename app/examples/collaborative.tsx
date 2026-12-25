@@ -6,14 +6,14 @@ import { PromptArea } from 'prompt-area'
 import { useCollaborativePromptArea } from '@/lib/use-collaborative-prompt-area'
 
 const COLORS = [
-  '#6366f1',
-  '#ec4899',
-  '#f59e0b',
-  '#10b981',
-  '#3b82f6',
-  '#8b5cf6',
-  '#ef4444',
-  '#14b8a6',
+  '#4f46e5',
+  '#be185d',
+  '#b45309',
+  '#047857',
+  '#2563eb',
+  '#7c3aed',
+  '#dc2626',
+  '#0f766e',
 ]
 
 const USERS = [
@@ -177,7 +177,7 @@ import { useCollaborativePromptArea } from '@/lib/use-collaborative-prompt-area'
 function CollaborativeComposer({ room }: { room: string }) {
   const { segments, onChange, peers, status } = useCollaborativePromptArea({
     room,
-    user: { name: 'Guest 4821', color: '#6366f1' },
+    user: { name: 'Guest 4821', color: '#4f46e5' },
   })
 
   return (

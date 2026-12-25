@@ -3,7 +3,7 @@ import { expect, test as base } from '@playwright/test'
 import sitemap from '../../app/sitemap'
 
 /** Rules that some pages still break. Remove one from the list once it is fixed. */
-const NOT_YET = ['color-contrast', 'label-content-name-mismatch', 'scrollable-region-focusable']
+const NOT_YET = ['label-content-name-mismatch', 'scrollable-region-focusable']
 
 const paths = [...new Set(sitemap().map(({ url }) => new URL(url).pathname))]
 
@@ -45,7 +45,8 @@ test.describe('every page', () => {
       expect(content, 'the page scrolls sideways').toBeLessThanOrEqual(screen)
 
       const { violations } = await new AxeBuilder({ page })
-        .disableRules(NOT_YET)
+        // The colors have their own test below, for both themes.
+        .disableRules([...NOT_YET, 'color-contrast'])
         // Sandpack, the code editor on one page, is not ours.
         .exclude('.sp-wrapper')
         .analyze()
@@ -55,6 +56,46 @@ test.describe('every page', () => {
     })
   }
 })
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test.describe(`text is easy to read in ${colorScheme} mode`, () => {
+    test.use({ colorScheme, contextOptions: { reducedMotion: 'reduce' } })
+    test.skip(({ isMobile }) => isMobile, 'The colors are the same on a phone')
+
+    for (const path of paths) {
+      test(path, async ({ page }) => {
+        const check = async () => {
+          const { violations } = await new AxeBuilder({ page })
+            .withRules(['color-contrast'])
+            .exclude('.sp-wrapper')
+            .analyze()
+          return violations.flatMap(({ nodes }) =>
+            nodes.map(({ target, any }) => `${target.join(' ')}: ${any[0]?.message}`),
+          )
+        }
+        await page.goto(path)
+        // Some examples keep changing their placeholder. Don't catch one while it fades in.
+        await page.addStyleTag({
+          content: '* { animation: none !important; transition: none !important }',
+        })
+        await expect(page.locator('html')).toHaveClass(
+          colorScheme === 'dark' ? /dark/ : /^(?!.*dark)/,
+        )
+        expect(await check()).toEqual([])
+
+        // Not every button named "Code" is one: some examples have their own.
+        const codeTabs = page
+          .getByRole('button', { name: 'Preview', exact: true })
+          .locator('xpath=following-sibling::button')
+        const count = await codeTabs.count()
+        if (count === 0) return
+        for (let i = 0; i < count; i++) await codeTabs.nth(i).click()
+        await expect(page.locator('.bg-muted > .shiki')).toHaveCount(count)
+        expect(await check()).toEqual([])
+      })
+    }
+  })
+}
 
 test('links inside the site lead somewhere', async ({ page, request }) => {
   test.setTimeout(120_000)

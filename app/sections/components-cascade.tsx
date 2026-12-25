@@ -93,10 +93,10 @@ function Cover({ id }: { id: CardId }) {
         <div className={COVER_SHELL}>
           <div className="flex w-full flex-col justify-center gap-2 p-3">
             <div className="flex items-center gap-1">
-              <span className="rounded bg-blue-500/15 px-1.5 py-0.5 text-[10px] font-medium text-blue-600 transition-transform duration-200 group-hover:scale-105 dark:text-blue-400">
+              <span className="rounded bg-blue-500/15 px-1.5 py-0.5 text-[10px] font-medium text-blue-700 transition-transform duration-200 group-hover:scale-105 dark:text-blue-400">
                 @Ana
               </span>
-              <span className="rounded bg-green-500/15 px-1.5 py-0.5 text-[10px] font-medium text-green-600 transition-transform duration-200 group-hover:scale-105 dark:text-green-400">
+              <span className="rounded bg-green-500/15 px-1.5 py-0.5 text-[10px] font-medium text-green-800 transition-transform duration-200 group-hover:scale-105 dark:text-green-400">
                 #brief
               </span>
               <span className="pa-caret bg-foreground/70 h-3.5 w-px" />
@@ -173,13 +173,13 @@ function Cover({ id }: { id: CardId }) {
         <div className={COVER_SHELL}>
           <div className="flex w-full flex-col justify-center gap-1.5 p-3 font-mono">
             <div className="flex items-center gap-1.5">
-              <span className="rounded bg-violet-500/15 px-1 text-[9px] text-violet-600 dark:text-violet-400">
+              <span className="rounded bg-violet-500/15 px-1 text-[9px] text-violet-700 dark:text-violet-400">
                 change
               </span>
               <span className={cn(LINE, 'h-1 flex-1')} />
             </div>
             <div className="flex items-center gap-1.5 transition-transform duration-200 group-hover:translate-x-0.5">
-              <span className="rounded bg-emerald-500/15 px-1 text-[9px] text-emerald-600 dark:text-emerald-400">
+              <span className="rounded bg-emerald-500/15 px-1 text-[9px] text-emerald-800 dark:text-emerald-400">
                 submit
               </span>
               <span className={cn(LINE, 'h-1 w-3/5')} />

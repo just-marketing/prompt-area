@@ -60,11 +60,11 @@ function ModelMenu({
         onClick={() => setOpen(!open)}
         className={PILL}>
         <span className="max-w-40 truncate">{selected}</span>
-        <ChevronDown className="-me-0.5 size-3.5 text-[#b4b4b4] dark:text-[#8e8e8e]" />
+        <ChevronDown className="-me-0.5 size-3.5 text-[#b4b4b4] dark:text-[#989898]" />
       </button>
       {open && (
         <div role="menu" className={MENU}>
-          <div className="px-3 pt-1.5 pb-1 text-xs text-[#8f8f8f] dark:text-[#8e8e8e]">
+          <div className="px-3 pt-1.5 pb-1 text-xs text-[#757575] dark:text-[#989898]">
             Latest • {LATEST_VERSION}
           </div>
           {MODELS.map((model) => (
@@ -174,7 +174,7 @@ export function ChatGptInputExample({
           'border border-black/8 shadow-[0_2px_10px_rgba(0,0,0,0.06)]',
           'dark:border-transparent dark:bg-[#303030] dark:text-[#ececec] dark:shadow-none',
           '[--prompt-area-surface:#ffffff] dark:[--prompt-area-surface:#303030]',
-          '[--prompt-area-placeholder:#8f8f8f] dark:[--prompt-area-placeholder:#9a9a9a]',
+          '[--prompt-area-placeholder:#757575] dark:[--prompt-area-placeholder:#9a9a9a]',
         )}>
         {plusButton}
         <div className="min-w-0 flex-1 px-1.5" onClick={() => promptRef.current?.focus()}>
@@ -257,11 +257,11 @@ function ChatGptInputExample() {
       <div className="relative">
         <button onClick={() => setMenuOpen((v) => !v)} className={PILL}>
           <span className="max-w-40 truncate">{model}</span>
-          <ChevronDown className="-me-0.5 size-3.5 text-[#b4b4b4] dark:text-[#8e8e8e]" />
+          <ChevronDown className="-me-0.5 size-3.5 text-[#b4b4b4] dark:text-[#989898]" />
         </button>
         {menuOpen && (
           <div role="menu" className={MENU}>
-            <div className="px-3 pt-1.5 pb-1 text-xs text-[#8f8f8f] dark:text-[#8e8e8e]">
+            <div className="px-3 pt-1.5 pb-1 text-xs text-[#757575] dark:text-[#989898]">
               Latest • {LATEST_VERSION}
             </div>
             {MODELS.map((m) => (
@@ -304,7 +304,7 @@ function ChatGptInputExample() {
           'border border-black/8 shadow-[0_2px_10px_rgba(0,0,0,0.06)]',
           'dark:border-transparent dark:bg-[#303030] dark:text-[#ececec] dark:shadow-none',
           '[--prompt-area-surface:#ffffff] dark:[--prompt-area-surface:#303030]',
-          '[--prompt-area-placeholder:#8f8f8f] dark:[--prompt-area-placeholder:#9a9a9a]',
+          '[--prompt-area-placeholder:#757575] dark:[--prompt-area-placeholder:#9a9a9a]',
         )}>
         {plusButton}
         <div className="min-w-0 flex-1 px-1.5" onClick={() => promptRef.current?.focus()}>

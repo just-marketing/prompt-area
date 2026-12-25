@@ -1,4 +1,5 @@
 import { createHighlighter, type Highlighter } from 'shiki'
+import { codeColorReplacements } from '@/lib/code-colors'
 import { tomorrowNightBright } from '@/lib/tomorrow-night-bright'
 import { cn } from '@/lib/utils'
 
@@ -34,6 +35,7 @@ export async function CodeBlock({
   const html = highlighter.codeToHtml(code, {
     lang,
     themes: { light: 'github-light', dark: 'tomorrow-night-bright' },
+    colorReplacements: codeColorReplacements,
     defaultColor: false,
   })
 
