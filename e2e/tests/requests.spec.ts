@@ -19,6 +19,8 @@ const pdf = { name: 'b.pdf', mimeType: 'application/pdf', buffer: Buffer.from('x
 
 const editorField = (page: Page) => page.getByLabel('Message', { exact: true })
 
+const editorAnswer = (page: Page) => page.getByRole('textbox', { description: 'Show me' })
+
 /** Longer than the time in which a new request ignores the keyboard. */
 const HOLD_MS = 600
 
@@ -82,6 +84,9 @@ test.describe('a request in place of the input', () => {
     await (await chooser).setFiles([png, pdf])
     await expect(page.getByRole('alert')).toHaveText('Only images can be added here.')
     await expect(page.getByRole('status')).toHaveText('1/2')
+    await page.getByText('a.png').click()
+    await editor.expectCalls('fileClick', ['a.png'])
+    await editorAnswer(page).click()
     await editor.type('the first page')
     await page.getByRole('button', { name: 'Send message' }).click()
     await editor.expectCalls('answer', [

@@ -10,7 +10,8 @@ import {
   usePromptAreaState,
   type InputRequest,
 } from 'prompt-area'
-import { isImage, REQUESTS, toAttachment, type Attachment } from './prompt-request'
+import { AttachmentViewer } from './attachment-viewer'
+import { isImage, openAttachment, REQUESTS, toAttachment, type Attachment } from './prompt-request'
 
 const LABELS: { [id: string]: string } = {
   text: 'Text',
@@ -28,6 +29,13 @@ export function PromptRequestInputExample() {
   const [request, setRequest] = useState<InputRequest | null>(null)
   const [reply, setReply] = useState('')
   const [attachments, setAttachments] = useState<Attachment[]>([])
+
+  const [viewed, setViewed] = useState<Attachment | null>(null)
+  const open = ({ id }: { id: string }) =>
+    openAttachment(
+      attachments.find((attachment) => attachment.id === id),
+      setViewed,
+    )
 
   const close = (answer: string) => {
     setReply(answer)
@@ -69,6 +77,8 @@ export function PromptRequestInputExample() {
         onFilesAdd={(files) => setAttachments((prev) => [...prev, ...files.map(toAttachment)])}
         onImageRemove={remove}
         onFileRemove={remove}
+        onImageClick={open}
+        onFileClick={open}
         onAnswer={({ text, values }) =>
           close(
             `Your answer: ${[...values, ...attachments.map(({ name }) => name), text]
@@ -82,6 +92,7 @@ export function PromptRequestInputExample() {
           <ActionBar right={<SendButton onSend={clear} empty={isEmpty} />} />
         </div>
       </PromptRequestInput>
+      <AttachmentViewer attachment={viewed} onClose={() => setViewed(null)} />
     </div>
   )
 }
@@ -92,7 +103,7 @@ import { usePromptAreaState } from '@/components/use-prompt-area-state'
 
 // request, from the arguments of the model's tool call, for example:
 // { id: 'call_1', type: 'image', question: 'Can you show me the screen?', max: 3 }
-function Composer({ request, reply, send }) {
+function Composer({ request, reply, send, viewFile }) {
   const { bind } = usePromptAreaState()
   // Your own uploads. Keep them apart from the attachments of the standard input.
   const { files, addFiles, removeFile, clearFiles } = useUploads()
@@ -108,6 +119,7 @@ function Composer({ request, reply, send }) {
       files={files}
       onFilesAdd={addFiles} // gets only the files that fit the request
       onFileRemove={removeFile}
+      onFileClick={viewFile} // your own preview
       onAnswer={({ text, values }) => close({ text, values, files })}
       onSkip={() => close({ skipped: true })}>
       <PromptArea {...bind} onSubmit={send} />

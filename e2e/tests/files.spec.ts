@@ -120,4 +120,12 @@ test.describe('files', () => {
     await page.getByRole('button', { name: 'Remove A cat' }).click()
     await expect(page.getByRole('img', { name: 'A cat' })).toBeHidden()
   })
+
+  test('opens files from the keyboard', async ({ editor, page }) => {
+    await editor.open({ props: { files: [{ id: '1', name: 'a.txt' }] } })
+    await page.getByRole('button', { name: 'Open a.txt' }).focus()
+    await editor.press('Enter', 'Space')
+    await editor.expectCalls('fileClick', ['a.txt', 'a.txt'])
+    await editor.expectCalls('submit', [])
+  })
 })

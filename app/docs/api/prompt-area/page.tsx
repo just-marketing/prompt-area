@@ -237,7 +237,7 @@ export default function PromptAreaApiPage() {
           {
             name: 'onImageClick / onFileClick',
             type: '(item) => void',
-            description: 'An attachment was clicked.',
+            description: 'An attachment was clicked, or opened with the keyboard.',
           },
         ]}
       />

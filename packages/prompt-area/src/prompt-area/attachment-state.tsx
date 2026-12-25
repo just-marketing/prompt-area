@@ -31,3 +31,17 @@ export function AttachmentState({ name, loading, progress }: AttachmentStateProp
     </>
   )
 }
+
+/**
+ * Opens an attachment from the keyboard. The attachment around it takes the
+ * clicks, also those of this button, so nothing covers its tooltip.
+ */
+export function OpenButton({ name }: { name: string }) {
+  return (
+    <button
+      type="button"
+      aria-label={`Open ${name}`}
+      className="prompt-area-button pointer-events-none absolute inset-0 rounded-[inherit] -outline-offset-2"
+    />
+  )
+}

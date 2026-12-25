@@ -118,4 +118,16 @@ describe('ImageStrip', () => {
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
     expect(document.querySelector('.animate-spin')).not.toBeInTheDocument()
   })
+
+  it('opens an image from the keyboard, once, and only with onClick', async () => {
+    const user = userEvent.setup()
+    const onClick = vi.fn()
+    const { rerender } = render(<ImageStrip images={sampleImages} onClick={onClick} />)
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'Open First image' })).toHaveFocus()
+    await user.keyboard('{Enter}')
+    expect(onClick).toHaveBeenCalledExactlyOnceWith(sampleImages[0])
+    rerender(<ImageStrip images={sampleImages} />)
+    expect(screen.queryByRole('button')).toBeNull()
+  })
 })

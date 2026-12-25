@@ -1,7 +1,7 @@
 'use client'
 
 import { cn } from '@/lib/utils'
-import { AttachmentState } from './attachment-state'
+import { AttachmentState, OpenButton } from './attachment-state'
 import { RemoveButton } from './remove-button'
 import type { PromptAreaImage } from './types'
 
@@ -48,6 +48,7 @@ export function ImageStrip({ images, onRemove, onClick, className }: ImageStripP
               progress={image.progress}
             />
           )}
+          {onClick && <OpenButton name={image.alt ?? 'image'} />}
           {onRemove && (
             <RemoveButton
               onClick={() => onRemove(image)}

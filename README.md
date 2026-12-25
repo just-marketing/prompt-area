@@ -251,11 +251,11 @@ How Prompt Area stacks up against popular alternatives:
 | `onFilesAdd`       | `(files: File[], source: 'drop' \| 'paste') => void` | —                        | Called with every dropped or pasted file, images included (replaces `onImagePaste`)                                                                                                       |
 | `dropLabel`        | `string`                                             | `'Drop files to attach'` | Text shown while files are dragged over the prompt area                                                                                                                                   |
 | `onImageRemove`    | `(image: PromptAreaImage) => void`                   | —                        | Called when an image's remove button is clicked                                                                                                                                           |
-| `onImageClick`     | `(image: PromptAreaImage) => void`                   | —                        | Called when an image thumbnail is clicked                                                                                                                                                 |
+| `onImageClick`     | `(image: PromptAreaImage) => void`                   | —                        | Called when an image is clicked, also with the keyboard                                                                                                                                   |
 | `files`            | `PromptAreaFile[]`                                   | —                        | File attachments to display                                                                                                                                                               |
 | `filePosition`     | `'above' \| 'below'`                                 | `'above'`                | File strip placement relative to the text                                                                                                                                                 |
 | `onFileRemove`     | `(file: PromptAreaFile) => void`                     | —                        | Called when a file's remove button is clicked                                                                                                                                             |
-| `onFileClick`      | `(file: PromptAreaFile) => void`                     | —                        | Called when a file attachment is clicked                                                                                                                                                  |
+| `onFileClick`      | `(file: PromptAreaFile) => void`                     | —                        | Called when a file is clicked, also with the keyboard                                                                                                                                     |
 
 ### `PromptAreaHandle` (ref)
 
@@ -477,6 +477,7 @@ return (
     files={answerFiles} // the attachments of the answer, not of the input
     onFilesAdd={addAnswerFiles}
     onFileRemove={removeAnswerFile}
+    onFileClick={viewFile} // for example, to show it at full size
     onAnswer={({ text, values }) => reply(request.id, { text, values, files: answerFiles })}
     onSkip={() => reply(request.id, { skipped: true })}>
     <PromptArea {...bind} onSubmit={send} />

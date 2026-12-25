@@ -11,6 +11,7 @@ import {
   type InputRequest,
   type PromptAreaFile,
 } from 'prompt-area'
+import { AttachmentViewer } from './attachment-viewer'
 
 /** What a support assistant might ask for, one request after another. */
 export const REQUESTS: InputRequest[] = [
@@ -69,11 +70,22 @@ export const toAttachment = (file: File): Attachment => ({
 
 export const isImage = ({ type }: Attachment) => type?.startsWith('image/')
 
+/** Images and videos open on the page, other files in a new tab. */
+export const openAttachment = (
+  attachment: Attachment | undefined,
+  view: (attachment: Attachment) => void,
+) => {
+  if (!attachment) return
+  if (/^(image|video)\//.test(attachment.type ?? '')) view(attachment)
+  else window.open(attachment.url, '_blank', 'noopener')
+}
+
 export function PromptRequestExample() {
   const { bind, clear } = usePromptAreaState()
   const [step, setStep] = useState(0)
   const [replies, setReplies] = useState<string[]>([])
   const [attachments, setAttachments] = useState<Attachment[]>([])
+  const [viewed, setViewed] = useState<Attachment | null>(null)
   const request = REQUESTS.at(step)
 
   const reply = (text: string) => {
@@ -84,6 +96,11 @@ export function PromptRequestExample() {
   }
   const remove = ({ id }: { id: string }) =>
     setAttachments((prev) => prev.filter((attachment) => attachment.id !== id))
+  const open = ({ id }: { id: string }) =>
+    openAttachment(
+      attachments.find((attachment) => attachment.id === id),
+      setViewed,
+    )
 
   const { card, area, submit, canSubmit } = usePromptRequest(bind, {
     request,
@@ -127,12 +144,15 @@ export function PromptRequestExample() {
           onImageRemove={remove}
           files={attachments.filter((attachment) => !isImage(attachment))}
           onFileRemove={remove}
+          onImageClick={open}
+          onFileClick={open}
           onSubmit={submit}
           placeholder={request ? 'Type your answer...' : 'Thanks, that is all.'}
           minHeight={48}
         />
         <ActionBar right={<SendButton onSend={submit} empty={!canSubmit} />} />
       </div>
+      <AttachmentViewer attachment={viewed} onClose={() => setViewed(null)} />
     </div>
   )
 }
