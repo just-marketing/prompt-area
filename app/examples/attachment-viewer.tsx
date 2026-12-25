@@ -5,8 +5,6 @@ import { useImageZoom } from './use-image-zoom'
 
 type ViewerProps = { attachment: Attachment; onClose: () => void }
 
-const BUTTON = 'hover:bg-accent shrink-0 cursor-pointer rounded-md border px-3 py-1.5'
-
 /** Shows an image or a video over the whole screen. */
 export function AttachmentViewer({
   attachment,
@@ -20,7 +18,7 @@ export function AttachmentViewer({
 
 function Viewer({ attachment: { url, name, type }, onClose }: ViewerProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
-  const { stageProps, imageRef, isZoomed, toggle, isOutside } = useImageZoom()
+  const { stageProps, imageRef, isOutside } = useImageZoom()
   const isVideo = type?.startsWith('video/')
   useScrollLock(dialogRef)
 
@@ -41,12 +39,10 @@ function Viewer({ attachment: { url, name, type }, onClose }: ViewerProps) {
       <div className="flex h-full flex-col">
         <div className="flex items-center gap-2 border-b p-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-sm">
           <span className="min-w-0 flex-1 truncate font-medium">{name}</span>
-          {!isVideo && (
-            <button type="button" onClick={() => toggle()} className={BUTTON}>
-              {isZoomed ? 'Zoom out' : 'Zoom in'}
-            </button>
-          )}
-          <button type="button" onClick={close} className={BUTTON}>
+          <button
+            type="button"
+            onClick={close}
+            className="hover:bg-accent shrink-0 cursor-pointer rounded-md border px-3 py-1.5">
             Close
           </button>
         </div>
