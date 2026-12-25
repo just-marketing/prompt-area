@@ -303,24 +303,36 @@ export function revertChipAtIndex(
  * Trigger patterns must appear at word boundaries: start of text, after
  * whitespace, or after a newline. This avoids false positives like email
  * addresses (user@example.com).
+ *
+ * Text in `codeRanges` (plain-text offsets, in order) is left as it is.
  */
 export function resolveTriggersInSegments(
   segments: Segment[],
   triggers: TriggerConfig[],
+  codeRanges: TextRange[] = [],
 ): Segment[] {
   const autoResolveTriggers = triggers.filter((t) => t.resolveOnSpace)
   if (autoResolveTriggers.length === 0) return segments
 
   const triggerByChar = buildTriggerCharMap(autoResolveTriggers)
   const result: Segment[] = []
+  let segStart = 0
+  let range = 0
+  // Offsets only grow during the scan, so the ranges are walked once.
+  const isCode = (offset: number) => {
+    while (range < codeRanges.length && codeRanges[range].end <= offset) range++
+    return range < codeRanges.length && codeRanges[range].start <= offset
+  }
 
   for (const seg of segments) {
     if (seg.type === 'chip') {
       result.push(seg)
-      continue
+    } else {
+      const start = segStart
+      const parts = splitTextByTriggerPatterns(seg.text, triggerByChar, (i) => isCode(start + i))
+      for (const part of parts) result.push(part)
     }
-
-    for (const part of splitTextByTriggerPatterns(seg.text, triggerByChar)) result.push(part)
+    segStart += segmentText(seg).length
   }
 
   return mergeAdjacentTextSegments(result)
@@ -334,6 +346,7 @@ export function resolveTriggersInSegments(
 function splitTextByTriggerPatterns(
   text: string,
   triggerByChar: Map<string, TriggerConfig>,
+  isCode: (index: number) => boolean,
 ): Segment[] {
   if (!text) return []
 
@@ -345,7 +358,7 @@ function splitTextByTriggerPatterns(
 
     // A valid position is always a word boundary: the start, or after whitespace.
     const trigger = triggerByChar.get(char)
-    if (trigger && isValidTriggerPosition(text, i, trigger.position)) {
+    if (trigger && isValidTriggerPosition(text, i, trigger.position) && !isCode(i)) {
       let end = i + 1
       while (end < text.length && !isInlineWhitespace(text[end])) {
         end++
@@ -609,6 +622,38 @@ export function isInsideCodeBlock(text: string, offset: number): boolean {
     index = text.indexOf('```', fenceEnd)
   }
   return inside
+}
+
+/** A stretch of plain text, from `start` up to but not including `end`. */
+export type TextRange = { start: number; end: number }
+
+/** Finds the lines of fenced code blocks and `inline code`, in order. */
+export function findCodeRanges(text: string): TextRange[] {
+  const ranges: TextRange[] = []
+  if (!text.includes('`')) return ranges
+  let inside = false
+  let start = 0
+  for (const line of text.split('\n')) {
+    const isFence = FENCE_LINE.test(line)
+    if (isFence || inside) {
+      ranges.push({ start, end: start + line.length })
+    } else if (line.includes('`')) {
+      for (const match of line.matchAll(CODE_SPAN_PATTERN)) {
+        // Without a second group it is an unpaired run of backticks.
+        if (match[2]) {
+          ranges.push({ start: start + match.index, end: start + match.index + match[0].length })
+        }
+      }
+    }
+    if (isFence) inside = !inside
+    start += line.length + 1
+  }
+  return ranges
+}
+
+/** Whether the character at `offset` is in a fenced code block or `inline code`. */
+export function isInsideCode(text: string, offset: number): boolean {
+  return findCodeRanges(text).some(({ start, end }) => start <= offset && offset < end)
 }
 
 // ---------------------------------------------------------------------------

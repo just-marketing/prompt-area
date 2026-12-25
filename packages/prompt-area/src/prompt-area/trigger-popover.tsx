@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, useEffect, useRef } from 'react'
+import { Fragment, useCallback, useEffect, useRef } from 'react'
 import { cn } from '@/lib/utils'
 import type { TriggerSuggestion } from './types'
 
@@ -13,6 +13,8 @@ type TriggerPopoverProps = {
   onSelect: (suggestion: TriggerSuggestion) => void
   onDismiss: () => void
   triggerRect: DOMRect | null
+  /** Called when anything on the page scrolls or the window resizes, to update `triggerRect`. */
+  onScroll?: (e: Event) => void
   triggerChar: string
 }
 
@@ -51,6 +53,7 @@ export function TriggerPopover({
   onSelect,
   onDismiss,
   triggerRect,
+  onScroll,
   triggerChar,
 }: TriggerPopoverProps) {
   const popoverRef = useRef<HTMLDivElement>(null)
@@ -72,6 +75,29 @@ export function TriggerPopover({
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [onDismiss])
+
+  // Stay at the trigger
+  useEffect(() => {
+    if (!onScroll) return
+    window.addEventListener('scroll', onScroll, true)
+    window.addEventListener('resize', onScroll)
+    return () => {
+      window.removeEventListener('scroll', onScroll, true)
+      window.removeEventListener('resize', onScroll)
+    }
+  }, [onScroll])
+
+  // Show the list in the browser's top layer: a dialog that is centered with a
+  // transform would otherwise shift it, and `overflow: hidden` would clip it.
+  // Browsers without popovers show it in place. Its DOM parent stays the same,
+  // so a modal dialog still counts a click on it as a click inside.
+  const attach = useCallback((el: HTMLDivElement | null) => {
+    popoverRef.current = el
+    if (el?.showPopover && !el.popover) {
+      el.popover = 'manual'
+      el.showPopover()
+    }
+  }, [])
 
   if (!triggerRect) return null
   // Shown in place of the list
@@ -128,10 +154,12 @@ export function TriggerPopover({
 
   return (
     <div
-      ref={popoverRef}
+      ref={attach}
       className={cn(
+        // Undo the browser's own centering of popovers.
+        'inset-auto m-0',
         'min-w-[200px] overflow-y-auto',
-        'bg-popover rounded-xl border p-2 shadow-md',
+        'bg-popover border-border rounded-xl border p-2 shadow-md',
         'animate-in fade-in-0 zoom-in-95',
       )}
       style={style}

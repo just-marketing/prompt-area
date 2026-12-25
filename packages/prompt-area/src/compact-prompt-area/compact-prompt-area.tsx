@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useImperativeHandle, useRef, useState } from 'react'
+import { forwardRef, useCallback, useImperativeHandle, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { PromptArea } from '@/registry/new-york/blocks/prompt-area/prompt-area'
 import { useFileDrop } from '@/registry/new-york/blocks/prompt-area/use-file-drop'
@@ -63,36 +63,41 @@ const MORPH_TIMING =
  * />
  * ```
  */
-export function CompactPromptArea({
-  value,
-  onChange,
-  triggers,
-  placeholder,
-  disabled = false,
-  markdown,
-  onSubmit,
-  onEscape,
-  onChipClick,
-  onChipAdd,
-  onChipDelete,
-  onPaste,
-  images,
-  onImagePaste,
-  onFilesAdd,
-  dropLabel,
-  onImageRemove,
-  files,
-  onFileRemove,
-  plusButtonIcon,
-  onPlusClick,
-  submitButtonIcon,
-  beforeSubmitSlot,
-  maxHeight = 320,
-  className,
-  'aria-label': ariaLabel,
-  'data-test-id': dataTestId,
+export const CompactPromptArea = /* @__PURE__ */ forwardRef<
+  PromptAreaHandle,
+  CompactPromptAreaProps
+>(function CompactPromptArea(
+  {
+    value,
+    onChange,
+    triggers,
+    placeholder,
+    disabled = false,
+    markdown,
+    onSubmit,
+    onEscape,
+    onChipClick,
+    onChipAdd,
+    onChipDelete,
+    onPaste,
+    images,
+    onImagePaste,
+    onFilesAdd,
+    dropLabel,
+    onImageRemove,
+    files,
+    onFileRemove,
+    plusButtonIcon,
+    onPlusClick,
+    submitButtonIcon,
+    beforeSubmitSlot,
+    maxHeight = 320,
+    className,
+    'aria-label': ariaLabel,
+    'data-test-id': dataTestId,
+  },
   ref,
-}: CompactPromptAreaProps & { ref?: React.Ref<PromptAreaHandle> }) {
+) {
   const promptRef = useRef<PromptAreaHandle>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const [isFocused, setIsFocused] = useState(false)
@@ -252,4 +257,4 @@ export function CompactPromptArea({
       {isDragging && <DropOverlay label={dropLabel} className="inset-0 rounded-[inherit]" />}
     </div>
   )
-}
+})

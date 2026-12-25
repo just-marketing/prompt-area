@@ -1,5 +1,6 @@
 'use client'
 
+import { forwardRef } from 'react'
 import type { PromptAreaFeatures } from '../prompt-area/features'
 import { PromptAreaCore } from '../prompt-area/prompt-area'
 import type { PromptAreaHandle, PromptAreaProps } from '../prompt-area/types'
@@ -47,7 +48,7 @@ export type CorePromptAreaProps<Features extends PromptAreaFeatures> = Omit<
 export function createPromptArea<Features extends PromptAreaFeatures = Record<never, never>>(
   features: Features = {} as Features,
 ) {
-  return function PromptArea(props: CorePromptAreaProps<Features>) {
-    return <PromptAreaCore {...(props as PromptAreaProps)} features={features} />
-  }
+  return forwardRef<PromptAreaHandle, PromptAreaProps>(function PromptArea(props, ref) {
+    return <PromptAreaCore {...props} handleRef={ref} features={features} />
+  }) as unknown as (props: CorePromptAreaProps<Features>) => React.ReactElement
 }

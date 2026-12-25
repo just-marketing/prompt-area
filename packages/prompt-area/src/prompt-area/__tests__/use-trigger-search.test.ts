@@ -142,6 +142,28 @@ describe('useTriggerSearch', () => {
       expect(onSearchError).toHaveBeenCalled()
     })
 
+    it('handles an onSearch that throws like one that rejects', () => {
+      const onSearchError = vi.fn()
+      const error = new Error('Not ready')
+      const { result } = renderHook(() => useTriggerSearch())
+
+      act(() => {
+        result.current.search('al', {
+          char: '@',
+          position: 'any',
+          mode: 'dropdown',
+          onSearch: () => {
+            throw error
+          },
+          onSearchError,
+        })
+      })
+
+      expect(result.current.suggestionsError).toBe('Not ready')
+      expect(result.current.suggestionsLoading).toBe(false)
+      expect(onSearchError).toHaveBeenCalledWith(error)
+    })
+
     it('sets generic error message for non-Error rejections', async () => {
       let rejectPromise: (reason: unknown) => void
       const onSearch = vi.fn(

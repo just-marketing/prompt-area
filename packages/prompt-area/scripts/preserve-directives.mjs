@@ -1,4 +1,4 @@
-// Re-attaches the `'use client'` directive that esbuild strips while bundling.
+// Re-attaches what bundling strips: the `'use client'` directive and `@__PURE__` marks.
 //
 // The library builds all entries together with code splitting (see
 // tsup.config.ts), so the framework-agnostic engine is emitted once as a shared
@@ -42,10 +42,15 @@ while (queue.length) {
   }
 }
 
+// Bundling also drops the `@__PURE__` marks on `forwardRef` calls. Without them
+// an app's bundler has to keep every component that shares a chunk with the one
+// the app imports, so `createPromptArea` would bring the full PromptArea along.
+const FORWARD_REF_RE = /=forwardRef\(/g
+
 let patched = 0
 for (const path of allJsFiles(dist)) {
   if (serverSafe.has(path)) continue
-  const code = readFileSync(path, 'utf8')
+  const code = readFileSync(path, 'utf8').replace(FORWARD_REF_RE, '=/* @__PURE__ */forwardRef(')
   if (DIRECTIVE_RE.test(code)) continue
   writeFileSync(path, `'use client';\n${code}`)
   patched++

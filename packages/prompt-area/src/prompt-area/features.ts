@@ -9,7 +9,12 @@ import { DropArea } from './drop-area'
 import { FileStrip } from './file-strip'
 import { htmlToMarkdown } from './html-to-markdown'
 import { ImageStrip } from './image-strip'
-import { isInsideCodeBlock, toggleMarkdownWrap } from './prompt-area-engine'
+import {
+  findCodeRanges,
+  isInsideCode,
+  isInsideCodeBlock,
+  toggleMarkdownWrap,
+} from './prompt-area-engine'
 import {
   autoFormatListPrefix,
   hasOrderedListRun,
@@ -31,6 +36,8 @@ const markdownFeature = {
   decorateBlocks: decorateMarkdownBlocks,
   decorateText: decorateMarkdownText,
   restyleCodeBelow,
+  findCodeRanges,
+  isInsideCode,
   isInsideCodeBlock,
   toggleMarkdownWrap,
   autoFormatListPrefix,

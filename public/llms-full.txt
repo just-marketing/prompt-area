@@ -1118,7 +1118,7 @@ When markdown is enabled: converts `- ` to `• ` at line starts. When disabled:
 
 When `markdown={true}`:
 - **Inline decoration**: `**bold**`, `*italic*`, `***bold-italic***` rendered with styled spans. Markers remain in the text wrapped in `prompt-area-md-marker` spans (font-size: 0, visually hidden but present in content).
-- **Code**: `` `code` `` is monospace with its backticks hidden. Fenced blocks (three backticks, optional language) are monospace line by line, fences included; an unclosed block runs to the end. Text in code stays literal: no emphasis, links, headings, bullets or list renumbering. `` `code` `` parses to a `{ type: 'code' }` token in `parseInlineMarkdown`.
+- **Code**: `` `code` `` is monospace with its backticks hidden. Fenced blocks (three backticks, optional language) are monospace line by line, fences included; an unclosed block runs to the end. Text in code stays literal: no emphasis, links, headings, bullets, list renumbering or triggers (`#include` stays text). `` `code` `` parses to a `{ type: 'code' }` token in `parseInlineMarkdown`.
 - **URL detection**: `https://` and `http://` URLs auto-linked, Cmd/Ctrl+Click to open.
 - **List auto-formatting**: `- ` and `* ` at line starts convert to `• `. Enter continues/exits lists. Tab/Shift+Tab indent/outdent.
 - **Markdown shortcuts**: Cmd+B wraps selection in `**`, Cmd+I wraps in `*`. Both toggle (unwrap if already wrapped). Require an active text selection.

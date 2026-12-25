@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import type { PromptAreaProps, PromptAreaHandle } from './types'
 import { allFeatures, type PromptAreaFeatures } from './features'
@@ -44,12 +44,15 @@ function isAtMaxHeight(el: HTMLElement): boolean {
  * />
  * ```
  */
-export function PromptArea(props: PromptAreaProps & { ref?: React.Ref<PromptAreaHandle> }) {
-  return <PromptAreaCore {...props} features={allFeatures} />
-}
+export const PromptArea = /* @__PURE__ */ forwardRef<PromptAreaHandle, PromptAreaProps>(
+  function PromptArea(props, ref) {
+    return <PromptAreaCore {...props} handleRef={ref} features={allFeatures} />
+  },
+)
 
 type PromptAreaCoreProps = PromptAreaProps & {
-  ref?: React.Ref<PromptAreaHandle>
+  /** Not named `ref`: React 18 doesn't pass that to a function component. */
+  handleRef: React.Ref<PromptAreaHandle>
   /** Must stay the same object. */
   features: PromptAreaFeatures
 }
@@ -82,7 +85,7 @@ export function PromptAreaCore({
   onBlur,
   spellCheck,
   'aria-describedby': ariaDescribedBy,
-  ref,
+  handleRef,
   // The rest is for the editor itself.
   ...editorProps
 }: PromptAreaCoreProps) {
@@ -103,6 +106,7 @@ export function PromptAreaCore({
     dismissTrigger,
     handle,
     triggerRect,
+    placeDropdown,
     eventHandlers,
   } = usePromptAreaCore(
     {
@@ -116,7 +120,7 @@ export function PromptAreaCore({
   )
 
   // Expose imperative handle via ref
-  useImperativeHandle(ref, () => handle, [handle])
+  useImperativeHandle(handleRef, () => handle, [handle])
 
   // Auto-focus on mount
   useEffect(() => {
@@ -385,6 +389,11 @@ export function PromptAreaCore({
           onSelect={selectSuggestion}
           onDismiss={dismissTrigger}
           triggerRect={triggerRect}
+          onScroll={({ target }) => {
+            // Scrolling something else, like the list or a chat log, moves nothing.
+            if (target instanceof Element && !target.contains(editorRef.current)) return
+            placeDropdown(activeTrigger.startOffset)
+          }}
           triggerChar={activeTrigger.config.char}
         />
       )}

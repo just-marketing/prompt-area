@@ -68,24 +68,29 @@ export function useTriggerSearch(): UseTriggerSearchReturn {
     const { onSearch, onSearchError, searchDebounceMs } = config
 
     const executeSearch = () => {
-      const result = onSearch(query, { signal: controller.signal })
+      const fail = (error: unknown) => {
+        if (controller.signal.aborted || searchVersion.current !== version) return
+        // Silently ignore AbortError (expected when superseded)
+        if (error instanceof DOMException && error.name === 'AbortError') return
+        setSuggestionsError(error instanceof Error ? error.message : 'Search failed')
+        setSuggestionsLoading(false)
+        onSearchError?.(error)
+      }
+
+      let result: ReturnType<typeof onSearch>
+      try {
+        result = onSearch(query, { signal: controller.signal })
+      } catch (error) {
+        fail(error)
+        return
+      }
 
       if (result instanceof Promise) {
-        void result.then(
-          (items) => {
-            if (controller.signal.aborted || searchVersion.current !== version) return
-            setSuggestions(items)
-            setSuggestionsLoading(false)
-          },
-          (error: unknown) => {
-            if (controller.signal.aborted || searchVersion.current !== version) return
-            // Silently ignore AbortError (expected when superseded)
-            if (error instanceof DOMException && error.name === 'AbortError') return
-            setSuggestionsError(error instanceof Error ? error.message : 'Search failed')
-            setSuggestionsLoading(false)
-            onSearchError?.(error)
-          },
-        )
+        void result.then((items) => {
+          if (controller.signal.aborted || searchVersion.current !== version) return
+          setSuggestions(items)
+          setSuggestionsLoading(false)
+        }, fail)
       } else {
         setSuggestions(result)
         setSuggestionsLoading(false)

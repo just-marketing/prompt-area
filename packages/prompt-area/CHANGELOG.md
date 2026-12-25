@@ -3,6 +3,27 @@
 All notable changes to the `prompt-area` package are documented here. This
 project adheres to [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Fixed
+
+- **Refs work in React 18.** `focus()`, `clear()`, `insertChip()` and the other
+  methods of the `PromptArea` ref did nothing in React 18, also through
+  `usePromptAreaState`. The refs of the other components work there too.
+- **Suggestions open next to the text in dialogs.** Inside a dialog that is
+  centered with a CSS transform, the list could open far from the trigger or be
+  cut off.
+- Without Tailwind, the suggestion list has the theme's `--border` color, not a black
+  or white outline.
+- Suggestions stay at the trigger while the page or the editor scrolls.
+- Undo and redo close the suggestions. Before, they could stay open for a trigger that
+  was no longer there.
+- **`#`, `@` and other triggers are plain text in code.** With `markdown` on, typing
+  or pasting `#include` in a fenced code block no longer makes a chip or opens
+  suggestions. Pasted `` `inline code` `` is left alone too.
+- An `onSearch` that throws now shows its error and calls `onSearchError`, like one
+  that rejects. Before, the list kept saying "Loading suggestions...".
+
 ## 0.8.0
 
 ### Added
