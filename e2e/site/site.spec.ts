@@ -253,6 +253,17 @@ test.describe('an added image', () => {
     await expect.poll(() => width(page)).toBeCloseTo(before, 0)
   })
 
+  test('a double tap beside the small image zooms out, and does not close it', async ({ page }) => {
+    const before = await width(page)
+    const box = (await page.getByRole('dialog').getByRole('img').boundingBox())!
+    const x = box.x + box.width / 2
+    await page.mouse.dblclick(x, box.y + box.height / 2)
+    await expect.poll(() => width(page)).toBeCloseTo(before * 2.5, 0)
+    await page.mouse.dblclick(x, box.y + box.height + 20)
+    await expect.poll(() => width(page)).toBeCloseTo(before, 0)
+    await expect(page.getByRole('dialog')).toBeVisible()
+  })
+
   test('closes, and the page scrolls again', async ({ page }) => {
     await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
     await expect(page.getByRole('dialog')).toBeHidden()

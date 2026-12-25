@@ -21,7 +21,8 @@ export function useImageZoom() {
   const view = useRef({ scale: 1, x: 0, y: 0 })
   const pointers = useRef(new Map<number, Point>())
   const start = useRef<Point>({ x: 0, y: 0 })
-  const wasDragged = useRef(false)
+  /** Whether the last press was more than a single tap or click. */
+  const isGesture = useRef(false)
   const lastTap = useRef({ time: -Infinity, x: 0, y: 0 })
   const [isZoomed, setIsZoomed] = useState(false)
 
@@ -86,9 +87,9 @@ export function useImageZoom() {
       const point = { x: e.clientX, y: e.clientY }
       if (pointers.current.size === 0) {
         start.current = point
-        wasDragged.current = false
+        isGesture.current = false
       } else {
-        wasDragged.current = true
+        isGesture.current = true
       }
       pointers.current.set(e.pointerId, point)
     },
@@ -98,16 +99,20 @@ export function useImageZoom() {
       pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
       const after = measure()
       const moved = Math.hypot(e.clientX - start.current.x, e.clientY - start.current.y)
-      if (moved > TAP_SLOP) wasDragged.current = true
+      if (moved > TAP_SLOP) isGesture.current = true
       const ratio = before.distance > 0 ? after.distance / before.distance : 1
       zoom(view.current.scale * ratio, before.middle, after.middle)
     },
     onPointerUp: (e: React.PointerEvent<HTMLDivElement>) => {
-      if (!pointers.current.delete(e.pointerId) || wasDragged.current) return
+      if (!pointers.current.delete(e.pointerId) || isGesture.current) return
       const { time, x, y } = lastTap.current
       const isDouble =
         e.timeStamp - time < DOUBLE_TAP_MS && Math.hypot(e.clientX - x, e.clientY - y) < 30
-      if (isDouble) toggle({ x: e.clientX, y: e.clientY })
+      if (isDouble) {
+        toggle({ x: e.clientX, y: e.clientY })
+        // The click that follows may land outside the smaller image. It must not close the viewer.
+        isGesture.current = true
+      }
       lastTap.current = {
         time: isDouble ? -Infinity : e.timeStamp,
         x: e.clientX,
@@ -119,10 +124,10 @@ export function useImageZoom() {
     },
   }
 
-  /** Whether a click is on the free space around the image, and not the end of a drag. */
+  /** Whether a click is on the free space around the image, and not the end of a drag or a double tap. */
   const isOutside = ({ clientX, clientY }: { clientX: number; clientY: number }) => {
     const box = imageRef.current?.getBoundingClientRect()
-    if (!box || wasDragged.current) return false
+    if (!box || isGesture.current) return false
     return clientX < box.left || clientX > box.right || clientY < box.top || clientY > box.bottom
   }
 
