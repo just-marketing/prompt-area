@@ -44,6 +44,12 @@ test.describe('every page', () => {
       }))
       expect(content, 'the page scrolls sideways').toBeLessThanOrEqual(screen)
 
+      // A logo that shares its gradient's id with a hidden one is blank.
+      const repeated = await page
+        .locator('linearGradient[id]')
+        .evaluateAll((all) => all.map(({ id }) => id).filter((id, i, ids) => ids.indexOf(id) !== i))
+      expect(repeated, 'ids that several gradients share').toEqual([])
+
       const { violations } = await new AxeBuilder({ page })
         // The colors have their own test below, for both themes.
         .disableRules([...NOT_YET, 'color-contrast'])
