@@ -16,22 +16,24 @@ const EXAMPLES = [
   {
     href: '/docs/examples/triggers',
     title: 'Triggers',
-    description: '@mentions, /commands, #tags, callbacks, and async search.',
+    description: '@mentions, grouped suggestions, /commands, #tags, callbacks, and async search.',
   },
   {
     href: '/docs/examples/formatting',
     title: 'Formatting',
-    description: 'Inline markdown, a markdown / plain-text toggle, and rotating placeholders.',
+    description:
+      'Inline markdown and code, a markdown / plain-text toggle, and rotating placeholders.',
   },
   {
     href: '/docs/examples/attachments',
     title: 'Attachments',
-    description: 'Image and file attachments, plus copy & paste with chips.',
+    description: 'Files and images by drop or paste, plus copy & paste with chips.',
   },
   {
     href: '/docs/examples/dx-helpers',
     title: 'DX Helpers',
-    description: 'usePromptAreaState, trigger presets, and segment helpers.',
+    description:
+      'usePromptAreaState, trigger presets, segment helpers, and recall of earlier prompts.',
   },
   {
     href: '/docs/examples/vercel-ai-sdk',

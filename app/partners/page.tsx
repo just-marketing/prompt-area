@@ -30,7 +30,7 @@ export default function PartnersPage() {
         <h2 className="text-xl font-semibold">Integration Partners</h2>
         <p className="text-muted-foreground">
           If you&apos;re building AI-powered chat products and need a production-grade prompt input,
-          Prompt Area is available as a{' '}
+          Prompt Area is available on npm and as a{' '}
           <a
             href="https://ui.shadcn.com/docs/registry"
             target="_blank"

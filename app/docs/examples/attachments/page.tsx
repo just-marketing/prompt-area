@@ -31,14 +31,14 @@ export default function AttachmentsExamplesPage() {
       <DocsExample
         id="images"
         title="Image attachments"
-        description="Paste an image to attach it. Images show a loading state during upload; click × to remove. Use imagePosition to control placement."
+        description="Paste an image to attach it with onImagePaste, or use onFilesAdd to accept every file type. Images show a loading state during upload; click × to remove. Use imagePosition to control placement."
         code={imageAttachmentsCode}>
         <ImageAttachmentsExample />
       </DocsExample>
       <DocsExample
         id="files"
         title="File attachments"
-        description="Drop or paste files to attach them with onFilesAdd. Each shows a type icon, name, and metadata. With 4+ files, the first 3 show with a “+N more” button."
+        description="Drop or paste files to attach them with onFilesAdd, and change the label shown while dragging with dropLabel. Each shows a type icon, name, and metadata. With 4+ files, the first 3 show with a “+N more” button."
         code={fileAttachmentsCode}>
         <FileAttachmentsExample />
       </DocsExample>

@@ -27,7 +27,7 @@ export const metadata: Metadata = {
     template: '%s | Prompt Area',
   },
   description:
-    'The shadcn AI chat input for React: a zero-dependency textarea with @mentions, /commands, #tags, inline markdown, and file attachments. Install from the shadcn registry — a modern react-mentions alternative for LLM chat interfaces.',
+    'The shadcn AI chat input for React: a zero-dependency textarea with @mentions, /commands, #tags, inline markdown, and file attachments. Install from npm or the shadcn registry — a modern react-mentions alternative for LLM chat interfaces.',
   keywords: [
     'shadcn chat input',
     'shadcn AI input',
@@ -61,7 +61,7 @@ export const metadata: Metadata = {
     siteName: 'Prompt Area',
     title: 'Prompt Area — shadcn Chat Input for React with @Mentions & /Commands',
     description:
-      'The shadcn AI chat input for React: a zero-dependency textarea with @mentions, /commands, #tags, inline markdown, and file attachments. Install from the shadcn registry.',
+      'The shadcn AI chat input for React: a zero-dependency textarea with @mentions, /commands, #tags, inline markdown, and file attachments. Install from npm or the shadcn registry.',
   },
   twitter: {
     card: 'summary_large_image',
@@ -137,16 +137,19 @@ export default function RootLayout({
                   license: 'https://opensource.org/licenses/MIT',
                   featureList: [
                     '@mentions with dropdown suggestions',
-                    '/slash commands with start-of-line detection',
+                    '/slash commands anywhere or only at the start of a line',
+                    'Suggestions grouped under headings',
                     '#hashtag triggers with auto-resolve',
-                    'Inline markdown (bold, italic, lists, URLs)',
-                    'File and image attachments with thumbnails',
+                    'Inline markdown (bold, italic, lists, code, URLs)',
+                    'File and image attachments by drop, paste, or button',
+                    'Recall of earlier prompts with the up arrow',
+                    'Smaller custom builds with only the features you use',
                     'Undo/redo with 100-entry history stack',
                     'Dark mode via CSS variables',
                     'ARIA accessibility and keyboard navigation',
                     'IME support for Chinese, Japanese, Korean input',
-                    'Copy/paste chip preservation',
-                    'Zero extra dependencies — shadcn registry distribution',
+                    'Copy and paste that keeps chips on the same page',
+                    'Zero extra dependencies — from npm or the shadcn registry',
                   ],
                   author: {
                     '@type': 'Organization',
@@ -176,7 +179,7 @@ export default function RootLayout({
                       name: 'What is the best React textarea component for AI chat?',
                       acceptedAnswer: {
                         '@type': 'Answer',
-                        text: 'Prompt Area is a production-grade React textarea built specifically for AI chat interfaces. It combines @mentions, /commands, #tags, inline markdown, and file attachments in a single component with zero extra dependencies. Distributed as a shadcn registry component, it installs with one command and includes companion components like Action Bar, Status Bar, and Chat Prompt Layout.',
+                        text: 'Prompt Area is a production-grade React textarea built specifically for AI chat interfaces. It combines @mentions, /commands, #tags, inline markdown, and file attachments in a single component with zero extra dependencies. It installs with one command, from npm or the shadcn registry, and includes companion components like Action Bar, Status Bar, and Chat Prompt Layout.',
                       },
                     },
                     {
@@ -192,7 +195,7 @@ export default function RootLayout({
                       name: 'How do I add @mentions to a React textarea?',
                       acceptedAnswer: {
                         '@type': 'Answer',
-                        text: 'Install Prompt Area via the shadcn registry: npx shadcn@latest add https://prompt-area.com/r/prompt-area.json. Then configure a trigger with char "@" and mode "dropdown" to enable @mentions with search and dropdown suggestions. Prompt Area also supports /commands and #tags using the same trigger system.',
+                        text: 'Install Prompt Area from npm (npm install prompt-area) or the shadcn registry (npx shadcn@latest add https://prompt-area.com/r/prompt-area.json). Then configure a trigger with char "@" and mode "dropdown" to enable @mentions with search and dropdown suggestions. Prompt Area also supports /commands and #tags using the same trigger system.',
                       },
                     },
                     {
@@ -200,7 +203,7 @@ export default function RootLayout({
                       name: 'Does Prompt Area work with Next.js and shadcn/ui?',
                       acceptedAnswer: {
                         '@type': 'Answer',
-                        text: 'Yes. Prompt Area is distributed as a shadcn registry component and is designed for Next.js and React projects using Tailwind CSS. It installs with a single command and requires no additional dependencies beyond React and your existing shadcn/tailwind setup.',
+                        text: 'Yes. Prompt Area works in Next.js and other React projects. The npm package ships its own stylesheet, so Tailwind is optional. In a shadcn/ui project you can instead add it from the shadcn registry, which copies the source into your project and uses your theme.',
                       },
                     },
                     {

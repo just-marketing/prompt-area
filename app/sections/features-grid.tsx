@@ -9,6 +9,8 @@ import {
   Moon,
   Keyboard,
   Puzzle,
+  History,
+  Feather,
 } from 'lucide-react'
 import { Reveal } from '@/components/reveal'
 
@@ -21,13 +23,13 @@ const FEATURES = [
     icon: AtSign,
     title: 'Trigger-Based Chips',
     description:
-      'Type @, /, or # to invoke mentions, commands, and tags that resolve into structured chips.',
+      'Type @, /, or # to invoke mentions, commands, and tags that resolve into structured chips. Group suggestions under headings, such as People and Files.',
   },
   {
     icon: Type,
-    title: 'Inline Markdown & Rich Paste',
+    title: 'Markdown, Code & Rich Paste',
     description:
-      'Bold, italic, lists, and auto-linked URLs render live as you type. Paste from Word, Slack, Notion, or Google Docs and it converts to clean markdown.',
+      'Bold, italic, lists, code, and auto-linked URLs render live as you type. Paste from Word, Slack, Notion, or Google Docs and it converts to clean markdown.',
   },
   {
     icon: RotateCcw,
@@ -37,9 +39,21 @@ const FEATURES = [
   },
   {
     icon: Paperclip,
-    title: 'File & Image Attachments',
+    title: 'Drop or Paste Any File',
     description:
-      'Drop, paste or attach files and screenshots with thumbnails, loading states, and remove buttons built in.',
+      'Files and screenshots attach by drop, paste, or button, with thumbnails, loading states, and remove buttons built in.',
+  },
+  {
+    icon: History,
+    title: 'Recall Earlier Prompts',
+    description:
+      'Press the up arrow in an empty input to bring back what you sent before, chips included.',
+  },
+  {
+    icon: Feather,
+    title: 'Only the Features You Use',
+    description:
+      'The full editor is 19.4 kB. Build your own from the parts you need, starting at 11.9 kB (brotli, without React).',
   },
   {
     icon: PanelBottom,
@@ -61,9 +75,9 @@ const FEATURES = [
   },
   {
     icon: Puzzle,
-    title: 'shadcn Registry',
+    title: 'npm or shadcn Registry',
     description:
-      'Install with one command. No extra dependencies. Copy-paste friendly and fully customizable.',
+      'Add the npm package, or copy the source into your project and own it. No extra dependencies.',
   },
 ]
 

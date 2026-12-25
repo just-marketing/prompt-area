@@ -6,6 +6,13 @@ export const USERS = [
   { value: 'designer', label: 'Designer', description: 'Visual & brand assets' },
 ]
 
+// The hero lists agents and files under one @ to show grouped suggestions.
+export const MENTIONS = [
+  { value: 'brand-guide', label: 'brand-guide.pdf', description: 'Shared drive', group: 'Files' },
+  { value: 'q4-results', label: 'q4-results.csv', description: 'Shared drive', group: 'Files' },
+  ...USERS.map((user) => ({ ...user, group: 'Agents' })),
+]
+
 export const COMMANDS = [
   {
     value: 'deep-research',

@@ -7,7 +7,7 @@ const SITE_URL = 'https://prompt-area.com'
 export const metadata: Metadata = {
   title: 'Introduction',
   description:
-    'Prompt Area is a production-grade React textarea for AI chat interfaces — @mentions, /commands, #tags, markdown, and file attachments in one zero-dependency shadcn registry component.',
+    'Prompt Area is a production-grade React textarea for AI chat interfaces — @mentions, /commands, #tags, markdown, and file attachments in one zero-dependency component, from npm or the shadcn registry.',
   alternates: { canonical: `${SITE_URL}/docs` },
 }
 
@@ -31,18 +31,29 @@ export default function DocsIntroPage() {
       <DocsUl
         items={[
           'Trigger-based chips: @mentions, /commands, #tags, and custom callbacks',
-          'Inline markdown, file & image attachments, and undo/redo',
+          'Inline markdown and code styling, undo/redo, and recall of earlier prompts',
+          'File & image attachments by drop, paste, or button',
           'Structured segment output — read typed chips, not a parsed string',
           'Companion components: Action Bar, Status Bar, Compact, and Chat Prompt Layout',
-          'Zero extra dependencies — distributed through the shadcn registry',
+          'Zero extra dependencies — from npm or the shadcn registry',
         ]}
       />
 
       <DocsH2 id="how-its-distributed">How it’s distributed</DocsH2>
       <DocsP>
-        Prompt Area is a shadcn registry component, not an npm package. You install the source
-        directly into your project, so you own and can customize every line. It needs only React and
-        your existing Tailwind/shadcn setup.
+        Prompt Area comes two ways from the same source. The npm package gives you a versioned
+        dependency with a ready-made stylesheet, so it works without Tailwind. The shadcn registry
+        copies the source into your project, so you own and can customize every line.
+      </DocsP>
+      <DocsP>
+        On npm, the full editor is 19.4 kB of JavaScript (brotli, without React). If you don’t need
+        every feature, you can{' '}
+        <Link
+          href="/docs/installation#features"
+          className="text-foreground font-medium underline underline-offset-4">
+          build a smaller one
+        </Link>
+        , starting at 11.9 kB.
       </DocsP>
       <Callout>
         New here? Start with{' '}

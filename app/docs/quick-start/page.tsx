@@ -161,6 +161,31 @@ const command = getChipsByTrigger(bind.value, '/')[0]?.value
 await runChat({ prompt: plainText, context: mentions, command })`}
       />
 
+      <DocsH2 id="files-and-history">Accept files and recall prompts</DocsH2>
+      <DocsP>
+        Two more props cover what people expect from a chat input:{' '}
+        <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">onFilesAdd</code> receives
+        dropped and pasted files, and{' '}
+        <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">usePromptHistory</code>{' '}
+        brings back earlier prompts with the up arrow:
+      </DocsP>
+      <CodeBlock
+        code={`import { usePromptHistory } from '@/components/use-prompt-history'
+
+const history = usePromptHistory(bind)
+
+<PromptArea
+  {...bind}
+  files={files}
+  onFilesAdd={(added) => upload(added)}
+  onKeyDown={history.onKeyDown}
+  onSubmit={(segments) => {
+    history.add(segments)
+    handleSubmit()
+  }}
+/>`}
+      />
+
       <Callout>
         Want every prop and method? See the{' '}
         <Link

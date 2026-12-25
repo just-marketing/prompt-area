@@ -32,7 +32,7 @@ const FEATURES = [
   {
     icon: Bot,
     title: 'Built for AI chat, not documents',
-    text: 'Mentions, slash commands, and tags map cleanly to context, actions, and metadata — the primitives every AI composer needs.',
+    text: 'Mentions, slash commands, and tags map cleanly to context, actions, and metadata. Dropped files and recall of earlier prompts with the up arrow are built in too.',
   },
   {
     icon: Code2,
@@ -46,8 +46,8 @@ const FEATURES = [
   },
   {
     icon: Zap,
-    title: 'Zero dependencies',
-    text: 'No ProseMirror, Slate, or Lexical. Just React and the shadcn registry — a small bundle and a fast integration.',
+    title: 'Zero dependencies, small download',
+    text: 'No ProseMirror, Slate, or Lexical. The full editor is 19.4 kB, and you can build one from only the features you use, starting at 11.9 kB (brotli, without React).',
   },
   {
     icon: Boxes,
@@ -76,6 +76,11 @@ const FAQ = [
     question: 'Can I use Prompt Area as a ChatGPT- or Claude-style input?',
     answer:
       'Yes. The component ships example compositions for Claude Code–style and Codex-style inputs, including model selectors and context trays, that you can adapt to your own LLM app.',
+  },
+  {
+    question: 'Can users drop files into the chat input?',
+    answer:
+      'Yes. Set the onFilesAdd prop to receive every dropped or pasted file, images included. The input shows a label while files are dragged over it, and your app checks and uploads the files.',
   },
   {
     question: 'How do I send mentions and commands to my LLM?',

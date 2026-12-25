@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { InstallTabs } from '@/components/docs/install-tabs'
-import { DocsLead, DocsH2 } from '@/components/docs/docs-primitives'
+import { DocsLead, DocsH2, DocsP } from '@/components/docs/docs-primitives'
 import { DocsExample } from '@/components/docs/docs-example'
 import { CompactPromptAreaExample, compactPromptAreaCode } from '@/app/examples'
 
@@ -33,6 +33,15 @@ export default function CompactPromptAreaPage() {
         code={compactPromptAreaCode}>
         <CompactPromptAreaExample />
       </DocsExample>
+
+      <DocsH2 id="files">Files</DocsH2>
+      <DocsP>
+        Set <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">onFilesAdd</code> to
+        receive dropped and pasted files, as in the full Prompt Area.{' '}
+        <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">usePromptHistory</code> and{' '}
+        <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">createPromptArea</code> are
+        for Prompt Area only.
+      </DocsP>
     </>
   )
 }
