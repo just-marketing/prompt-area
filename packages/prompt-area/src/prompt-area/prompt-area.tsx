@@ -204,7 +204,7 @@ export function PromptAreaCore({
   }, [value, autoGrow, isFocused, scheduleSyncHeight])
 
   // Re-measure when the width changes, because the text wraps differently
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const el = editorRef.current
     if (!autoGrow || !isFocused || !el || !window.ResizeObserver) return
     let width = el.offsetWidth
