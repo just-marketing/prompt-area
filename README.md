@@ -202,9 +202,9 @@ How Prompt Area stacks up against popular alternatives:
 | `normalizeBullets` | `boolean`                                            | `true`                   | With `markdown`, turn typed and pasted `- ` list markers into `•` in the value                                                                                                            |
 | `onSubmit`         | `(segments: Segment[]) => void`                      | —                        | Called on Enter (without Shift)                                                                                                                                                           |
 | `onEscape`         | `() => void`                                         | —                        | Called on Escape                                                                                                                                                                          |
-| `onKeyDown`        | `(e: React.KeyboardEvent<HTMLDivElement>) => void`   | -                        | A key was pressed, before the input handles it. Call preventDefault() to handle the key yourself.                                                                                         |
-| `onBlur`           | `(e: React.FocusEvent<HTMLDivElement>) => void`      | -                        | The input lost focus. Check relatedTarget to see where focus went.                                                                                                                        |
-| `onRawPaste`       | `(e: React.ClipboardEvent<HTMLDivElement>) => void`  | -                        | A paste is starting, before the clipboard is read. Call preventDefault() to handle the paste yourself.                                                                                    |
+| `onKeyDown`        | `(e: React.KeyboardEvent<HTMLDivElement>) => void`   | —                        | A key was pressed, before the input handles it. Call preventDefault() to handle the key yourself.                                                                                         |
+| `onBlur`           | `(e: React.FocusEvent<HTMLDivElement>) => void`      | —                        | The input lost focus. Check relatedTarget to see where focus went.                                                                                                                        |
+| `onRawPaste`       | `(e: React.ClipboardEvent<HTMLDivElement>) => void`  | —                        | A paste is starting, before the clipboard is read. Call preventDefault() to handle the paste yourself.                                                                                    |
 | `onChipClick`      | `(chip: ChipSegment) => void`                        | —                        | Called when a chip is clicked                                                                                                                                                             |
 | `onChipAdd`        | `(chip: ChipSegment) => void`                        | —                        | Called when a chip is added                                                                                                                                                               |
 | `onChipDelete`     | `(chip: ChipSegment) => void`                        | —                        | Called when a chip is deleted                                                                                                                                                             |
@@ -216,11 +216,11 @@ How Prompt Area stacks up against popular alternatives:
 | `maxHeight`        | `number`                                             | —                        | Maximum height in pixels                                                                                                                                                                  |
 | `autoFocus`        | `boolean`                                            | `false`                  | Auto-focus on mount                                                                                                                                                                       |
 | `autoGrow`         | `boolean`                                            | `false`                  | Expand on focus, shrink on blur                                                                                                                                                           |
-| `maxLength`        | `number`                                             | -                        | Maximum number of characters when typing. Longer text is cut back to this length. Chips count as their trigger plus display text. Pasted text, setText() and appendText() are not capped. |
-| `submitOnEnter`    | `boolean`                                            | -                        | Whether Enter (without Shift) submits. When unset, Enter submits, except on touch devices, where it adds a line. Set true to submit everywhere, or false to always add a line.            |
-| `spellCheck`       | `boolean`                                            | -                        | Turn the browser spell check on or off.                                                                                                                                                   |
+| `maxLength`        | `number`                                             | —                        | Maximum number of characters when typing. Longer text is cut back to this length. Chips count as their trigger plus display text. Pasted text, setText() and appendText() are not capped. |
+| `submitOnEnter`    | `boolean`                                            | —                        | Whether Enter (without Shift) submits. When unset, Enter submits, except on touch devices, where it adds a line. Set true to submit everywhere, or false to always add a line.            |
+| `spellCheck`       | `boolean`                                            | —                        | Turn the browser spell check on or off.                                                                                                                                                   |
 | `aria-label`       | `string`                                             | `'Text input'`           | Accessible label                                                                                                                                                                          |
-| `aria-describedby` | `string`                                             | -                        | Id of the element that describes the input.                                                                                                                                               |
+| `aria-describedby` | `string`                                             | —                        | Id of the element that describes the input.                                                                                                                                               |
 | `data-test-id`     | `string`                                             | —                        | Test ID for e2e testing                                                                                                                                                                   |
 | `images`           | `PromptAreaImage[]`                                  | —                        | Image attachments to display                                                                                                                                                              |
 | `imagePosition`    | `'above' \| 'below'`                                 | `'above'`                | Image strip placement relative to the text                                                                                                                                                |
@@ -241,18 +241,18 @@ const ref = useRef<PromptAreaHandle>(null)
 
 <PromptArea ref={ref} ... />
 
-ref.current.focus()          // Focus the editor
-ref.current.blur()           // Blur the editor
-ref.current.insertChip(chip) // Insert a chip at cursor position
-ref.current.getPlainText()   // Get plain text content
-ref.current.clear()          // Clear all content and undo history
-ref.current.setText(text) // Replace all content with plain text
-ref.current.appendText(text) // Add plain text at the end and keep the chips
-ref.current.getCursorPosition() // Caret position in plain-text characters, or null when there is none
+ref.current.focus()                   // Focus the editor
+ref.current.blur()                    // Blur the editor
+ref.current.insertChip(chip)          // Insert a chip at cursor position
+ref.current.getPlainText()            // Get plain text content
+ref.current.clear()                   // Clear all content and undo history
+ref.current.setText(text)             // Replace all content with plain text
+ref.current.appendText(text)          // Add plain text at the end and keep the chips
+ref.current.getCursorPosition()       // Caret position in plain-text characters, or null when there is none
 ref.current.setCursorPosition(offset) // Move the caret to a plain-text position
-ref.current.setCursorToEnd() // Move the caret to the end
-ref.current.getSelection() // Selection as plain-text positions, or null when there is none
-ref.current.setSelection(start, end) // Select the text between two plain-text positions
+ref.current.setCursorToEnd()          // Move the caret to the end
+ref.current.getSelection()            // Selection as plain-text positions, or null when there is none
+ref.current.setSelection(start, end)  // Select the text between two plain-text positions
 ```
 
 ### `TriggerConfig`
