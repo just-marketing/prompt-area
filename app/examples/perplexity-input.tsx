@@ -112,14 +112,14 @@ function ModelItem({ row, onSelect }: { row: ModelRow; onSelect: () => void }) {
   return (
     <button type="button" role="menuitem" className={MENU_ITEM} onClick={onSelect}>
       <Icon className="size-4 shrink-0 text-[#6b6b66] dark:text-[#9a9b98]" />
-      <span className="min-w-0 flex-1 truncate text-[#8a8a85] dark:text-[#85877f]">{row.name}</span>
+      <span className="min-w-0 flex-1 truncate text-[#767672] dark:text-[#93958e]">{row.name}</span>
       {row.badge && (
         <span
           className={cn(
             'rounded px-1 text-[11px] font-medium',
             row.badge === 'New'
-              ? 'text-[#13889a] dark:text-[#20b8cd]'
-              : 'text-[#a3a39d] dark:text-[#76786f]',
+              ? 'text-[#128192] dark:text-[#20b8cd]'
+              : 'text-[#767672] dark:text-[#93958e]',
           )}>
           {row.badge}
         </span>
@@ -373,7 +373,7 @@ export function PerplexityInputExample({
           'dark:border-white/[0.08] dark:bg-[#1f2121] dark:shadow-none',
           'dark:focus-within:border-[#20b8cd]/45 dark:focus-within:shadow-[0_0_0_3px_rgba(32,184,205,0.14),0_2px_24px_rgba(32,184,205,0.12)]',
           '[--prompt-area-surface:#ffffff] dark:[--prompt-area-surface:#1f2121]',
-          '[--prompt-area-placeholder:#9b9b95] dark:[--prompt-area-placeholder:#6c6e6c]',
+          '[--prompt-area-placeholder:#767672] dark:[--prompt-area-placeholder:#939493]',
         )}>
         <div className="flex flex-col gap-2.5 px-3.5 pt-3.5 pb-2.5">
           <div className="text-[15px] leading-relaxed text-[#1f201e] dark:text-[#f3f4f1]">
@@ -611,7 +611,7 @@ function PerplexityInputExample() {
           'focus-within:border-[#20b8cd]/55 focus-within:shadow-[0_0_0_3px_rgba(32,184,205,0.10),0_2px_22px_rgba(32,184,205,0.10)]',
           'dark:border-white/[0.08] dark:bg-[#1f2121] dark:shadow-none',
           '[--prompt-area-surface:#ffffff] dark:[--prompt-area-surface:#1f2121]',
-          '[--prompt-area-placeholder:#9b9b95] dark:[--prompt-area-placeholder:#6c6e6c]',
+          '[--prompt-area-placeholder:#767672] dark:[--prompt-area-placeholder:#939493]',
         )}>
         <div className="flex flex-col gap-2.5 px-3.5 pt-3.5 pb-2.5">
           <div className="text-[15px] leading-relaxed text-[#1f201e] dark:text-[#f3f4f1]">
@@ -717,9 +717,9 @@ function PerplexityInputExample() {
                       return (
                         <button key={row.id} className={MENU_ITEM} onClick={() => setOpenMenu(null)}>
                           <Icon className="size-4 text-[#6b6b66] dark:text-[#9a9b98]" />
-                          <span className="min-w-0 flex-1 truncate text-[#8a8a85] dark:text-[#85877f]">{row.name}</span>
+                          <span className="min-w-0 flex-1 truncate text-[#767672] dark:text-[#93958e]">{row.name}</span>
                           {row.badge && (
-                            <span className={cn('rounded px-1 text-[11px] font-medium', row.badge === 'New' ? 'text-[#13889a] dark:text-[#20b8cd]' : 'text-[#a3a39d] dark:text-[#76786f]')}>{row.badge}</span>
+                            <span className={cn('rounded px-1 text-[11px] font-medium', row.badge === 'New' ? 'text-[#128192] dark:text-[#20b8cd]' : 'text-[#767672] dark:text-[#93958e]')}>{row.badge}</span>
                           )}
                           <Lock className="size-3.5 text-[#b4b4ae] dark:text-[#6a6c64]" />
                         </button>

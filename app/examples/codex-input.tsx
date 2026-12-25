@@ -49,11 +49,11 @@ const BRANCHES = ['cursor/prod-data-memoization-layer', 'main', 'release/2026-06
 
 // Shared class fragments, following the per-example ICON_BTN / MENU_ITEM naming convention.
 const TOOLBAR_PILL =
-  'text-[#8f9091] hover:bg-accent hover:text-foreground dark:text-muted-foreground flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[13px] transition-colors'
+  'text-[#707071] hover:bg-accent hover:text-foreground dark:text-muted-foreground flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[13px] transition-colors'
 const ICON_BTN =
-  'text-[#8f9091] hover:bg-accent hover:text-foreground dark:text-muted-foreground flex size-8 items-center justify-center rounded-full transition-colors'
+  'text-[#707071] hover:bg-accent hover:text-foreground dark:text-muted-foreground flex size-8 items-center justify-center rounded-full transition-colors'
 const TRAY_PILL =
-  'text-[#8f9091] hover:bg-accent hover:text-foreground dark:text-muted-foreground flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs transition-colors'
+  'text-[#707071] hover:bg-accent hover:text-foreground dark:text-muted-foreground flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs transition-colors'
 const MENU =
   'bg-popover absolute z-20 flex max-h-[240px] flex-col overflow-auto rounded-xl border p-1 shadow-md'
 const MENU_ITEM =
@@ -208,9 +208,7 @@ export function CodexInputExample({
       {/* Stacked composer + context tray */}
       <div className="relative flex flex-col">
         {/* Foreground composer card */}
-        <div
-          className="bg-card relative z-10 rounded-[24px] border border-[#ececec] shadow-sm [--prompt-area-surface:var(--card)] dark:border-0 dark:bg-[#2d2d2d] dark:shadow-none dark:[--prompt-area-surface:#2d2d2d]"
-          style={{ '--prompt-area-placeholder': 'oklch(0.7 0 0)' } as React.CSSProperties}>
+        <div className="bg-card relative z-10 rounded-[24px] border border-[#ececec] shadow-sm [--prompt-area-placeholder:#757575] [--prompt-area-surface:var(--card)] dark:border-0 dark:bg-[#2d2d2d] dark:shadow-none dark:[--prompt-area-placeholder:oklch(0.7_0_0)] dark:[--prompt-area-surface:#2d2d2d]">
           <div className="pt-[13.5px] pr-2 pb-2 pl-[13px]">
             <PromptArea
               ref={promptRef}
@@ -369,9 +367,9 @@ import { ActionBar } from '@/components/action-bar'
 import { usePromptHistory } from '@/components/use-prompt-history'
 import type { Segment, PromptAreaFile, PromptAreaHandle } from '@/components/types'
 
-const TOOLBAR_PILL = 'text-[#8f9091] hover:bg-accent hover:text-foreground dark:text-muted-foreground flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[13px] transition-colors'
-const ICON_BTN = 'text-[#8f9091] hover:bg-accent hover:text-foreground dark:text-muted-foreground flex size-8 items-center justify-center rounded-full transition-colors'
-const TRAY_PILL = 'text-[#8f9091] hover:bg-accent hover:text-foreground dark:text-muted-foreground flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs transition-colors'
+const TOOLBAR_PILL = 'text-[#707071] hover:bg-accent hover:text-foreground dark:text-muted-foreground flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[13px] transition-colors'
+const ICON_BTN = 'text-[#707071] hover:bg-accent hover:text-foreground dark:text-muted-foreground flex size-8 items-center justify-center rounded-full transition-colors'
+const TRAY_PILL = 'text-[#707071] hover:bg-accent hover:text-foreground dark:text-muted-foreground flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs transition-colors'
 const MENU = 'bg-popover absolute z-20 flex flex-col rounded-xl border p-1 shadow-md'
 const MENU_ITEM = 'flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-left text-sm hover:bg-accent'
 
@@ -416,8 +414,8 @@ function CodexInputExample() {
     <div className="relative flex flex-col" ref={rootRef}>
       {/* Foreground composer */}
       <div
-        className="bg-card dark:bg-[#2d2d2d] relative z-10 rounded-[24px] border border-[#ececec] shadow-sm dark:border-0 dark:shadow-none"
-        style={{ '--prompt-area-surface': 'var(--card)', '--prompt-area-placeholder': 'oklch(0.7 0 0)' } as React.CSSProperties}>
+        className="bg-card dark:bg-[#2d2d2d] relative z-10 rounded-[24px] border border-[#ececec] shadow-sm dark:border-0 dark:shadow-none [--prompt-area-placeholder:#757575] dark:[--prompt-area-placeholder:oklch(0.7_0_0)]"
+        style={{ '--prompt-area-surface': 'var(--card)' } as React.CSSProperties}>
         <div className="pt-[13.5px] pr-2 pb-2 pl-[13px]">
           <PromptArea
             ref={promptRef}

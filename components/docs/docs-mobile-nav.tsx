@@ -23,7 +23,7 @@ export function DocsMobileNav() {
       <div className="flex max-h-[60vh] flex-col gap-5 overflow-y-auto px-4 pt-1 pb-5">
         {docsNavigation.map((section) => (
           <div key={section.title} className="flex flex-col gap-1.5">
-            <h2 className="text-muted-foreground/60 text-xs font-medium tracking-wider uppercase">
+            <h2 className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
               {section.title}
             </h2>
             <ul className="flex flex-col gap-0.5">

@@ -49,7 +49,7 @@ export function TableOfContents() {
 
   return (
     <nav aria-label="On this page" className="flex flex-col gap-3">
-      <h2 className="text-muted-foreground/60 text-xs font-medium tracking-wider uppercase">
+      <h2 className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
         On this page
       </h2>
       <ul className="flex flex-col gap-1">
