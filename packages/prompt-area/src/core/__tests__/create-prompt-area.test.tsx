@@ -1,11 +1,20 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { attachments, animatedPlaceholder, links, markdown, suggestions } from '../../features'
-import type { Segment, TriggerConfig } from '../../prompt-area/types'
+import {
+  attachments,
+  animatedPlaceholder,
+  links,
+  markdown,
+  richPaste,
+  suggestions,
+} from '../../features'
+import { hashtagTrigger } from '../../prompt-area/trigger-presets'
+import type { PromptAreaProps, Segment, TriggerConfig } from '../../prompt-area/types'
 import { createPromptArea } from '../create-prompt-area'
 
 const Bare = createPromptArea()
+const Markdown = createPromptArea({ markdown })
 const Everything = createPromptArea({
   animatedPlaceholder,
   attachments,
@@ -37,6 +46,22 @@ function type(editor: HTMLElement, text: string) {
 
 // jsdom has no scrolling.
 Element.prototype.scrollIntoView = () => {}
+
+type Editor = React.ComponentType<PromptAreaProps>
+
+/** Renders an editor that keeps its own value. */
+function setup(Editor: unknown, initial: Segment[], props: Partial<PromptAreaProps> = {}) {
+  const Area = Editor as Editor
+  function App(extra: Partial<PromptAreaProps>) {
+    const [value, setValue] = useState(initial)
+    return <Area value={value} onChange={setValue} {...props} {...extra} />
+  }
+  const { rerender } = render(<App />)
+  return {
+    editor: screen.getByRole('textbox'),
+    update: (extra: Partial<PromptAreaProps>) => rerender(<App {...extra} />),
+  }
+}
 
 describe('createPromptArea', () => {
   it('draws the text as it is without the markdown and links features', () => {
@@ -102,5 +127,85 @@ describe('createPromptArea', () => {
     // @ts-expect-error -- `files` needs the attachments feature
     render(<Bare value={[]} onChange={() => {}} files={[file]} />)
     expect(screen.queryByText(/report/)).toBeNull()
+  })
+
+  it.each([
+    ['as plain text without', Markdown, 'plain'],
+    ['as markdown with', createPromptArea({ markdown, richPaste }), '**rich**'],
+  ])('pastes web content %s the richPaste feature', (_, Editor, expected) => {
+    const { editor } = setup(Editor, [])
+    editor.focus()
+    getSelection()?.collapse(editor, 0)
+    fireEvent.paste(editor, {
+      clipboardData: {
+        files: [],
+        items: [],
+        getData: (format: string) =>
+          ({ 'text/html': '<b>rich</b>', 'text/plain': 'plain' })[format] ?? '',
+      },
+    })
+    expect(editor.textContent).toBe(expected)
+  })
+
+  it('submits on Enter while an empty suggestion list is missing', () => {
+    const onSubmit = vi.fn()
+    const triggers = [{ ...mention, onSearch: () => [], emptyMessage: 'No one' }]
+    const { editor } = setup(Bare, [], { triggers, onSubmit, submitOnEnter: true })
+    type(editor, '@x')
+    fireEvent.keyDown(editor, { key: 'Enter' })
+    expect(onSubmit).toHaveBeenCalledOnce()
+  })
+
+  it('does not search on a chip click without the suggestions feature', () => {
+    const onSearch = vi.fn(() => [])
+    const onChipClick = vi.fn()
+    const triggers = [{ ...mention, reopenOnChipClick: true, onSearch }]
+    const chip: Segment = { type: 'chip', trigger: '@', value: 'anna', displayText: 'Anna' }
+    setup(Bare, [chip], { triggers, onChipClick })
+    fireEvent.click(screen.getByText('@Anna'))
+    expect(onChipClick).toHaveBeenCalledOnce()
+    expect(onSearch).not.toHaveBeenCalled()
+  })
+
+  it('leaves Space alone after a click away from a typed tag', () => {
+    const { editor } = setup(Bare, [], { triggers: [hashtagTrigger({ onSearch: () => [] })] })
+    type(editor, 'hello #fo')
+    fireEvent.mouseDown(editor)
+    expect(fireEvent.keyDown(editor, { key: ' ' })).toBe(true)
+    expect(editor.querySelector('[data-chip-trigger]')).toBeNull()
+  })
+
+  it('indents a list item with Tab while a trigger has no list to show', () => {
+    const { editor } = setup(Markdown, [], { triggers: [mention] })
+    type(editor, '1. a\n2. @an')
+    expect(fireEvent.keyDown(editor, { key: 'Tab' })).toBe(false)
+    expect(editor.textContent).toContain('  1. @an')
+  })
+
+  it('lets Tab leave the editor outside a list', () => {
+    const { editor } = setup(Markdown, [])
+    type(editor, 'plain')
+    expect(fireEvent.keyDown(editor, { key: 'Tab' })).toBe(true)
+  })
+
+  it('ignores the markdown prop without the markdown feature', () => {
+    const { editor, update } = setup(Bare, TEXT, { className: 'mine' })
+    update({ markdown: false })
+    update({ markdown: true })
+    expect(editor.innerHTML).toBe('- **bold** https://example.com')
+    expect(editor.closest('.prompt-area-container')?.className).toContain('mine')
+  })
+
+  it('shows the first placeholder without the animatedPlaceholder feature', () => {
+    setup(Bare, [], { placeholder: ['Ask', 'Search'] })
+    expect(screen.getByText('Ask')).toBeTruthy()
+  })
+
+  it('still reports pasted images when onFilesAdd has no attachments feature', () => {
+    const onImagePaste = vi.fn()
+    const { editor } = setup(Bare, [], { onImagePaste, onFilesAdd: vi.fn() })
+    const image = new File(['x'], 'a.png', { type: 'image/png' })
+    fireEvent.paste(editor, { clipboardData: { files: [image], items: [], getData: () => '' } })
+    expect(onImagePaste).toHaveBeenCalledWith(image)
   })
 })

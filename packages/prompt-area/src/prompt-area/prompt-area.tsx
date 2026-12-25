@@ -87,6 +87,7 @@ export function PromptAreaCore({
   ...editorProps
 }: PromptAreaCoreProps) {
   const { suggestions: suggestionList, attachments, animatedPlaceholder } = features
+  const addFiles = attachments && onFilesAdd
   const {
     editorRef,
     activeTrigger,
@@ -108,8 +109,8 @@ export function PromptAreaCore({
       ...editorProps,
       value,
       disabled,
-      onImagePaste: onFilesAdd ? undefined : onImagePaste,
-      onFilesAdd: disabled ? undefined : onFilesAdd,
+      onImagePaste: addFiles ? undefined : onImagePaste,
+      onFilesAdd: disabled ? undefined : addFiles,
     },
     features,
   )
@@ -365,7 +366,7 @@ export function PromptAreaCore({
               className="pointer-events-none absolute top-0 left-0 select-none"
               style={{ color: 'var(--prompt-area-placeholder, var(--muted-foreground))' }}
               aria-hidden="true">
-              {placeholder}
+              {Array.isArray(placeholder) ? placeholder[0] : placeholder}
             </div>
           ))}
       </div>

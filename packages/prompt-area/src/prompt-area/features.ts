@@ -27,8 +27,7 @@ import { TriggerPopover } from './trigger-popover'
 import { getTransferFiles } from './use-file-drop'
 import { useTriggerSearch } from './use-trigger-search'
 
-/** Styles markdown while typing, continues and numbers lists, and adds the bold and italic shortcuts. */
-export const markdown = {
+const markdownFeature = {
   decorateBlocks: decorateMarkdownBlocks,
   decorateText: decorateMarkdownText,
   restyleCodeBelow,
@@ -47,6 +46,15 @@ export const markdown = {
   remapOffset,
 }
 
+// Named interfaces, so an app that exports its editor can emit declarations
+// without reaching for types this package keeps private.
+type MarkdownParts = typeof markdownFeature
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- the name is the point
+export interface MarkdownFeature extends MarkdownParts {}
+
+/** Styles markdown while typing, continues and numbers lists, and adds the bold and italic shortcuts. */
+export const markdown: MarkdownFeature = markdownFeature
+
 /** Styles URLs, which open with Cmd/Ctrl+Click. */
 export const links = { decorate: decorateURLsInEditor }
 
@@ -56,8 +64,13 @@ export const richPaste = { htmlToMarkdown }
 /** The list that opens for triggers in `dropdown` mode. */
 export const suggestions = { Popover: TriggerPopover, useSearch: useTriggerSearch }
 
+const attachmentsFeature = { ImageStrip, FileStrip, DropArea, getTransferFiles }
+type AttachmentsParts = typeof attachmentsFeature
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- the name is the point
+export interface AttachmentsFeature extends AttachmentsParts {}
+
 /** File and image strips, dropping files, and pasting files other than images. */
-export const attachments = { ImageStrip, FileStrip, DropArea, getTransferFiles }
+export const attachments: AttachmentsFeature = attachmentsFeature
 
 /** Rotates through the texts when `placeholder` is an array. */
 export const animatedPlaceholder = { Placeholder: AnimatedPlaceholder }

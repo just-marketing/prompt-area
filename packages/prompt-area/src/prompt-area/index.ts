@@ -17,6 +17,7 @@ export type {
 } from './types'
 
 export { usePromptArea } from './use-prompt-area'
+export type { OnFilesAdd } from './use-file-drop'
 export { usePromptAreaState } from './use-prompt-area-state'
 export type {
   UsePromptAreaStateOptions,

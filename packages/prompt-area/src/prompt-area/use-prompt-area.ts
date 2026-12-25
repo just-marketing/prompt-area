@@ -495,7 +495,7 @@ export function usePromptAreaCore(
       isSyncing.current = true
 
       // Save the caret as a plain-text offset, never as a child-node index:
-      // the rebuild below ends with `decorateEditor`, whose passes each swap
+      // the rebuild below ends with `decorate`, whose passes each swap
       // one text node for a text/<span>/text run, so the editor holds a
       // different number of direct children than when the caret was captured.
       // An index would land wherever that shifted count points (mid-document
@@ -650,7 +650,7 @@ export function usePromptAreaCore(
         if (rect) setTriggerRect(rect)
 
         // Fetch suggestions for dropdown mode
-        if (features.suggestions && detected.config.mode === 'dropdown') {
+        if (detected.config.mode === 'dropdown') {
           runSearch(detected.query, detected.config)
         }
 
@@ -667,7 +667,7 @@ export function usePromptAreaCore(
         resetSearch()
       }
     },
-    [features, triggers, readSegmentsFromDOM, buildInsertChip, resetSearch, runSearch],
+    [triggers, readSegmentsFromDOM, buildInsertChip, resetSearch, runSearch],
   )
 
   // -----------------------------------------------------------------------
@@ -1102,15 +1102,21 @@ export function usePromptAreaCore(
   // on `dismissTrigger`.
   // -----------------------------------------------------------------------
 
-  const handleMouseDown = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
-    // A click repositions the caret, so the next input is a fresh edit rather
-    // than an ended composition's trailing event.
-    postCompositionUndo.current = null
+  const handleMouseDown = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      // A click repositions the caret, so the next input is a fresh edit rather
+      // than an ended composition's trailing event.
+      postCompositionUndo.current = null
 
-    const openChip = openChipNode.current
-    suppressReopenChip.current =
-      openChip && e.target instanceof Node && openChip.contains(e.target) ? openChip : null
-  }, [])
+      const openChip = openChipNode.current
+      suppressReopenChip.current =
+        openChip && e.target instanceof Node && openChip.contains(e.target) ? openChip : null
+
+      // The caret is about to leave the typed trigger, so Space must not resolve it.
+      dismissTrigger()
+    },
+    [dismissTrigger],
+  )
 
   // -----------------------------------------------------------------------
   // Select a suggestion from the dropdown
@@ -1384,8 +1390,8 @@ export function usePromptAreaCore(
         return
       }
 
-      // 2.6. Tab/Shift+Tab for list indentation (only when trigger dropdown is NOT open)
-      if (markdown && e.key === 'Tab' && !activeTrigger) {
+      // 2.6. Tab/Shift+Tab for list indentation (only when a suggestion list is NOT open)
+      if (markdown && e.key === 'Tab' && !(features.suggestions && activeTrigger)) {
         const cursorPos = getCursorOffset(editor)
         const segments = readSegmentsFromDOM()
         const result = cursorPos !== null && markdown.shiftListItem(segments, cursorPos, e.shiftKey)

@@ -7,3 +7,4 @@ export {
   suggestions,
   attachments,
 } from '../prompt-area/features'
+export type { AttachmentsFeature, MarkdownFeature } from '../prompt-area/features'
