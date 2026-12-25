@@ -256,6 +256,8 @@ describe('usePromptRequest', () => {
     write('')
     update({ id: '2', type: 'choice', options, multiple: true, min: 5, required: true })
     press('1')
+    press('Enter')
+    expect(alertText()).toBe('Pick at least 3 options.')
     press('2')
     press('3')
     press('Enter')

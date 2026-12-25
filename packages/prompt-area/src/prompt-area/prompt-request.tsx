@@ -233,6 +233,9 @@ export function usePromptRequest<Request extends InputRequest = InputRequest>(
   const isChoice = request?.type === 'choice' && options.length > 0
   const isMultiple = isChoice && request.multiple === true
   const max = kind || isMultiple ? request?.max : undefined
+  // The model may ask for more than it allows or offers.
+  const most = Math.min(max ?? Infinity, isChoice ? options.length : Infinity)
+  const min = Math.max(1, Math.min(request?.min ?? 1, most))
   const { picked } = state
   const count = kind ? attachments.length : picked.length
 
@@ -250,9 +253,7 @@ export function usePromptRequest<Request extends InputRequest = InputRequest>(
     const isWrongType = ({ name = '', type }: RequestAttachment) =>
       type !== undefined && !matchesAccept({ name, type }, accept ?? '')
     if (kind && attachments.some(isWrongType)) return 'accept'
-    // The model may ask for more than it allows or offers.
-    const most = Math.min(max ?? Infinity, isChoice ? options.length : Infinity)
-    if (count < Math.max(1, Math.min(request?.min ?? 1, most))) return 'min'
+    if (count < min) return 'min'
     if (max !== undefined && count > max) return 'max'
   }
 
@@ -261,7 +262,7 @@ export function usePromptRequest<Request extends InputRequest = InputRequest>(
     const problem = findProblem(values)
     const isUrl = current.type === 'url' && values.length === 0
     const answer = { text: (isUrl && parseUrl(text)) || text, segments: bind.value, values }
-    const error = problem ? getMessage(problem, current) : validate?.(answer, current)
+    const error = problem ? getMessage(problem, { ...current, min }) : validate?.(answer, current)
     return { answer, error }
   }
 
