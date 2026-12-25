@@ -15,7 +15,7 @@ const SITE_URL = 'https://prompt-area.com'
 export const metadata: Metadata = {
   title: 'Attachments',
   description:
-    'Live examples of image and file attachments in Prompt Area, plus copy & paste that preserves chip data and auto-resolves triggers from external text.',
+    'Live examples of image and file attachments in Prompt Area, plus copy & paste that preserves chips on the same page and auto-resolves triggers from external text.',
   alternates: { canonical: `${SITE_URL}/docs/examples/attachments` },
 }
 
@@ -23,7 +23,9 @@ export default function AttachmentsExamplesPage() {
   return (
     <>
       <h1 className="text-3xl font-bold tracking-tight">Attachments</h1>
-      <DocsLead>Attach images and files, and preserve chips through copy &amp; paste.</DocsLead>
+      <DocsLead>
+        Attach images and files, and preserve chips through copy &amp; paste on the same page.
+      </DocsLead>
 
       <DocsH2 id="examples">Examples</DocsH2>
       <DocsExample
@@ -43,7 +45,7 @@ export default function AttachmentsExamplesPage() {
       <DocsExample
         id="copy-paste"
         title="Copy & paste"
-        description="Copy content with chips and paste it elsewhere — chips are preserved. Pasting plain text like @Copywriter #campaign auto-resolves matching triggers."
+        description="Copy content with chips and paste it into another Prompt Area on this page, and the chips are preserved. In another tab or app they paste as plain text. Pasting plain text like @Copywriter #campaign auto-resolves matching triggers."
         code={copyPasteCode}>
         <CopyPasteExample />
       </DocsExample>

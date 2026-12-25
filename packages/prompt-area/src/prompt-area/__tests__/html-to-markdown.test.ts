@@ -276,6 +276,63 @@ describe('htmlToMarkdown', () => {
     expect(htmlToMarkdown(html)).toBe('| H |\n| --- |\n| a\\|b |')
   })
 
+  it('serializes each nested table once', () => {
+    const depth = 6
+    const html =
+      '<table><tr><td>'.repeat(depth) +
+      '<table><tr><th>H1</th><th>H2</th></tr><tr><td>a|b</td><td>c</td></tr></table>' +
+      '</td></tr></table>'.repeat(depth)
+    expect(htmlToMarkdown(html)).toBe('| H1 | H2 |\n| --- | --- |\n| a\\|b | c |')
+  })
+
+  it('emits the cells of an email layout table as blocks', () => {
+    const html =
+      '<table><tr><td>&nbsp;</td><td><table>' +
+      '<tr><td><h1>Your order</h1><p>Thanks.</p></td></tr>' +
+      '<tr><td><table><tr><th>Item</th><th>Price</th></tr><tr><td>Mug</td><td>$8</td></tr></table></td></tr>' +
+      '<tr><td><table><tr><td><a href="https://x.com/t">Track</a></td></tr></table></td></tr>' +
+      '</table></td><td>&nbsp;</td></tr></table>'
+    expect(htmlToMarkdown(html)).toBe(
+      '# Your order\n\nThanks.\n\n| Item | Price |\n| --- | --- |\n| Mug | $8 |\n\n' +
+        '[Track](https://x.com/t)',
+    )
+  })
+
+  it('keeps the text around a table nested in a cell, in order and once', () => {
+    const html =
+      '<table><tr><th>Plan</th><th>Limits</th></tr>' +
+      '<tr><td>Pro</td><td>before<table><tr><td>Seats</td><td>5</td></tr></table>after</td></tr></table>'
+    expect(htmlToMarkdown(html)).toBe(
+      'Plan\n\nLimits\n\nPro\n\nbefore\n\n| Seats | 5 |\n| --- | --- |\n\nafter',
+    )
+  })
+
+  // -------------------------------------------------------------------------
+  // Nesting limits
+  // -------------------------------------------------------------------------
+
+  it('stops deepening the list indent at 32 levels', () => {
+    const nested = '<ul><li>x'.repeat(40)
+    const indents = htmlToMarkdown(nested)
+      .split('\n')
+      .map((line) => line.indexOf('-'))
+    expect(indents).toHaveLength(40)
+    expect(indents[31]).toBe(62)
+    expect(Math.max(...indents)).toBe(64)
+  })
+
+  it('stops deepening the quote prefix at 32 levels', () => {
+    expect(htmlToMarkdown('<blockquote>'.repeat(31) + 'x')).toBe('> '.repeat(31) + 'x')
+    expect(htmlToMarkdown('<blockquote>'.repeat(40) + 'x')).toBe('> '.repeat(32) + 'x')
+  })
+
+  it('trims trailing spaces without touching long runs inside a line', () => {
+    const run = ' '.repeat(60_000)
+    const start = performance.now()
+    expect(htmlToMarkdown(`<pre>a${run}b  \nc</pre>`)).toBe(`\`\`\`\na${run}b\nc\n\`\`\``)
+    expect(performance.now() - start).toBeLessThan(1000)
+  })
+
   // -------------------------------------------------------------------------
   // Microsoft Word clipboard HTML (mso-list paragraphs — no <ul>/<ol>)
   // -------------------------------------------------------------------------
@@ -293,6 +350,14 @@ describe('htmlToMarkdown', () => {
       wordItem(2, 'b.', 'Sub two') +
       wordItem(1, '2.', 'Second')
     expect(htmlToMarkdown(html)).toBe('1. First\n  1. Sub one\n  2. Sub two\n2. Second')
+  })
+
+  it('keeps Word list levels within the nine levels Word supports', () => {
+    const html = [0, 1, 9, 10, 5000].map((level) => wordItem(level, '·', 'x')).join('')
+    const indents = htmlToMarkdown(html)
+      .split('\n')
+      .map((line) => line.indexOf('-'))
+    expect(indents).toEqual([0, 0, 16, 16, 16])
   })
 
   it('separates a Word list from surrounding paragraphs by one blank line', () => {
@@ -404,6 +469,12 @@ describe('isOfficeHtml', () => {
     expect(isOfficeHtml('<html xmlns:o="urn:schemas-microsoft-com:office:office">x</html>')).toBe(
       true,
     )
+  })
+
+  it('scans long hyphenated text in linear time', () => {
+    const start = performance.now()
+    expect(isOfficeHtml('mso-'.repeat(25_000))).toBe(false)
+    expect(performance.now() - start).toBeLessThan(1000)
   })
 
   it('does not flag non-Office html', () => {

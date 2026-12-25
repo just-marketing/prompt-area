@@ -702,6 +702,7 @@ export function usePromptAreaCore(
     runTriggerDetection,
     dismissTrigger,
     triggers,
+    disabled,
     markdown,
     htmlToMarkdown: features.richPaste?.htmlToMarkdown,
     getTransferFiles: features.attachments?.getTransferFiles,
@@ -1245,6 +1246,8 @@ export function usePromptAreaCore(
       ) {
         return
       }
+      // Keys still arrive from a focused chip while disabled; only Escape, which edits nothing, acts.
+      if (disabled && e.key !== 'Escape') return
       const editor = editorRef.current
       if (!editor) return
       moveSelectionOutOfChips(editor)
@@ -1574,6 +1577,7 @@ export function usePromptAreaCore(
       }
     },
     [
+      disabled,
       activeTrigger,
       suggestions,
       suggestionsLoading,

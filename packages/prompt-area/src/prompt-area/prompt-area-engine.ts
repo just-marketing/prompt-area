@@ -320,8 +320,7 @@ export function resolveTriggersInSegments(
       continue
     }
 
-    const parts = splitTextByTriggerPatterns(seg.text, triggerByChar)
-    result.push(...parts)
+    for (const part of splitTextByTriggerPatterns(seg.text, triggerByChar)) result.push(part)
   }
 
   return mergeAdjacentTextSegments(result)

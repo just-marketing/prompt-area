@@ -174,7 +174,7 @@ How Prompt Area stacks up against popular alternatives:
 - **Grouped suggestions** — List suggestions under headings, such as People and Files under one `@`
 - **Prompt recall** — `usePromptHistory()` brings back earlier prompts with the up arrow
 - **Undo/redo** — Full history with debounced snapshots
-- **Copy/paste** — Preserves chip data internally, auto-resolves triggers on external paste
+- **Copy/paste** — Keeps chips and their data between Prompt Areas on the same page, pastes as plain text elsewhere, and auto-resolves triggers in pasted text
 - **IME support** — Proper composition handling for CJK input
 - **Auto-grow** — Expands on focus, shrinks on blur
 - **File & image attachments** — Drop, paste or attach files and screenshots, with thumbnails, loading states, and remove buttons

@@ -25,6 +25,6 @@
     "path": "dist/core/index.js",
     "import": "{ createPromptArea }",
     "ignore": ["react", "react-dom", "react/jsx-runtime", "cn"],
-    "limit": "11.8 KB"
+    "limit": "12 KB"
   }
 ]

@@ -663,6 +663,20 @@ const mentionTriggerNoResolve: TriggerConfig = {
 }
 
 describe('resolveTriggersInSegments', () => {
+  it('resolves a very long text', () => {
+    const trigger: TriggerConfig = {
+      char: '#',
+      position: 'any',
+      mode: 'dropdown',
+      resolveOnSpace: true,
+    }
+    const result = resolveTriggersInSegments(
+      [{ type: 'text', text: '#a '.repeat(100_000) }],
+      [trigger],
+    )
+    expect(result).toHaveLength(200_000)
+  })
+
   it('resolves a single trigger pattern into a chip', () => {
     const segments: Segment[] = [{ type: 'text', text: 'hello #readme world' }]
     const result = resolveTriggersInSegments(segments, [hashTriggerWithResolve])

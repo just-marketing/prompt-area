@@ -1,8 +1,10 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import {
   serializeFragmentToPlainText,
   serializeFragmentToSegments,
-  parseSegmentsFromClipboard,
+  rememberCopiedSegments,
+  recallCopiedSegments,
+  forgetCopiedSegments,
   insertSegmentsAtCursor,
 } from '../clipboard-helpers'
 import type { Segment } from '../types'
@@ -207,94 +209,81 @@ describe('serializeFragmentToSegments', () => {
 })
 
 // ---------------------------------------------------------------------------
-// parseSegmentsFromClipboard
+// rememberCopiedSegments / recallCopiedSegments
 // ---------------------------------------------------------------------------
 
-describe('parseSegmentsFromClipboard', () => {
-  it('returns null for invalid JSON', () => {
-    expect(parseSegmentsFromClipboard('not json')).toBeNull()
+describe('remembering the latest copy', () => {
+  const chips: Segment[] = [
+    { type: 'text', text: 'Hi ' },
+    { type: 'chip', trigger: '@', value: 'v1', displayText: 'Alice', data: { role: 'admin' } },
+    { type: 'chip', trigger: '#', value: 'readme', displayText: 'readme', autoResolved: true },
+  ]
+  const plain = 'Hi @Alice#readme'
+
+  it('returns the copied segments for the matching reference, more than once', () => {
+    const reference = rememberCopiedSegments(chips, plain)
+    expect(recallCopiedSegments(reference, plain)).toEqual(chips)
+    expect(recallCopiedSegments(reference, plain)).toEqual(chips)
   })
 
-  it('returns null for a non-array payload', () => {
-    expect(parseSegmentsFromClipboard(JSON.stringify({ type: 'text', text: 'hi' }))).toBeNull()
+  it('creates an opaque reference that differs for every copy', () => {
+    const first = rememberCopiedSegments(chips, plain)
+    const second = rememberCopiedSegments(chips, plain)
+    expect(first).toMatch(/^[0-9a-f]{32}$/)
+    expect(second).not.toBe(first)
   })
 
-  it('returns an empty array for an empty array payload', () => {
-    expect(parseSegmentsFromClipboard('[]')).toEqual([])
+  it('works without crypto.randomUUID', () => {
+    const { crypto } = globalThis
+    vi.stubGlobal('crypto', {
+      getRandomValues: (bytes: Uint8Array<ArrayBuffer>) => crypto.getRandomValues(bytes),
+    })
+    expect(rememberCopiedSegments(chips, plain)).toMatch(/^[0-9a-f]{32}$/)
+    vi.unstubAllGlobals()
   })
 
-  it('parses a simple text segment', () => {
-    expect(parseSegmentsFromClipboard(JSON.stringify([{ type: 'text', text: 'hello' }]))).toEqual([
-      { type: 'text', text: 'hello' },
+  it('keeps only the latest copy', () => {
+    const first = rememberCopiedSegments(chips, plain)
+    rememberCopiedSegments(chips, plain)
+    expect(recallCopiedSegments(first, plain)).toBeNull()
+  })
+
+  it('returns null once the copy is forgotten', () => {
+    const reference = rememberCopiedSegments(chips, plain)
+    forgetCopiedSegments()
+    expect(recallCopiedSegments(reference, plain)).toBeNull()
+  })
+
+  it('returns null for anything other than the reference', () => {
+    rememberCopiedSegments(chips, plain)
+    expect(recallCopiedSegments('', plain)).toBeNull()
+    expect(recallCopiedSegments(JSON.stringify(chips), plain)).toBeNull()
+  })
+
+  it('returns null when the plain text is not the one that was copied', () => {
+    const reference = rememberCopiedSegments(chips, plain)
+    expect(recallCopiedSegments(reference, 'something else')).toBeNull()
+  })
+
+  it('accepts whitespace that the system clipboard rewrote', () => {
+    const reference = rememberCopiedSegments(chips, 'a\u00a0b\nc')
+    expect(recallCopiedSegments(reference, 'a b\r\nc')).toEqual(chips)
+  })
+
+  it('is unaffected by later changes to the source or to a recalled copy', () => {
+    const data = { role: 'admin' }
+    const source: Segment[] = [
+      { type: 'chip', trigger: '@', value: 'v1', displayText: 'Alice', data },
+    ]
+    const reference = rememberCopiedSegments(source, '@Alice')
+    data.role = 'changed'
+
+    const first = recallCopiedSegments(reference, '@Alice')
+    expect(first).toEqual([
+      { type: 'chip', trigger: '@', value: 'v1', displayText: 'Alice', data: { role: 'admin' } },
     ])
-  })
-
-  it('parses a chip segment', () => {
-    const input: Segment[] = [{ type: 'chip', trigger: '@', value: 'v1', displayText: 'Alice' }]
-    expect(parseSegmentsFromClipboard(JSON.stringify(input))).toEqual(input)
-  })
-
-  it('omits the data key entirely when the input chip has no data field', () => {
-    const json = JSON.stringify([{ type: 'chip', trigger: '@', value: 'v1', displayText: 'Alice' }])
-    const parsed = parseSegmentsFromClipboard(json)
-    expect(parsed).not.toBeNull()
-    const chip = parsed?.[0]
-    expect(chip).toBeDefined()
-    expect(chip).not.toHaveProperty('data')
-    expect(chip).not.toHaveProperty('autoResolved')
-  })
-
-  it('preserves chip data field when provided', () => {
-    const input = [
-      {
-        type: 'chip',
-        trigger: '@',
-        value: 'v1',
-        displayText: 'Alice',
-        data: { role: 'admin' },
-      },
-    ]
-    expect(parseSegmentsFromClipboard(JSON.stringify(input))).toEqual(input)
-  })
-
-  it('preserves autoResolved flag', () => {
-    const input = [
-      {
-        type: 'chip',
-        trigger: '#',
-        value: 'readme',
-        displayText: 'readme',
-        autoResolved: true,
-      },
-    ]
-    expect(parseSegmentsFromClipboard(JSON.stringify(input))).toEqual(input)
-  })
-
-  it('returns null when a segment has unknown type', () => {
-    expect(parseSegmentsFromClipboard(JSON.stringify([{ type: 'image', url: 'x' }]))).toBeNull()
-  })
-
-  it('returns null when a text segment has non-string text', () => {
-    expect(parseSegmentsFromClipboard(JSON.stringify([{ type: 'text', text: 42 }]))).toBeNull()
-  })
-
-  it('returns null when a chip segment is missing required fields', () => {
-    expect(parseSegmentsFromClipboard(JSON.stringify([{ type: 'chip', trigger: '@' }]))).toBeNull()
-  })
-
-  it('returns null when an item is not an object', () => {
-    expect(parseSegmentsFromClipboard(JSON.stringify(['plain string']))).toBeNull()
-  })
-
-  it('passes through arbitrary shapes in the chip `data` field untyped', () => {
-    // `data` is typed as `unknown` — JSON-serializable shapes survive round-trip
-    // without coercion. The helper does not validate `data` beyond JSON.parse.
-    const input = [
-      { type: 'chip', trigger: '@', value: 'v1', displayText: 'A', data: null },
-      { type: 'chip', trigger: '@', value: 'v2', displayText: 'B', data: [1, 2, 3] },
-      { type: 'chip', trigger: '@', value: 'v3', displayText: 'C', data: { nested: { ok: true } } },
-    ]
-    expect(parseSegmentsFromClipboard(JSON.stringify(input))).toEqual(input)
+    first!.length = 0
+    expect(recallCopiedSegments(reference, '@Alice')).toHaveLength(1)
   })
 })
 

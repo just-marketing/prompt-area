@@ -10,6 +10,7 @@ import {
   outdentListItem,
   insertListContinuation,
   getListContext,
+  normalizeListPrefixes,
 } from '../prompt-area-list-ops'
 
 const text = (t: string): Segment[] => [{ type: 'text', text: t }]
@@ -306,5 +307,37 @@ describe('isPlainLineEdit — typing hot-path list gate', () => {
 
   it('false when the previous text is shorter than the unchanged prefix and suffix', () => {
     expect(isPlainLineEdit('ab', 'abc\nd', 3)).toBe(false)
+  })
+})
+
+describe('normalizeListPrefixes', () => {
+  it('normalizes a text segment with a very large number of lines', () => {
+    const lines = 200_000
+    const [seg] = normalizeListPrefixes(text('- a\n'.repeat(lines)), true)
+    expect(seg.type === 'text' && seg.text === '• a\n'.repeat(lines)).toBe(true)
+  })
+
+  it('protects a fenced block that spans several segments', () => {
+    const segments: Segment[] = ['- a\n```\n', '- code\n', '```\n- b'].map((t) => ({
+      type: 'text',
+      text: t,
+    }))
+    const joined = normalizeListPrefixes(segments, true)
+      .map((seg) => (seg.type === 'text' ? seg.text : ''))
+      .join('')
+    // Each segment's trailing newline opens a line of its own in the scan.
+    expect(joined).toBe('• a\n```\n- code\n```\n• b')
+  })
+})
+
+describe('hasOrderedListRun — long blank stretches', () => {
+  it('scans blank lines in linear time', () => {
+    const start = performance.now()
+    expect(hasOrderedListRun('\n'.repeat(60_000) + 'x')).toBe(false)
+    expect(performance.now() - start).toBeLessThan(1000)
+  })
+
+  it('still finds a run after blank lines and any indent whitespace', () => {
+    expect(hasOrderedListRun('\n\r\n\n\u00a0\t1. a\n\u00a0\t2. b')).toBe(true)
   })
 })

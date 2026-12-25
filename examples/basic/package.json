@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "cn": "^0.5.2",
-    "prompt-area": "^0.7.3",
+    "prompt-area": "^0.8.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
