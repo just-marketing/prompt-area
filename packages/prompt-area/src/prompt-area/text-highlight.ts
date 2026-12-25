@@ -1,7 +1,5 @@
 import { createRangeAtOffset } from './cursor-helpers'
-
-/** Plain-text offsets in the editor. */
-export type TextRange = { start: number; end: number }
+import type { TextRange } from './prompt-area-engine'
 
 /**
  * Styles ranges of the editor's text with the `::highlight(name)` rule of the

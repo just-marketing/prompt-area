@@ -3,7 +3,8 @@
  *
  * `setTemplate` puts such a prompt into the editor and selects the first blank,
  * so that typing replaces it. Tab goes on to the next blank and Shift+Tab back.
- * After the last blank, Tab leaves the editor as usual.
+ * After the last blank, Tab leaves the editor as usual. `{{x}}` that the person
+ * types or pastes, such as code of a template language, stays plain text.
  *
  * @example
  * ```tsx
@@ -32,10 +33,14 @@
 
 'use client'
 
-import { useCallback, useMemo, useRef } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { hasOpenSuggestions } from './dom-helpers'
-import { mergeAdjacentTextSegments, segmentsToPlainText } from './prompt-area-engine'
-import { highlightText, type TextRange } from './text-highlight'
+import {
+  mergeAdjacentTextSegments,
+  segmentsToPlainText,
+  type TextRange,
+} from './prompt-area-engine'
+import { highlightText } from './text-highlight'
 import type { Segment } from './types'
 import { useIsomorphicLayoutEffect } from './use-isomorphic-layout-effect'
 import type { PromptAreaBind } from './use-prompt-area-state'
@@ -73,7 +78,12 @@ function findBlanks(segments: Segment[]): Blank[] {
 }
 
 export function usePromptBlanks({ ref, value }: PromptAreaBind): PromptBlanks {
-  const blanks = useMemo(() => findBlanks(value), [value])
+  // Names from the template, or from the prompt that the app starts with.
+  const [known, setKnown] = useState(() => findBlanks(value).map(({ name }) => name))
+  const blanks = useMemo(() => {
+    const found = findBlanks(value).filter(({ name }) => known.includes(name))
+    return found.length > 0 ? found : NO_BLANKS
+  }, [value, known])
   const selectFirst = useRef(false)
 
   const select = useCallback(
@@ -141,6 +151,7 @@ export function usePromptBlanks({ ref, value }: PromptAreaBind): PromptBlanks {
   const setTemplate = useCallback(
     (template: string) => {
       selectFirst.current = true
+      setKnown(findBlanks([{ type: 'text', text: template }]).map(({ name }) => name))
       ref.current?.setText(template)
       ref.current?.focus()
     },

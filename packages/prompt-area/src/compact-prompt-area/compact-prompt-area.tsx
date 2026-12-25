@@ -228,7 +228,7 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
         className={cn(
           'absolute right-1.5 bottom-1.5 z-10 flex items-center gap-1.5',
           // A slot that has grown, like a running dictation, covers the placeholder.
-          !isExpanded && 'bg-inherit',
+          beforeSubmitSlot && !isExpanded && 'bg-inherit',
         )}>
         {beforeSubmitSlot}
         <SendButton

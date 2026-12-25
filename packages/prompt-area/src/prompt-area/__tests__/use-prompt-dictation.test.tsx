@@ -94,6 +94,17 @@ describe('usePromptDictation', () => {
     expect(state.plainText).toBe('before')
   })
 
+  it('cancel puts the caret back where it was', () => {
+    const fake = fakeEngine()
+    render(<Host engine={fake.engine} initialValue={[text('one two three')]} />)
+    act(() => state.bind.ref.current?.setCursorPosition(4))
+    press('Dictate')
+    fake.hear('some words')
+    press('Cancel dictation')
+    expect(state.plainText).toBe('one two three')
+    expect(state.bind.ref.current?.getCursorPosition()).toBe(4)
+  })
+
   it('ends when the prompt is edited or sent, and keeps what is there', () => {
     const fake = fakeEngine()
     render(<Host engine={fake.engine} />)

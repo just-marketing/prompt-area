@@ -423,7 +423,7 @@ const send = () => {
 <SendButton busy={busy} empty={isEmpty} onSend={send} onStop={queue.stop} />
 ```
 
-`usePromptBlanks()` fills in prompts with `{{blanks}}`. Tab goes to the next blank:
+`usePromptBlanks()` fills in prompts with `{{blanks}}`. Tab goes to the next blank. Braces that the person types or pastes stay plain text:
 
 ```tsx
 import { usePromptBlanks } from '@/components/use-prompt-blanks'

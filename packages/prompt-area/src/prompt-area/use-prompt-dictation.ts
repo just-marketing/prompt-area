@@ -26,8 +26,13 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { browserDictation, getSpeechRecognition, type DictationEngine } from './browser-dictation'
-import { replaceTextRange, segmentsEqual, segmentsToPlainText } from './prompt-area-engine'
-import { highlightText, type TextRange } from './text-highlight'
+import {
+  replaceTextRange,
+  segmentsEqual,
+  segmentsToPlainText,
+  type TextRange,
+} from './prompt-area-engine'
+import { highlightText } from './text-highlight'
 import type { Segment } from './types'
 import { useIsomorphicLayoutEffect } from './use-isomorphic-layout-effect'
 import type { PromptAreaBind } from './use-prompt-area-state'
@@ -75,6 +80,8 @@ export function usePromptDictation(
   )
   const [isListening, setIsListening] = useState(false)
   const session = useRef<Session | null>(null)
+  /** Where the caret goes once the cancelled words are gone. */
+  const caretAfterCancel = useRef<number | null>(null)
   const latest = useRef({ onChange, onError })
   useIsomorphicLayoutEffect(() => {
     latest.current = { onChange, onError }
@@ -140,11 +147,21 @@ export function usePromptDictation(
     const current = leave()
     if (!current) return
     current.controls?.cancel()
+    if (current.value === current.base) return
+    caretAfterCancel.current = current.selection.end
     latest.current.onChange(current.base)
   }, [leave])
 
   // The editor has drawn the value by now: its layout effects run first.
   useIsomorphicLayoutEffect(() => {
+    // Only when the caret is in the editor: placing it there takes the focus.
+    const moveCaret = (offset: number) => {
+      if (ref.current?.getCursorPosition() !== null) ref.current?.setCursorPosition(offset)
+    }
+    if (caretAfterCancel.current !== null) {
+      moveCaret(caretAfterCancel.current)
+      caretAfterCancel.current = null
+    }
     const current = session.current
     if (!current) return
     if (!segmentsEqual(value, current.value)) {
@@ -154,8 +171,7 @@ export function usePromptDictation(
     }
     const { interim } = current
     if (current.value === current.base) return
-    // Only when the caret is in the editor: placing it there takes the focus.
-    if (ref.current?.getCursorPosition() !== null) ref.current?.setCursorPosition(interim.end)
+    moveCaret(interim.end)
     if (interim.start === interim.end) return
     return highlightText(ref.current?.getElement(), 'prompt-area-interim', [interim])
   }, [value, isListening, ref, leave])

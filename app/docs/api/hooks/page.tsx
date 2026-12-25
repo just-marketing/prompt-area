@@ -265,7 +265,8 @@ const send = () => {
         For prompts with blanks to fill in, written as{' '}
         <code className="font-mono">{'{{name}}'}</code>. Typing replaces the selected blank, Tab
         goes to the next one and Shift+Tab back. After the last blank, Tab leaves the input as
-        usual. Browsers without the CSS Custom Highlight API show the braces.
+        usual. Braces that the person types or pastes stay plain text. Browsers without the CSS
+        Custom Highlight API show the braces.
       </DocsP>
       <CodeBlock
         code={`const blanks = usePromptBlanks(bind)

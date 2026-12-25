@@ -65,6 +65,16 @@ describe('usePromptBlanks', () => {
     expect(blanks.selectNext()).toBe(false)
   })
 
+  it('leaves braces alone that are not from the template', () => {
+    render(<Host />)
+    act(() => state.bind.onChange([text('Fix <p>{{ user.name }}</p>')]))
+    expect(blanks.names).toEqual([])
+    expect(blanks.selectNext()).toBe(false)
+    act(() => blanks.setTemplate('Explain {{code}}'))
+    act(() => state.bind.onChange([text('Explain {{ user.name }}')]))
+    expect(blanks.selectNext()).toBe(false)
+  })
+
   it('counts chips when it looks for blanks', () => {
     const ada = chip({ trigger: '@', value: 'u', displayText: 'Ada' })
     render(<Host initialValue={[ada, text(' {{'), text('a}} {b} {{}}')]} />)
