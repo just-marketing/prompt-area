@@ -14,6 +14,7 @@ import {
 } from 'prompt-area'
 import { createPromptArea } from 'prompt-area/core'
 import 'prompt-area/styles.css'
+import { Assistant } from './assistant'
 import { createTriggers } from './triggers'
 import type { Harness, HarnessConfig } from './types'
 
@@ -176,7 +177,11 @@ function App() {
     <>
       <h1>Test page</h1>
       <Surroundings>
-        <Composer />
+        {config.component === 'assistant' ? (
+          <Assistant config={config} record={record} log={log} triggers={triggers} />
+        ) : (
+          <Composer />
+        )}
       </Surroundings>
       <p>Text below</p>
       <label>

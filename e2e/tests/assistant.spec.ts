@@ -1,0 +1,360 @@
+import type { InputRequest } from 'prompt-area'
+import type { AssistantConfig } from '../harness/types'
+import { chip, expect, test as base, text, type Editor } from './editor'
+
+const test = base.extend<{ ask: (config?: AssistantConfig) => Promise<void> }>({
+  ask: async ({ editor }, provide) => {
+    await provide((assistant = {}) => editor.start({ component: 'assistant', assistant }))
+  },
+})
+
+const png = { name: 'screen.png', mimeType: 'image/png', buffer: Buffer.from('png') }
+const log = { name: 'app.log', mimeType: 'text/plain', buffer: Buffer.from('log') }
+
+const setBusy = (editor: Editor, busy: boolean) =>
+  editor.page.evaluate((b) => window.harness.assistant?.setBusy(b), busy)
+
+test.describe('a long paste', () => {
+  const long = 'Meeting notes, line by line. '.repeat(10)
+
+  test('becomes a file', async ({ ask, editor, page }) => {
+    await ask({ longPaste: 100 })
+    await editor.type('Sum up ')
+    await editor.paste(long)
+    await expect(page.getByText('pasted-text.txt')).toBeVisible()
+    await editor.expectTypingLandsAt('Sum up X')
+    expect(await page.evaluate(() => window.harness.assistant?.readFile(0))).toBe(long)
+  })
+
+  test('stays text up to the limit', async ({ ask, editor, page }) => {
+    await ask({ longPaste: 100 })
+    await editor.paste('a'.repeat(100))
+    await editor.expectText('a'.repeat(100))
+    await expect(page.getByText('pasted-text.txt')).toHaveCount(0)
+  })
+})
+
+test('files over a limit are refused, each with its reason', async ({ ask, editor }) => {
+  await ask({ limits: { accept: 'image/*,.pdf', maxSize: 100, maxFiles: 2 } })
+  await editor.dragFiles([
+    { name: 'a.png', type: 'image/png' },
+    { name: 'b.zip', type: 'application/zip' },
+    { name: 'c.pdf', type: 'application/pdf', size: 101 },
+    { name: 'd.PDF', type: '' },
+    { name: 'e.png', type: 'image/png' },
+  ])
+  await editor.expectCalls('rejected', [
+    ['b.zip', 'accept'],
+    ['c.pdf', 'maxSize'],
+    ['e.png', 'maxFiles'],
+  ])
+  await expect(editor.page.getByText('a.png')).toBeVisible()
+  await expect(editor.page.getByText('d.PDF')).toBeVisible()
+})
+
+test.describe('drafts', () => {
+  const setKey = (editor: Editor, key: string) =>
+    editor.page.evaluate((k) => window.harness.assistant?.setDraftKey(k), key)
+
+  test('come back after a reload, chips included', async ({ ask, editor, page }) => {
+    await ask({ draftKey: 'a' })
+    await editor.setValue([text('Ask '), chip('anna', { data: { id: 7 } }), text(' about **it**')])
+    await editor.expectText('Ask @anna about **it**')
+    // Right away, before the usual delay for saving.
+    await page.reload()
+    await editor.expectText('Ask @anna about **it**')
+    expect((await editor.value())[1]).toMatchObject({ value: 'anna', data: { id: 7 } })
+  })
+
+  test('are kept apart by key', async ({ ask, editor }) => {
+    await ask({ draftKey: 'a' })
+    await editor.type('for a')
+    await setKey(editor, 'b')
+    await editor.expectText('')
+    await editor.type('for b')
+    await setKey(editor, 'a')
+    await editor.expectText('for a')
+    await editor.expectTypingLandsAt('for aX')
+    await setKey(editor, 'b')
+    await editor.expectText('for b')
+  })
+
+  test('are forgotten once sent', async ({ ask, editor, page }) => {
+    await ask({ draftKey: 'a' })
+    await editor.type('sent')
+    await editor.press('Enter')
+    await editor.expectCalls('send', ['sent'])
+    await page.reload()
+    await expect(editor.box).toBeVisible()
+    await editor.expectText('')
+  })
+})
+
+test.describe('the queue', () => {
+  test('sends waiting messages in order, one for each answer', async ({ ask, editor, page }) => {
+    await ask()
+    for (const message of ['one', 'two', 'three']) {
+      await editor.type(message)
+      await editor.press('Enter')
+      await editor.expectText('')
+    }
+    await editor.expectCalls('send', ['one'])
+    const waiting = page.getByRole('list', { name: 'Queued messages' }).getByRole('listitem')
+    await expect(waiting).toHaveCount(2)
+    await setBusy(editor, false)
+    await editor.expectCalls('send', ['one', 'two'])
+    await setBusy(editor, false)
+    await editor.expectCalls('send', ['one', 'two', 'three'])
+    await expect(waiting).toHaveCount(0)
+  })
+
+  test('drops a removed message', async ({ ask, editor, page }) => {
+    await ask({ busy: true })
+    for (const message of ['one', 'two']) {
+      await editor.type(message)
+      await editor.press('Enter')
+    }
+    await page.getByRole('button', { name: 'Remove from queue: one' }).click()
+    await setBusy(editor, false)
+    await editor.expectCalls('send', ['two'])
+  })
+
+  test('waits after a stop until told to go on', async ({ ask, editor, page }) => {
+    await ask({ busy: true })
+    await editor.type('later')
+    await page.getByRole('button', { name: 'Queue message' }).click()
+    await page.getByRole('button', { name: 'Stop answering' }).click()
+    await editor.expectCalls('stop', [undefined])
+    await expect(page.getByText('Paused')).toBeVisible()
+    await editor.expectCalls('send', [])
+    await page.getByRole('button', { name: 'Send now' }).click()
+    await editor.expectCalls('send', ['later'])
+  })
+})
+
+test.describe('blanks', () => {
+  const template = 'Write to {{name}} about {{topic}}.'
+  const selected = (editor: Editor) => editor.page.evaluate(() => getSelection()?.toString())
+
+  test('are filled in with Tab between them', async ({ ask, editor, page }) => {
+    await ask()
+    await page.evaluate((t) => window.harness.assistant?.setTemplate(t), template)
+    await expect.poll(() => selected(editor)).toBe('{{name}}')
+    await editor.type('Ana')
+    await editor.press('Tab')
+    await editor.type('lunch')
+    await editor.expectText('Write to Ana about lunch.')
+    // None is left, so Tab leaves the editor.
+    await editor.press('Tab')
+    await expect(editor.box).not.toBeFocused()
+  })
+
+  test('are reached backwards, from outside and by click', async ({ ask, editor, page }) => {
+    await ask()
+    // As a button does it that has the focus.
+    await page.getByLabel('Other field').click()
+    await page.evaluate((t) => window.harness.assistant?.setTemplate(t), template)
+    await expect(editor.box).toBeFocused()
+    await expect.poll(() => selected(editor)).toBe('{{name}}')
+    await editor.press('Tab')
+    await expect.poll(() => selected(editor)).toBe('{{topic}}')
+    await editor.press('Shift+Tab')
+    await expect.poll(() => selected(editor)).toBe('{{name}}')
+    const middle = await editor.box.evaluate((box) => {
+      const range = document.createRange()
+      const node = document.createTreeWalker(box, NodeFilter.SHOW_TEXT).nextNode() as Text
+      const at = node.data.indexOf('topic') + 2
+      range.setStart(node, at)
+      range.setEnd(node, at + 1)
+      const { x, y, height } = range.getBoundingClientRect()
+      return { x, y: y + height / 2 }
+    })
+    await page.mouse.click(middle.x, middle.y)
+    await expect.poll(() => selected(editor)).toBe('{{topic}}')
+  })
+})
+
+test.describe('a question', () => {
+  const question = {
+    text: 'Which tone?',
+    options: [
+      { value: 'warm', label: 'Warm' },
+      { value: 'plain', label: 'Plain' },
+      { value: 'bold', label: 'Bold' },
+    ],
+  }
+
+  for (const [how, answer] of Object.entries<(editor: Editor) => Promise<void>>({
+    'its number': (editor) => editor.press('2'),
+    'the arrow keys': (editor) => editor.press('ArrowDown', 'ArrowDown', 'Enter'),
+    'a click': (editor) => editor.page.getByRole('button', { name: 'Plain' }).click(),
+  })) {
+    test(`is answered with ${how}`, async ({ ask, editor, page }) => {
+      await ask({ question })
+      await answer(editor)
+      await editor.expectCalls('answer', ['plain'])
+      await expect(page.getByRole('group', { name: 'Which tone?' })).toHaveCount(0)
+      await editor.expectTypingLandsAt('X')
+    })
+  }
+
+  test('leaves the keys to the text once there is some', async ({ ask, editor }) => {
+    await ask({ question: { ...question, canSkip: true } })
+    await editor.type('x2')
+    await editor.expectText('x2')
+    await editor.expectCalls('answer', [])
+    await editor.press('Enter')
+    await editor.expectCalls('send', ['x2'])
+  })
+
+  test('is closed with Escape only when it can be skipped', async ({ ask, editor }) => {
+    await ask({ question })
+    await editor.press('Escape')
+    await editor.expectCalls('skip', [])
+    await ask({ question: { ...question, canSkip: true } })
+    await editor.press('Escape')
+    await editor.expectCalls('skip', [undefined])
+  })
+})
+
+test.describe('a request', () => {
+  const browsers: InputRequest = {
+    id: 'browsers',
+    type: 'choice',
+    multiple: true,
+    question: 'Which browsers?',
+    options: ['Chrome', 'Firefox', 'Safari'].map((label) => ({ value: label, label })),
+  }
+  const images: InputRequest = { id: 'images', type: 'image', question: 'Show it to me', max: 2 }
+
+  test('for words and then a link', async ({ ask, editor, page }) => {
+    await ask({
+      requests: [
+        { id: 'what', type: 'text', question: 'What went wrong?' },
+        { id: 'where', type: 'url', question: 'On which page?' },
+      ],
+    })
+    await expect(editor.box).toHaveAccessibleDescription('What went wrong?')
+    await editor.type('It is blank')
+    await editor.press('Enter')
+    await expect(page.getByRole('group', { name: 'On which page?' })).toBeVisible()
+    await editor.type('no idea')
+    await editor.press('Enter')
+    await expect(page.getByRole('alert')).toHaveText('Enter a web address, like example.com.')
+    await editor.press('ControlOrMeta+a')
+    await editor.type('example.com/start')
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    await editor.press('Enter')
+    await editor.expectCalls('reply', [
+      { text: 'It is blank', values: [], files: [] },
+      { text: 'https://example.com/start', values: [], files: [] },
+    ])
+  })
+
+  test('for several options, with words along', async ({ ask, editor, page }) => {
+    await ask({ requests: [browsers] })
+    await editor.press('2', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Space')
+    await expect(page.locator('button[aria-pressed=true]')).toHaveCount(2)
+    await editor.expectText('')
+    // With text in the editor, a digit is text.
+    await editor.type('and 1 more')
+    await editor.press('Enter')
+    await editor.expectCalls('reply', [
+      { text: 'and 1 more', values: ['Firefox', 'Safari'], files: [] },
+    ])
+  })
+
+  test('for images takes no other files and no more than asked for', async ({
+    ask,
+    editor,
+    page,
+  }) => {
+    await ask({ requests: [images] })
+    const input = page.locator('input[type=file]')
+    await input.setInputFiles([log])
+    await expect(page.getByRole('alert')).toHaveText('Only images can be added here.')
+    await input.setInputFiles([png, png, png])
+    await expect(page.getByRole('alert')).toHaveText('No more than 2 images, please.')
+    await expect(page.getByRole('status')).toHaveText('2/2')
+    await expect(page.getByRole('button', { name: 'Add images' })).toBeDisabled()
+    await page
+      .getByRole('button', { name: /^Remove/ })
+      .first()
+      .click()
+    await expect(page.getByRole('status')).toHaveText('1/2')
+    await page.getByRole('button', { name: 'Send message' }).click()
+    await editor.expectCalls('reply', [{ text: '', values: [], files: ['screen.png'] }])
+  })
+
+  test('opens the file picker, then gives the focus back', async ({ ask, editor, page }) => {
+    await ask({ requests: [images] })
+    const picker = page.waitForEvent('filechooser')
+    await page.getByRole('button', { name: 'Add images' }).click()
+    expect((await picker).isMultiple()).toBe(true)
+    await (await picker).setFiles([png])
+    await expect(editor.box).toBeFocused()
+    await expect(page.getByRole('status')).toHaveText('1/2')
+  })
+
+  test('is skipped with Escape, unless it is required', async ({ ask, editor, page }) => {
+    await ask({
+      requests: [images, { id: 'log', type: 'file', question: 'Attach the log', required: true }],
+    })
+    await editor.press('Escape')
+    await editor.expectCalls('skip', ['images'])
+    await expect(page.getByRole('group', { name: 'Attach the log' })).toBeVisible()
+    await editor.press('Escape')
+    await expect(page.getByRole('button', { name: 'Skip question' })).toHaveCount(0)
+    await editor.type('I have none')
+    await editor.press('Enter')
+    await expect(page.getByRole('alert')).toHaveText('Add a file.')
+    await editor.expectText('I have none')
+    await editor.expectCalls('skip', ['images'])
+  })
+})
+
+test.describe('dictation', () => {
+  const hear = (editor: Editor, final: string, interim?: string) =>
+    editor.page.evaluate(([f, i]) => window.harness.assistant?.hear(f, i), [
+      final,
+      interim,
+    ] as const)
+  const button = (editor: Editor, name: string) => editor.page.getByRole('button', { name })
+
+  test('types at the caret and goes on from there', async ({ ask, editor }) => {
+    await ask()
+    await editor.type('Hi you')
+    await editor.press('ArrowLeft', 'ArrowLeft', 'ArrowLeft')
+    await button(editor, 'Dictate').click()
+    await hear(editor, '', 'deer')
+    await editor.expectText('Hi deer you')
+    await hear(editor, 'dear', ' all')
+    await editor.expectText('Hi dear all you')
+    await hear(editor, 'dear all of')
+    await button(editor, 'Finish dictation').click()
+    await expect(button(editor, 'Dictate')).toBeVisible()
+    await editor.expectTypingLandsAt('Hi dear all ofX you')
+  })
+
+  test('cancel brings back the prompt from before', async ({ ask, editor }) => {
+    await ask()
+    await editor.type('Before')
+    await button(editor, 'Dictate').click()
+    await hear(editor, 'words', ' and more')
+    await editor.expectText('Before words and more')
+    await button(editor, 'Cancel dictation').click()
+    await editor.expectCalls('dictationCancelled', [undefined])
+    await editor.expectTypingLandsAt('BeforeX')
+  })
+
+  test('ends when the person types, and hears nothing more', async ({ ask, editor }) => {
+    await ask()
+    await button(editor, 'Dictate').click()
+    await hear(editor, 'spoken')
+    await editor.expectText('spoken')
+    await editor.type('!')
+    await expect(button(editor, 'Dictate')).toBeVisible()
+    await hear(editor, 'spoken too late')
+    await editor.expectText('spoken!')
+  })
+})
