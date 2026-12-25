@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createHighlighter, type Highlighter } from 'shiki'
+import { codeColorReplacements } from '@/lib/code-colors'
 import { tomorrowNightBright } from '@/lib/tomorrow-night-bright'
 
 let highlighterPromise: Promise<Highlighter> | null = null
@@ -28,6 +29,7 @@ export function useShikiHighlight(code: string, lang: string = 'tsx', enabled: b
           light: 'github-light',
           dark: 'tomorrow-night-bright',
         },
+        colorReplacements: codeColorReplacements,
         defaultColor: false,
       })
       setHtml(result)

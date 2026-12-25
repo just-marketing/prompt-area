@@ -101,6 +101,18 @@ test.describe('deleting', () => {
     await editor.expectText('alpha beta ')
   })
 
+  for (const [name, keys] of [
+    ['Control+Backspace', ['Control+Backspace']],
+    ['Control+Delete', ['Home', 'Control+Delete']],
+  ] as const) {
+    test(`${name} deletes the last word below an empty line`, async ({ editor }) => {
+      await editor.start({ value: [text('one\n\ntwo')] })
+      await editor.press(...keys)
+      await editor.expectText('one\n\n')
+      await editor.expectTypingLandsAt('one\n\nX')
+    })
+  }
+
   test('selecting all and deleting brings the placeholder back', async ({ editor, page }) => {
     await editor.start({ value: [text('one\n**two** '), chip('anna')] })
     await expect(page.getByText('Ask anything')).toBeHidden()

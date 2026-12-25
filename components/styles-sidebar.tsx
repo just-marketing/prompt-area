@@ -28,9 +28,7 @@ export function StylesSidebar() {
 
   return (
     <nav aria-label="Styles" className="flex flex-col gap-3 pb-8">
-      <h2 className="text-muted-foreground/60 text-xs font-medium tracking-wider uppercase">
-        Styles
-      </h2>
+      <h2 className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Styles</h2>
       <ul className="flex flex-col gap-1">
         {stylesNavigation.map((item) => {
           const isActive = activeId === item.id

@@ -136,7 +136,7 @@ function ModelMenu({
         className="flex h-8 items-center gap-1 rounded-lg pr-2 pl-2.5 text-[14px] text-[#1f1e1d] transition-colors hover:bg-black/[0.05] dark:text-[#f5f4ee] dark:hover:bg-white/[0.06]">
         <span className="max-w-40 truncate">
           {model.name}
-          <span className="ml-1 text-[#8a887f] dark:text-[#92908a]">{effort}</span>
+          <span className="ml-1 text-[#706e67] dark:text-[#9a9892]">{effort}</span>
         </span>
         <ChevronDown className="size-3 opacity-70" />
       </button>
@@ -162,13 +162,13 @@ function ModelMenu({
                   <div className="flex items-center gap-1.5 text-[15px] font-medium text-[#1f1e1d] dark:text-[#f5f4ee]">
                     {m.name}
                     {m.unavailable && (
-                      <span className="inline-flex items-center gap-1 text-[12px] font-normal text-[#8a887f] dark:text-[#92908a]">
+                      <span className="inline-flex items-center gap-1 text-[12px] font-normal text-[#706e67] dark:text-[#9a9892]">
                         <Info className="size-3" />
                         Currently unavailable
                       </span>
                     )}
                   </div>
-                  <div className="text-[13px] text-[#8a887f] dark:text-[#92908a]">{m.desc}</div>
+                  <div className="text-[13px] text-[#706e67] dark:text-[#9a9892]">{m.desc}</div>
                 </div>
                 {active && <Check className="size-4 shrink-0" style={{ color: ACCENT }} />}
               </button>
@@ -182,7 +182,7 @@ function ModelMenu({
             className={cn(ROW, 'justify-between text-[14px] text-[#1f1e1d] dark:text-[#f5f4ee]')}
             onClick={cycleEffort}>
             Effort
-            <span className="flex items-center gap-1 text-[#8a887f] dark:text-[#92908a]">
+            <span className="flex items-center gap-1 text-[#706e67] dark:text-[#9a9892]">
               {effort}
               <ChevronRight className="size-3.5" />
             </span>
@@ -195,7 +195,7 @@ function ModelMenu({
             className={cn(ROW, 'justify-between text-[14px] text-[#1f1e1d] dark:text-[#f5f4ee]')}
             onClick={() => setOpen(false)}>
             More models
-            <ChevronRight className="size-3.5 text-[#8a887f] dark:text-[#92908a]" />
+            <ChevronRight className="size-3.5 text-[#706e67] dark:text-[#9a9892]" />
           </button>
         </div>
       )}
@@ -284,7 +284,7 @@ export function ClaudeInputExample({
             'dark:hover:shadow-[0_0_0_0.5px_rgba(255,255,255,0.14)]',
             'dark:focus-within:shadow-[0_0_0_0.5px_rgba(255,255,255,0.18)]',
             '[--prompt-area-surface:#ffffff] dark:[--prompt-area-surface:#30302e]',
-            '[--prompt-area-placeholder:#8a887f] dark:[--prompt-area-placeholder:#92908a]',
+            '[--prompt-area-placeholder:#706e67] dark:[--prompt-area-placeholder:#9a9892]',
           )}>
           <div className="flex flex-col gap-3 p-3.5">
             <div className="text-[16px] leading-6 text-[#1f1e1d] dark:text-[#f5f4ee]">
@@ -352,7 +352,7 @@ export function ClaudeInputExample({
             <button
               type="button"
               className="inline-flex items-center gap-1.5 rounded-lg border border-black/[0.08] bg-white px-3 py-2 text-sm text-[#1f1e1d] shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors hover:bg-black/[0.03] dark:border-white/[0.08] dark:bg-[#30302e] dark:text-[#f5f4ee] dark:shadow-none dark:hover:bg-white/[0.04]">
-              <Icon className="size-[18px] text-[#8a887f] dark:text-[#92908a]" />
+              <Icon className="size-[18px] text-[#706e67] dark:text-[#9a9892]" />
               {label}
             </button>
           </li>
@@ -454,7 +454,7 @@ function ClaudeInputExample() {
             'focus-within:shadow-[0_4px_20px_rgba(0,0,0,0.07),0_0_0_0.5px_rgba(0,0,0,0.15)]',
             'dark:bg-[#30302e] dark:shadow-[0_0_0_0.5px_rgba(255,255,255,0.08)]',
             '[--prompt-area-surface:#ffffff] dark:[--prompt-area-surface:#30302e]',
-            '[--prompt-area-placeholder:#8a887f] dark:[--prompt-area-placeholder:#92908a]',
+            '[--prompt-area-placeholder:#706e67] dark:[--prompt-area-placeholder:#9a9892]',
           )}>
           <div className="flex flex-col gap-3 p-3.5">
             <div className="text-[16px] leading-6 text-[#1f1e1d] dark:text-[#f5f4ee]">
@@ -481,7 +481,7 @@ function ClaudeInputExample() {
                 <button
                   onClick={() => setMenuOpen((v) => !v)}
                   className="flex h-8 items-center gap-1 rounded-lg pl-2.5 pr-2 text-[14px] transition-colors hover:bg-black/[0.05] dark:hover:bg-white/[0.06]">
-                  <span className="max-w-40 truncate">{model.name}<span className="ml-1 text-[#8a887f] dark:text-[#92908a]">{effort}</span></span>
+                  <span className="max-w-40 truncate">{model.name}<span className="ml-1 text-[#706e67] dark:text-[#9a9892]">{effort}</span></span>
                   <ChevronDown className="size-3 opacity-70" />
                 </button>
                 {menuOpen && (
@@ -498,12 +498,12 @@ function ClaudeInputExample() {
                             <div className="flex items-center gap-1.5 text-[15px] font-medium">
                               {m.name}
                               {m.unavailable && (
-                                <span className="inline-flex items-center gap-1 text-[12px] font-normal text-[#8a887f] dark:text-[#92908a]">
+                                <span className="inline-flex items-center gap-1 text-[12px] font-normal text-[#706e67] dark:text-[#9a9892]">
                                   <Info className="size-3" /> Currently unavailable
                                 </span>
                               )}
                             </div>
-                            <div className="text-[13px] text-[#8a887f] dark:text-[#92908a]">{m.desc}</div>
+                            <div className="text-[13px] text-[#706e67] dark:text-[#9a9892]">{m.desc}</div>
                           </div>
                           {active && <Check className="size-4 shrink-0" style={{ color: ACCENT }} />}
                         </button>
@@ -512,11 +512,11 @@ function ClaudeInputExample() {
                     <div className="mx-2 my-1 h-px bg-black/[0.08] dark:bg-white/10" />
                     <button className={cn(ROW, 'justify-between text-[14px]')} onClick={() => setEffort((p) => EFFORTS[(EFFORTS.indexOf(p) + 1) % EFFORTS.length])}>
                       Effort
-                      <span className="flex items-center gap-1 text-[#8a887f] dark:text-[#92908a]">{effort}<ChevronRight className="size-3.5" /></span>
+                      <span className="flex items-center gap-1 text-[#706e67] dark:text-[#9a9892]">{effort}<ChevronRight className="size-3.5" /></span>
                     </button>
                     <div className="mx-2 my-1 h-px bg-black/[0.08] dark:bg-white/10" />
                     <button className={cn(ROW, 'justify-between text-[14px]')} onClick={() => setMenuOpen(false)}>
-                      More models <ChevronRight className="size-3.5 text-[#8a887f] dark:text-[#92908a]" />
+                      More models <ChevronRight className="size-3.5 text-[#706e67] dark:text-[#9a9892]" />
                     </button>
                   </div>
                 )}

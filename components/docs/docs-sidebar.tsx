@@ -13,7 +13,7 @@ export function DocsSidebar() {
     <nav aria-label="Docs" className="flex flex-col gap-6 pb-8">
       {docsNavigation.map((section) => (
         <div key={section.title} className="flex flex-col gap-2">
-          <h2 className="text-muted-foreground/60 text-xs font-medium tracking-wider uppercase">
+          <h2 className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
             {section.title}
           </h2>
           <ul className="flex flex-col gap-0.5">

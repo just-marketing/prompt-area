@@ -40,7 +40,7 @@ export function CommandBox({
       onClick={copy}
       className="group bg-muted/50 hover:bg-muted flex w-full items-center gap-3 rounded-lg border px-4 py-3 text-left transition-colors"
       aria-label={`Copy: ${cmd}`}>
-      <span className="text-muted-foreground/60 font-mono text-sm select-none">$</span>
+      <span className="text-muted-foreground font-mono text-sm select-none">$</span>
       <code
         className={cn(
           'text-foreground min-w-0 flex-1 [scrollbar-width:none] overflow-x-auto font-mono whitespace-nowrap',
