@@ -153,6 +153,7 @@ function Composer() {
           ])
         }
         onFileRemove={shared.onFileRemove}
+        onFileClick={editorProps.onFileClick}
         onAnswer={({ text, values }, { id }) => {
           record('answer', { id, text, values, files: files.map(({ name }) => name) })
           next()

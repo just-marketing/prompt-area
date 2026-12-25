@@ -426,6 +426,7 @@ const send = () => {
   files={answerFiles}
   onFilesAdd={addAnswerFiles}
   onFileRemove={removeAnswerFile}
+  onFileClick={viewFile} // for example, to show it at full size
   onAnswer={({ text, values }) => reply(request.id, { text, values, files: answerFiles })}
   onSkip={() => reply(request.id, { skipped: true })}>
   <PromptArea {...bind} onSubmit={send} />

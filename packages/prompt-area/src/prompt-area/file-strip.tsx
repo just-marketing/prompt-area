@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
-import { AttachmentState } from './attachment-state'
+import { AttachmentState, OpenButton } from './attachment-state'
 import { RemoveButton } from './remove-button'
 import type { PromptAreaFile } from './types'
 
@@ -127,6 +127,7 @@ function FileCard({
 
       {!error && <AttachmentState name={file.name} progress={file.progress} />}
 
+      {onClick && <OpenButton name={file.name} />}
       {onRemove && <RemoveButton onClick={() => onRemove(file)} label={`Remove ${file.name}`} />}
     </div>
   )

@@ -38,6 +38,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
   with the browser's speech recognition or your own `engine`.
 - `CompactPromptArea` has `onKeyDown`, so `usePromptHistory` works with it.
 - The ref has `replaceText()` and `getElement()`.
+- With `onImageClick` and `onFileClick`, attachments can be opened with the keyboard too.
 
 If you installed with shadcn, add the three `::highlight` rules from the README to your
 `globals.css`.
