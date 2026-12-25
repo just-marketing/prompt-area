@@ -50,6 +50,40 @@ const chip = (trigger: string, value: string, displayText: string): Segment => (
 })
 
 describe('PromptArea imperative handle', () => {
+  it('getElement returns the editable element', () => {
+    const { handle, editor } = renderHarness()
+    expect(handle.getElement()).toBe(editor)
+  })
+
+  describe('replaceText', () => {
+    const initial = [chip('@', 'alice', 'Alice'), { type: 'text', text: ' says no' } as const]
+
+    it('keeps chips and moves a caret that is in the editor', () => {
+      const { handle, onChangeSpy } = renderHarness(initial)
+      act(() => handle.setCursorPosition(0))
+      act(() => handle.replaceText(12, 14, 'maybe'))
+      expect(onChangeSpy).toHaveBeenLastCalledWith([
+        initial[0],
+        { type: 'text', text: ' says maybe' },
+      ])
+      expect(handle.getCursorPosition()).toBe(17)
+    })
+
+    it('does not take the caret from elsewhere', () => {
+      window.getSelection()?.removeAllRanges()
+      const { handle } = renderHarness(initial)
+      act(() => handle.replaceText(0, 6, 'Bob'))
+      expect(handle.getPlainText()).toBe('Bob says no')
+      expect(handle.getCursorPosition()).toBeNull()
+    })
+
+    it('replaces a chip together with a part of the text after it', () => {
+      const { handle } = renderHarness(initial)
+      act(() => handle.replaceText(0, 11, 'Bob thinks'))
+      expect(handle.getPlainText()).toBe('Bob thinks no')
+    })
+  })
+
   describe('setText', () => {
     it('replaces existing content with plain text', () => {
       const { handle, onChangeSpy } = renderHarness([{ type: 'text', text: 'old content' }])

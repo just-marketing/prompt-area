@@ -98,6 +98,16 @@ Install Prompt Area — a production-grade React chat/prompt input (@mentions, /
     margin: 0;
     font-weight: 700;
   }
+  ::highlight(prompt-area-blank) {
+    background-color: var(--secondary);
+    color: var(--muted-foreground);
+  }
+  ::highlight(prompt-area-blank-braces) {
+    color: transparent;
+  }
+  ::highlight(prompt-area-interim) {
+    color: var(--muted-foreground);
+  }
 }
 ```
 
@@ -177,6 +187,10 @@ How Prompt Area stacks up against popular alternatives:
 - **Prompt recall** — `usePromptHistory()` brings back earlier prompts with the up arrow
 - **Saved drafts** — `usePromptDraft()` keeps an unsent prompt across reloads
 - **Long pastes as files** — `pasteLongTextAsFile()` attaches a long pasted text instead of filling the input
+- **Message queue** — `usePromptQueue()` lines up messages sent while the AI answers, with a stop button
+- **Prompts with blanks** — `usePromptBlanks()` turns `{{name}}` into blanks to fill in, with Tab to the next
+- **Questions from the AI** — `<PromptQuestion>` offers answers above the input, picked with a number key
+- **Dictation** — `usePromptDictation()` types what the person says at the caret
 - **Undo/redo** — Full history with debounced snapshots
 - **Copy/paste** — Keeps chips and their data between Prompt Areas on the same page, pastes as plain text elsewhere, and auto-resolves triggers in pasted text
 - **IME support** — Proper composition handling for CJK input
@@ -358,8 +372,6 @@ const history = usePromptHistory(bind)
 />
 ```
 
-It needs the `onKeyDown` prop, so it works with `PromptArea` but not with `CompactPromptArea`.
-
 `usePromptDraft()` keeps an unsent prompt in `localStorage`, so that it survives a reload. Use one key per chat:
 
 ```tsx
@@ -387,6 +399,78 @@ const addFiles = (added: File[]) => {
   onRawPaste={pasteLongTextAsFile({ onFilesAdd: addFiles })}
 />
 ```
+
+`usePromptQueue()` lines up messages sent while the AI is still answering. `<PromptQueue>` shows them, and `<SendButton>` turns into a stop button:
+
+```tsx
+import { PromptQueue } from '@/components/prompt-queue'
+import { SendButton } from '@/components/send-button'
+import { usePromptQueue } from '@/components/use-prompt-queue'
+
+const queue = usePromptQueue({
+  busy,
+  paused: status === 'error',
+  onSend: (segments) => sendMessage({ text: segmentsToPlainText(segments) }),
+  onStop: stop,
+})
+const send = () => {
+  queue.submit(bind.value)
+  clear()
+}
+
+<PromptQueue queue={queue} />
+<PromptArea {...bind} onSubmit={send} onEscape={queue.stop} />
+<SendButton busy={busy} empty={isEmpty} onSend={send} onStop={queue.stop} />
+```
+
+`usePromptBlanks()` fills in prompts with `{{blanks}}`. Tab goes to the next blank. Braces that the person types or pastes stay plain text:
+
+```tsx
+import { usePromptBlanks } from '@/components/use-prompt-blanks'
+
+const blanks = usePromptBlanks(bind)
+
+<button onClick={() => blanks.setTemplate('Write a {{tone}} email to {{name}}.')}>Email</button>
+<PromptArea
+  {...bind}
+  onKeyDown={blanks.onKeyDown}
+  onSubmit={(segments) => {
+    if (!blanks.selectNext()) send(segments) // go to the next blank, or send
+  }}
+/>
+```
+
+`usePromptQuestion()` and `<PromptQuestion>` show a question from the AI above the input, answered with a number key, the arrow keys and Enter, or the person's own words:
+
+```tsx
+import { PromptQuestion, usePromptQuestion } from '@/components/prompt-question'
+
+const { onKeyDown, ...card } = usePromptQuestion(bind, {
+  options: question?.options, // { value, label, description? }[]
+  onAnswer: (option) => answer(option.value),
+})
+
+return (
+  <>
+    {question && <PromptQuestion {...card} question={question.text} />}
+    <PromptArea {...bind} onKeyDown={onKeyDown} aria-describedby={question ? card.id : undefined} />
+  </>
+)
+```
+
+`usePromptDictation()` and `<DictationControls>` type what the person says at the caret:
+
+```tsx
+import { DictationControls } from '@/components/dictation-controls'
+import { usePromptDictation } from '@/components/use-prompt-dictation'
+
+const dictation = usePromptDictation(bind)
+
+<PromptArea {...bind} />
+<ActionBar right={<DictationControls dictation={dictation} />} />
+```
+
+It uses the browser's speech recognition, which some browsers don't have (the microphone is hidden there) and which may send the audio to the browser's vendor. Pass your own `engine` to use another service.
 
 Also available: `callbackTrigger()` for callback-mode triggers, and segment helpers — `text()`, `chip()`, `isSegmentsEmpty()`, `hasChips()`, `getChips()`, `segmentsToPlainText()`, `plainTextToSegments()`. See [llms-full.txt](https://prompt-area.com/llms-full.txt) for the complete reference.
 
@@ -416,19 +500,21 @@ const triggers: TriggerConfig[] = [
 
 ## Keyboard Shortcuts
 
-| Shortcut             | Action                                           |
-| -------------------- | ------------------------------------------------ |
-| `Enter`              | Submit, or newline on touch (or continue list)   |
-| `Shift+Enter`        | Insert newline                                   |
-| `Escape`             | Dismiss dropdown / fire onEscape                 |
-| `Cmd/Ctrl+B`         | Toggle **bold**                                  |
-| `Cmd/Ctrl+I`         | Toggle _italic_                                  |
-| `Cmd/Ctrl+Z`         | Undo                                             |
-| `Cmd/Ctrl+Shift+Z`   | Redo (also `Ctrl+Y`)                             |
-| `Tab` / `Shift+Tab`  | Indent / outdent list item                       |
-| `ArrowUp/Down`       | Navigate dropdown suggestions                    |
-| `ArrowUp` when empty | Recall earlier prompts (with `usePromptHistory`) |
-| `Backspace` on chip  | Delete chip (or revert if auto-resolved)         |
+| Shortcut              | Action                                              |
+| --------------------- | --------------------------------------------------- |
+| `Enter`               | Submit, or newline on touch (or continue list)      |
+| `Shift+Enter`         | Insert newline                                      |
+| `Escape`              | Dismiss dropdown / fire onEscape                    |
+| `Cmd/Ctrl+B`          | Toggle **bold**                                     |
+| `Cmd/Ctrl+I`          | Toggle _italic_                                     |
+| `Cmd/Ctrl+Z`          | Undo                                                |
+| `Cmd/Ctrl+Shift+Z`    | Redo (also `Ctrl+Y`)                                |
+| `Tab` / `Shift+Tab`   | Indent / outdent list item                          |
+| `ArrowUp/Down`        | Navigate dropdown suggestions                       |
+| `ArrowUp` when empty  | Recall earlier prompts (with `usePromptHistory`)    |
+| `Tab` / `Shift+Tab`   | Next / previous blank (with `usePromptBlanks`)      |
+| `1` to `9` when empty | Answer the AI's question (with `usePromptQuestion`) |
+| `Backspace` on chip   | Delete chip (or revert if auto-resolved)            |
 
 ## Development
 

@@ -1,0 +1,85 @@
+'use client'
+
+import { useState } from 'react'
+import {
+  PromptArea,
+  PromptQuestion,
+  segmentsToPlainText,
+  usePromptAreaState,
+  usePromptQuestion,
+} from 'prompt-area'
+
+const OPTIONS = [
+  { value: 'postgres', label: 'Postgres', description: 'Recommended' },
+  { value: 'sqlite', label: 'SQLite', description: 'Nothing to host' },
+  { value: 'later', label: 'Decide later' },
+]
+
+export function PromptQuestionExample() {
+  const { bind, clear } = usePromptAreaState()
+  const [answer, setAnswer] = useState<string | null>(null)
+  const isOpen = answer === null
+  const { onKeyDown, ...card } = usePromptQuestion(bind, {
+    options: isOpen ? OPTIONS : undefined,
+    onAnswer: (option) => setAnswer(option.label),
+  })
+
+  return (
+    <div className="flex flex-col gap-2">
+      {isOpen ? (
+        <PromptQuestion {...card} question="Which database should I set up?" />
+      ) : (
+        <p className="text-muted-foreground flex items-center justify-between gap-2 text-sm">
+          <span className="min-w-0 truncate">Your answer: {answer}</span>
+          <button
+            type="button"
+            onClick={() => setAnswer(null)}
+            className="hover:text-foreground shrink-0 cursor-pointer text-xs underline underline-offset-4">
+            Ask again
+          </button>
+        </p>
+      )}
+      <div className="rounded-lg border p-4">
+        <PromptArea
+          {...bind}
+          onKeyDown={onKeyDown}
+          onSubmit={(segments) => {
+            if (isOpen) setAnswer(segmentsToPlainText(segments))
+            clear()
+          }}
+          placeholder={isOpen ? 'Press 1 to 3, or type your own answer...' : 'Ask anything...'}
+          aria-describedby={isOpen ? card.id : undefined}
+          minHeight={48}
+        />
+      </div>
+    </div>
+  )
+}
+
+export const promptQuestionCode = `import { PromptArea } from '@/components/prompt-area'
+import { PromptQuestion, usePromptQuestion } from '@/components/prompt-question'
+import { usePromptAreaState } from '@/components/use-prompt-area-state'
+
+// question: { text: string; options: { value, label, description? }[] } | null
+function Composer({ question, onAnswer }) {
+  const { bind, clear } = usePromptAreaState()
+  const { onKeyDown, ...card } = usePromptQuestion(bind, {
+    options: question?.options,
+    onAnswer: (option) => onAnswer(option.label),
+  })
+
+  return (
+    <div className="flex flex-col gap-2">
+      {question && <PromptQuestion {...card} question={question.text} />}
+      <PromptArea
+        {...bind}
+        onKeyDown={onKeyDown}
+        onSubmit={(segments) => {
+          sendMessage(segments) // the person's own answer
+          clear()
+        }}
+        aria-describedby={question ? card.id : undefined}
+      />
+    </div>
+  )
+}`

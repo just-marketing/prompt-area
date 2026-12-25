@@ -80,6 +80,9 @@ A: Set the `onFilesAdd` prop of Prompt Area. It receives every dropped or pasted
 Q: How do I recall earlier prompts with the up arrow, as in a terminal?
 A: Use the `usePromptHistory()` hook with `usePromptAreaState()`. Pass its `onKeyDown` to `PromptArea` and call `add(segments)` on submit. ArrowUp in an empty input then brings back earlier prompts, chips included.
 
+Q: How do I let users send messages while the AI is still answering?
+A: Use the `usePromptQueue()` hook with `PromptQueue` and `SendButton`. Messages sent during an answer line up and go out one at a time. The stop button and Escape stop the answer and hold the queue.
+
 Q: What is the best react-mentions alternative?
 A: Prompt Area is the modern alternative to react-mentions (last major update 2022). It keeps the @mentions you rely on and adds /slash commands, #hashtag tags, inline markdown, file and image attachments, undo/redo, IME/CJK support, and companion layout components — with zero extra dependencies.
 
@@ -139,6 +142,10 @@ A: Yes. Prompt Area is designed for Next.js and React projects and is a drop-in 
 - [useMarkdownMode Hook](https://prompt-area.com/docs/examples/formatting): Toggles PromptArea between its markdown and plain-text variants (non-destructive); returns `markdown`, `mode`, `toggle` — pair with the `a-large-small` (ALargeSmall) icon
 - [usePromptHistory Hook](https://prompt-area.com/docs/examples/dx-helpers): Recalls earlier prompts with ArrowUp in an empty input; returns `entries`, `add`, `clear`, `onKeyDown`
 - [usePromptDraft Hook](https://prompt-area.com/docs/api/hooks): Keeps an unsent prompt in localStorage, one draft per key
+- [usePromptQueue Hook](https://prompt-area.com/docs/examples/ai-chat): Queues messages sent while the AI answers; `PromptQueue` lists them and `SendButton` turns into a stop button
+- [usePromptBlanks Hook](https://prompt-area.com/docs/examples/ai-chat): Prompts with `{{name}}` blanks to fill in, with Tab to the next blank
+- [usePromptQuestion Hook](https://prompt-area.com/docs/examples/ai-chat): A question from the AI above the input, answered with number keys, arrow keys, a click or free text
+- [usePromptDictation Hook](https://prompt-area.com/docs/examples/ai-chat): Types speech at the caret, with the browser's speech recognition or your own engine
 - [File Helpers](https://prompt-area.com/docs/api/hooks): `checkFiles()` for type, size and count limits; `pasteLongTextAsFile()` attaches long pasted texts as a file
 - [Trigger Presets](https://prompt-area.com/docs/examples/dx-helpers): Pre-built factories — mentionTrigger(), commandTrigger(), hashtagTrigger(), callbackTrigger() — for common trigger patterns
 - [Segment Helpers](https://prompt-area.com/docs/examples/dx-helpers): Utility functions — text(), chip(), isSegmentsEmpty(), hasChips(), getChips(), getChipsByTrigger(), segmentsToPlainText()
@@ -146,6 +153,7 @@ A: Yes. Prompt Area is designed for Next.js and React projects and is a drop-in 
 
 ## Examples
 
+- [AI Chat](https://prompt-area.com/docs/examples/ai-chat): Message queue with stop, prompts with blanks, questions from the AI, and dictation
 - [DX Helpers](https://prompt-area.com/docs/examples/dx-helpers): usePromptAreaState, mentionTrigger, commandTrigger, getChipsByTrigger
 - [Basic](https://prompt-area.com/docs/components/prompt-area): Plain text input with no triggers
 - [Rotating Placeholders](https://prompt-area.com/docs/examples/formatting): Animated cycling through placeholder texts

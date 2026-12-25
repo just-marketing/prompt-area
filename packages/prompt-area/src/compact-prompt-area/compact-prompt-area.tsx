@@ -3,34 +3,15 @@
 import { forwardRef, useCallback, useImperativeHandle, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { PromptArea } from '@/registry/new-york/blocks/prompt-area/prompt-area'
+import { Icon } from '@/registry/new-york/blocks/prompt-area/prompt-icon'
+import { SendButton } from '@/registry/new-york/blocks/prompt-area/send-button'
 import { useFileDrop } from '@/registry/new-york/blocks/prompt-area/use-file-drop'
 import { DropOverlay } from '@/registry/new-york/blocks/prompt-area/drop-overlay'
 import { BLUR_DELAY_MS } from '@/registry/new-york/blocks/prompt-area/use-prompt-area-events'
 import type { PromptAreaHandle } from '@/registry/new-york/blocks/prompt-area/types'
 import type { CompactPromptAreaProps } from './types'
 
-/** Icon in the lucide defaults (no dependency), drawn as a single path. */
-function Icon({ path }: { path: string }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className="size-4">
-      <path d={path} />
-    </svg>
-  )
-}
-
 const PLUS = 'M5 12h14M12 5v14'
-const ARROW_UP = 'm5 12 7-7 7 7M12 19V5'
 
 /**
  * Shared timing for the collapse/expand morph. The same duration + easing is
@@ -84,6 +65,7 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
     onImagePaste,
     onFilesAdd,
     onRawPaste,
+    onKeyDown,
     dropLabel,
     onImageRemove,
     files,
@@ -92,6 +74,8 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
     onPlusClick,
     submitButtonIcon,
     beforeSubmitSlot,
+    busy,
+    onStop,
     maxHeight = 320,
     className,
     'aria-label': ariaLabel,
@@ -111,11 +95,13 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
     () => ({
       focus: () => promptRef.current?.focus(),
       blur: () => promptRef.current?.blur(),
+      getElement: () => promptRef.current?.getElement() ?? null,
       insertChip: (chip) => promptRef.current?.insertChip(chip),
       getPlainText: () => promptRef.current?.getPlainText() ?? '',
       clear: () => promptRef.current?.clear(),
       setText: (text) => promptRef.current?.setText(text),
       appendText: (text) => promptRef.current?.appendText(text),
+      replaceText: (start, end, text) => promptRef.current?.replaceText(start, end, text),
       getCursorPosition: () => promptRef.current?.getCursorPosition() ?? null,
       setCursorPosition: (offset) => promptRef.current?.setCursorPosition(offset),
       setCursorToEnd: () => promptRef.current?.setCursorToEnd(),
@@ -210,6 +196,7 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
           onImagePaste={onImagePaste}
           onFilesAdd={onFilesAdd}
           onRawPaste={onRawPaste}
+          onKeyDown={onKeyDown}
           onImageRemove={onImageRemove}
           files={files}
           onFileRemove={onFileRemove}
@@ -237,21 +224,21 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
       </button>
 
       {/* Right controls – pinned bottom-right in BOTH states (slot + submit). */}
-      <div className="absolute right-1.5 bottom-1.5 z-10 flex items-center gap-1.5">
+      <div
+        className={cn(
+          'absolute right-1.5 bottom-1.5 z-10 flex items-center gap-1.5',
+          // A slot that has grown, like a running dictation, covers the placeholder.
+          beforeSubmitSlot && !isExpanded && 'bg-inherit',
+        )}>
         {beforeSubmitSlot}
-        <button
-          type="button"
-          onClick={handleSubmit}
-          disabled={disabled || isEmpty}
-          className={cn(
-            'prompt-area-button flex size-9 shrink-0 items-center justify-center rounded-xl transition-colors',
-            'bg-primary text-primary-foreground',
-            'hover:bg-primary/90',
-            'disabled:pointer-events-none disabled:opacity-50',
-          )}
-          aria-label="Send message">
-          {submitButtonIcon ?? <Icon path={ARROW_UP} />}
-        </button>
+        <SendButton
+          onSend={handleSubmit}
+          onStop={onStop}
+          busy={busy}
+          empty={isEmpty}
+          disabled={disabled}
+          icon={submitButtonIcon}
+        />
       </div>
 
       {isDragging && <DropOverlay label={dropLabel} className="inset-0 rounded-[inherit]" />}
