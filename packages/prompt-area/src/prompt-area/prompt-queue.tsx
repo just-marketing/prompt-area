@@ -62,7 +62,7 @@ export function PromptQueue({
             <li
               key={id}
               className={cn(
-                'flex h-8 snap-start items-center gap-2 rounded-lg border px-2',
+                'box-border flex h-8 snap-start items-center gap-2 rounded-lg border px-2',
                 isNext
                   ? 'border-border bg-background sticky top-0 shadow-xs'
                   : 'border-transparent',
