@@ -58,6 +58,8 @@ If you installed with shadcn, add the three `::highlight` rules from the README 
   that rejects. Before, the list kept saying "Loading suggestions...".
 - Deleting the only character on the last line no longer adds a second line break to
   the value.
+- In Firefox, typing over the selected last line keeps it on its own line. Before, it
+  joined the line above.
 - With `autoGrow`, the editor refits its text when its width changes while you type,
   for example when a phone is turned.
 - With `autoGrow`, the editor no longer stays open now and then after the focus leaves it

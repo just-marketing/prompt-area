@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import type { Segment, ChipSegment, TriggerConfig } from './types'
 import { resolveTriggersInSegments, segmentsEqual, segmentsToPlainText } from './prompt-area-engine'
-import { appendLines, normalizeEditorDOM, getSelectionRange } from './dom-helpers'
+import { appendLines, isBRElement, normalizeEditorDOM, getSelectionRange } from './dom-helpers'
 import {
   applySelectionRange,
   getCursorOffset,
@@ -241,6 +241,23 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
       document.removeEventListener('copy', onDocumentCopy)
       document.removeEventListener('dragstart', onDocumentDragStart, true)
     }
+  }, [editorRef])
+
+  // Firefox deletes the line break too when text replaces the whole last line.
+  // It doesn't on other lines, so end the editor with a line break meanwhile.
+  useEffect(() => {
+    const editor = editorRef.current
+    const onBeforeInput = (e: InputEvent) => {
+      const range = e.getTargetRanges?.()[0]
+      if (!editor || e.isComposing || !e.inputType.startsWith('insert')) return
+      if (!range || range.collapsed || (editor.lastChild && isBRElement(editor.lastChild))) return
+      const end = document.createElement('br')
+      end.dataset.sentinel = 'true'
+      editor.append(end)
+      editor.addEventListener('input', () => end.remove(), { once: true })
+    }
+    editor?.addEventListener('beforeinput', onBeforeInput)
+    return () => editor?.removeEventListener('beforeinput', onBeforeInput)
   }, [editorRef])
 
   // A suggestion list left open would still insert a chip when clicked.
