@@ -124,6 +124,24 @@ export function getListContext(text: string, cursorPos: number): ListContext | n
   }
 }
 
+type ListEdit = { segments: Segment[]; cursorOffset: number }
+
+/** Replaces a range of text and puts the caret behind the new text. */
+function replaceRange(segments: Segment[], start: number, end: number, text: string): ListEdit {
+  return {
+    segments: replaceTextRange(segments, start, end, text),
+    cursorOffset: start + text.length,
+  }
+}
+
+/** Removes one level of indentation. The caret keeps its place in the line's text. */
+function outdentLine(segments: Segment[], lineStart: number, cursorPos: number): ListEdit {
+  return {
+    segments: replaceTextRange(segments, lineStart, lineStart + 2, ''),
+    cursorOffset: Math.max(lineStart, cursorPos - 2),
+  }
+}
+
 /**
  * Detects if the user just typed a list trigger pattern (e.g., "- " or "* ")
  * and returns the segments with the replacement applied.
@@ -134,32 +152,20 @@ export function autoFormatListPrefix(
   // Callers on the typing hot path pass the plain text they already built so
   // this doesn't re-serialize the whole document per keystroke.
   plainText: string = segmentsToPlainText(segments),
-): { segments: Segment[]; cursorOffset: number } | null {
+): ListEdit | null {
   const lineStart = plainText.lastIndexOf('\n', cursorPos - 1) + 1
   const lineText = plainText.slice(lineStart, cursorPos)
 
   const match = lineText.match(/^(\s*)[-*] $/)
   if (!match || isInsideCodeBlock(plainText, lineStart)) return null
 
-  const indent = match[1]
-  const replacement = `${indent}• `
-  const rangeStart = lineStart
-  const rangeEnd = lineStart + lineText.length
-
-  const newSegments = replaceTextRange(segments, rangeStart, rangeEnd, replacement)
-  return {
-    segments: newSegments,
-    cursorOffset: lineStart + replacement.length,
-  }
+  return replaceRange(segments, lineStart, cursorPos, `${match[1]}• `)
 }
 
 /**
  * Handles Enter key in a list line — continues the list or exits.
  */
-export function insertListContinuation(
-  segments: Segment[],
-  cursorPos: number,
-): { segments: Segment[]; cursorOffset: number } | null {
+export function insertListContinuation(segments: Segment[], cursorPos: number): ListEdit | null {
   const plainText = segmentsToPlainText(segments)
   const ctx = getListContext(plainText, cursorPos)
   if (!ctx) return null
@@ -170,48 +176,21 @@ export function insertListContinuation(
   if (lineContent.trim() === '') {
     // Enter on an empty item: outdent one level if nested (Notion/Docs style),
     // otherwise remove the prefix and exit the list to plain text.
-    if (ctx.indent > 0) {
-      const newSegments = replaceTextRange(segments, ctx.lineStart, ctx.lineStart + 2, '')
-      return {
-        segments: newSegments,
-        cursorOffset: Math.max(ctx.lineStart, cursorPos - 2),
-      }
-    }
-    const newSegments = replaceTextRange(
-      segments,
-      ctx.lineStart,
-      ctx.lineStart + ctx.prefix.length,
-      '',
-    )
-    return {
-      segments: newSegments,
-      cursorOffset: ctx.lineStart,
-    }
+    return ctx.indent > 0
+      ? outdentLine(segments, ctx.lineStart, cursorPos)
+      : replaceRange(segments, ctx.lineStart, ctx.contentStart, '')
   }
 
-  const indent = '  '.repeat(ctx.indent)
-  let nextPrefix: string
-  if (ctx.listType === 'bullet') {
-    nextPrefix = `${indent}${ctx.marker ?? '•'} `
-  } else {
-    const nextNum = (ctx.number ?? 1) + 1
-    nextPrefix = `${indent}${nextNum}. `
-  }
-
-  const insertion = `\n${nextPrefix}`
-  const newSegments = replaceTextRange(segments, cursorPos, cursorPos, insertion)
-  return {
-    segments: newSegments,
-    cursorOffset: cursorPos + insertion.length,
-  }
+  const marker = ctx.listType === 'bullet' ? (ctx.marker ?? '•') : `${(ctx.number ?? 1) + 1}.`
+  const insertion = `\n${'  '.repeat(ctx.indent)}${marker} `
+  return replaceRange(segments, cursorPos, cursorPos, insertion)
 }
 
-/** Returns the indent level of the list line directly above `lineStart`, or null. */
-function getPrevListLineLevel(text: string, lineStart: number): number | null {
-  if (lineStart === 0) return null
+/** Returns the indent level of the list line directly above `lineStart`, or -1. */
+function getPrevListLineLevel(text: string, lineStart: number): number {
+  if (lineStart === 0) return -1
   const prevLineStart = text.lastIndexOf('\n', lineStart - 2) + 1
-  const parsed = parseListLine(text.slice(prevLineStart, lineStart - 1))
-  return parsed ? parsed.indent : null
+  return parseListLine(text.slice(prevLineStart, lineStart - 1))?.indent ?? -1
 }
 
 /**
@@ -221,21 +200,13 @@ function getPrevListLineLevel(text: string, lineStart: number): number | null {
  * parent — cannot indent further (returns null). This keeps sub-items visually
  * connected to a parent instead of drifting arbitrarily deep.
  */
-export function indentListItem(
-  segments: Segment[],
-  cursorPos: number,
-): { segments: Segment[]; cursorOffset: number } | null {
+export function indentListItem(segments: Segment[], cursorPos: number): ListEdit | null {
   const plainText = segmentsToPlainText(segments)
   const ctx = getListContext(plainText, cursorPos)
-  if (!ctx) return null
+  if (!ctx || ctx.indent > getPrevListLineLevel(plainText, ctx.lineStart)) return null
 
-  const prevLevel = getPrevListLineLevel(plainText, ctx.lineStart)
-  const maxLevel = prevLevel === null ? 0 : prevLevel + 1
-  if (ctx.indent >= maxLevel) return null
-
-  const newSegments = replaceTextRange(segments, ctx.lineStart, ctx.lineStart, '  ')
   return {
-    segments: newSegments,
+    segments: replaceTextRange(segments, ctx.lineStart, ctx.lineStart, '  '),
     cursorOffset: cursorPos + 2,
   }
 }
@@ -243,44 +214,19 @@ export function indentListItem(
 /**
  * Outdents a list item by one level (removes 2 spaces from before the prefix).
  */
-export function outdentListItem(
-  segments: Segment[],
-  cursorPos: number,
-): { segments: Segment[]; cursorOffset: number } | null {
-  const plainText = segmentsToPlainText(segments)
-  const ctx = getListContext(plainText, cursorPos)
-  if (!ctx || ctx.indent === 0) return null
-
-  const newSegments = replaceTextRange(segments, ctx.lineStart, ctx.lineStart + 2, '')
-  return {
-    segments: newSegments,
-    cursorOffset: Math.max(ctx.lineStart, cursorPos - 2),
-  }
+export function outdentListItem(segments: Segment[], cursorPos: number): ListEdit | null {
+  const ctx = getListContext(segmentsToPlainText(segments), cursorPos)
+  return ctx?.indent ? outdentLine(segments, ctx.lineStart, cursorPos) : null
 }
 
 /**
  * Removes the list prefix from the current line (e.g., on Backspace).
  */
-export function removeListPrefix(
-  segments: Segment[],
-  cursorPos: number,
-): { segments: Segment[]; cursorOffset: number } | null {
-  const plainText = segmentsToPlainText(segments)
-  const ctx = getListContext(plainText, cursorPos)
-  if (!ctx) return null
+export function removeListPrefix(segments: Segment[], cursorPos: number): ListEdit | null {
+  const ctx = getListContext(segmentsToPlainText(segments), cursorPos)
+  if (!ctx || cursorPos > ctx.contentStart) return null
 
-  if (cursorPos > ctx.contentStart) return null
-
-  const newSegments = replaceTextRange(
-    segments,
-    ctx.lineStart,
-    ctx.contentStart,
-    '  '.repeat(ctx.indent),
-  )
-  return {
-    segments: newSegments,
-    cursorOffset: ctx.lineStart + ctx.indent * 2,
-  }
+  return replaceRange(segments, ctx.lineStart, ctx.contentStart, '  '.repeat(ctx.indent))
 }
 
 /** Swaps the leading list marker on a single line ("- " ↔ "• "). */

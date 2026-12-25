@@ -24,12 +24,10 @@ import {
   isTextNode,
 } from './dom-helpers'
 
+/** Plain-text offset of the caret, or of where the selection starts. */
 export function getCursorOffset(editor: HTMLElement): number | null {
   const range = getSelectionRange()
-  if (!range) return null
-  if (!editor.contains(range.startContainer)) return null
-
-  return getTextOffsetAtPoint(editor, range.startContainer, range.startOffset)
+  return range && getTextOffsetAtPoint(editor, range.startContainer, range.startOffset)
 }
 
 /**
@@ -47,15 +45,16 @@ export function nodeTextContribution(node: Node): number {
   // The same guard the typing scan uses, so a <br> counts identically on both
   // paths (including a cross-realm node that `instanceof` would miss).
   if (isBRElement(node)) return node.getAttribute('data-sentinel') ? 0 : 1
-  if (isHTMLElement(node)) {
-    let length = 0
-    const children = node.childNodes
-    for (let i = 0; i < children.length; i++) {
-      length += nodeTextContribution(children[i])
-    }
-    return length
+  return isHTMLElement(node) ? lengthBefore(node, null) : 0
+}
+
+/** Combined {@link nodeTextContribution} of the children in front of `end`, or of all of them. */
+function lengthBefore(parent: Node, end: Node | null): number {
+  let length = 0
+  for (let node = parent.firstChild; node && node !== end; node = node.nextSibling) {
+    length += nodeTextContribution(node)
   }
-  return 0
+  return length
 }
 
 /**
@@ -89,12 +88,7 @@ export function getTextOffsetAtPoint(
   let parent: Node = editor
   for (let depth = path.length - 1; depth >= 0; depth--) {
     const pathChild = path[depth]
-    const siblings = parent.childNodes
-    for (let i = 0; i < siblings.length; i++) {
-      const sibling = siblings[i]
-      if (sibling === pathChild) break
-      length += nodeTextContribution(sibling)
-    }
+    length += lengthBefore(parent, pathChild)
     // Chips are atomic: a boundary inside a chip subtree counts the whole chip,
     // matching the clone walk (a partial clone keeps the chip shell and its
     // data attributes, so chipNodeTextLength reads the full length).
@@ -119,25 +113,19 @@ export function getTextOffsetAtPoint(
     return length + nodeTextContribution(container)
   }
   // Element container: children before the offset index are fully included.
-  const children = container.childNodes
-  const limit = Math.min(offset, children.length)
-  for (let i = 0; i < limit; i++) {
-    length += nodeTextContribution(children[i])
-  }
-  return length
+  return length + lengthBefore(container, container.childNodes[offset] ?? null)
 }
 
-/**
- * Create a collapsed Range at the given plain-text offset inside the editor.
- * Returns null if the offset can't be mapped to a DOM position.
- */
-export function createRangeAtOffset(editor: HTMLElement, targetOffset: number): Range | null {
-  const pos = findDOMPosition(editor, targetOffset)
-  if (!pos) return null
-
+/** Creates a Range between two plain-text offsets, collapsed when `end` is left out. */
+export function createRangeAtOffset(editor: HTMLElement, start: number, end = start): Range {
   const range = document.createRange()
-  range.setStart(pos.node, pos.offset)
+  const startPos = findDOMPosition(editor, start)
+  range.setStart(startPos.node, startPos.offset)
   range.collapse(true)
+  if (end !== start) {
+    const endPos = findDOMPosition(editor, end)
+    range.setEnd(endPos.node, endPos.offset)
+  }
   return range
 }
 
@@ -146,38 +134,11 @@ export function setCursorAtOffset(
   targetOffset: number,
   opts?: { scroll?: boolean },
 ): void {
-  const range = document.createRange()
-  const pos = findDOMPosition(editor, targetOffset)
-  if (pos) {
-    range.setStart(pos.node, pos.offset)
-    range.collapse(true)
-  } else {
-    // Fallback: place cursor at end
-    range.selectNodeContents(editor)
-    range.collapse(false)
-  }
-  applySelectionRange(editor, range, opts)
+  applySelectionRange(editor, createRangeAtOffset(editor, targetOffset), opts)
 }
 
 export function getTextLengthInRange(range: Range): number {
-  const fragment = range.cloneContents()
-  let length = 0
-
-  const walk = (node: Node): void => {
-    if (node.nodeType === Node.TEXT_NODE) {
-      length += (node.textContent ?? '').length
-    } else if (isChipElement(node)) {
-      length += chipNodeTextLength(node)
-    } else if (isHTMLElement(node) && node.tagName === 'BR') {
-      if (node.dataset.sentinel) return // skip sentinel <br>
-      length += 1
-    } else if (isHTMLElement(node)) {
-      node.childNodes.forEach(walk)
-    }
-  }
-
-  fragment.childNodes.forEach(walk)
-  return length
+  return lengthBefore(range.cloneContents(), null)
 }
 
 /**
@@ -186,20 +147,13 @@ export function getTextLengthInRange(range: Range): number {
  */
 export function getSelectionOffsets(editor: HTMLElement): { start: number; end: number } | null {
   const range = getSelectionRange()
-  if (!range) return null
-  if (!editor.contains(range.startContainer)) return null
-
-  const start = getTextOffsetAtPoint(editor, range.startContainer, range.startOffset)
-  if (start === null) return null
-
+  const start = getCursorOffset(editor)
+  if (!range || start === null) return null
   if (range.collapsed) return { start, end: start }
 
   // A selection dragged past the editor's edge has its end outside; treat it
   // as collapsed rather than mapping a foreign node to an arbitrary offset.
-  const end = getTextOffsetAtPoint(editor, range.endContainer, range.endOffset)
-  if (end === null) return { start, end: start }
-
-  return { start, end }
+  return { start, end: getTextOffsetAtPoint(editor, range.endContainer, range.endOffset) ?? start }
 }
 
 /**
@@ -211,19 +165,7 @@ export function setSelectionAtOffsets(
   startOffset: number,
   endOffset: number,
 ): void {
-  if (startOffset === endOffset) {
-    setCursorAtOffset(editor, startOffset)
-    return
-  }
-
-  const startPos = findDOMPosition(editor, startOffset)
-  const endPos = findDOMPosition(editor, endOffset)
-  if (!startPos || !endPos) return
-
-  const range = document.createRange()
-  range.setStart(startPos.node, startPos.offset)
-  range.setEnd(endPos.node, endPos.offset)
-  applySelectionRange(editor, range)
+  applySelectionRange(editor, createRangeAtOffset(editor, startOffset, endOffset))
 }
 
 /**
@@ -351,19 +293,16 @@ function isZeroRect(rect: DOMRect): boolean {
 export function findDOMPosition(
   container: HTMLElement,
   targetOffset: number,
-): { node: Node; offset: number } | null {
+): { node: Node; offset: number } {
   let remaining = targetOffset
 
   for (let i = 0; i < container.childNodes.length; i++) {
     const child = container.childNodes[i]
 
     if (isTextNode(child)) {
-      const len = child.length
-      if (remaining <= len) {
-        return { node: child, offset: remaining }
-      }
-      remaining -= len
-    } else if (isChipElement(child)) {
+      if (remaining <= child.length) return { node: child, offset: remaining }
+      remaining -= child.length
+    } else if (isChipElement(child) || isBRElement(child)) {
       // A remaining of 0 means the caret belongs BEFORE this node. Text nodes
       // express that for free (offset 0 inside the node), but atomic children
       // have to say it explicitly — otherwise offset 0 collapses into the same
@@ -372,30 +311,15 @@ export function findDOMPosition(
       // leaves in an emptied contentEditable, that spot is also unstable: the
       // filler is dropped as soon as real content arrives, so an IME
       // composition anchored there loses its node mid-flight and is cancelled.
+      // A sentinel <br> has no length, yet the caret can sit before it too.
       if (remaining === 0) return { node: container, offset: i }
-      const chipLen = chipNodeTextLength(child)
-      if (remaining <= chipLen) {
-        // Position after the chip element
-        return { node: container, offset: i + 1 }
-      }
-      remaining -= chipLen
-    } else if (isBRElement(child)) {
-      // Checked ahead of the sentinel skip: a lone sentinel is still a node the
-      // caret can sit before, and skipping it would fall through to the
-      // end-of-container fallback, i.e. after it.
-      if (remaining === 0) return { node: container, offset: i }
-      if (child.getAttribute('data-sentinel')) continue // skip sentinel <br>
-      if (remaining <= 1) {
-        return { node: container, offset: i + 1 }
-      }
-      remaining -= 1
+      const length = nodeTextContribution(child)
+      if (remaining <= length) return { node: container, offset: i + 1 }
+      remaining -= length
     } else if (isHTMLElement(child)) {
       // Decoration element (markdown span, URL anchor) — recurse
       const textLen = (child.textContent ?? '').length
-      if (remaining <= textLen) {
-        const result = findDOMPosition(child, remaining)
-        if (result) return result
-      }
+      if (remaining <= textLen) return findDOMPosition(child, remaining)
       remaining -= textLen
     }
   }
@@ -416,7 +340,7 @@ export function findDOMPosition(
 // ---------------------------------------------------------------------------
 
 /** The next node on one side, passing the empty text nodes that editing leaves behind. */
-function getVisibleSibling(node: Node, forward: boolean): Node | null {
+export function getVisibleSibling(node: Node, forward: boolean): Node | null {
   let sibling = forward ? node.nextSibling : node.previousSibling
   while (sibling && isTextNode(sibling) && sibling.length === 0) {
     sibling = forward ? sibling.nextSibling : sibling.previousSibling

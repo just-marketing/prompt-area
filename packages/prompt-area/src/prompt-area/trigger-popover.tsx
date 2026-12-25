@@ -74,7 +74,11 @@ export function TriggerPopover({
   }, [onDismiss])
 
   if (!triggerRect) return null
-  if (suggestions.length === 0 && !loading && !error && !emptyMessage) return null
+  // Shown in place of the list
+  const status = loading
+    ? 'Loading suggestions...'
+    : error || (suggestions.length === 0 && emptyMessage)
+  if (suggestions.length === 0 && !status) return null
 
   // Position the popover relative to the trigger character, clamped to the
   // viewport. Flip above the trigger when there isn't enough room below, so the
@@ -133,23 +137,12 @@ export function TriggerPopover({
       style={style}
       role="listbox"
       aria-label={`${triggerChar} suggestions`}>
-      {loading ? (
+      {status ? (
         <div
           role="option"
           aria-selected={false}
-          className="text-muted-foreground px-3 py-2 text-sm">
-          Loading suggestions...
-        </div>
-      ) : error ? (
-        <div role="option" aria-selected={false} className="text-destructive px-3 py-2 text-sm">
-          {error}
-        </div>
-      ) : suggestions.length === 0 && emptyMessage ? (
-        <div
-          role="option"
-          aria-selected={false}
-          className="text-muted-foreground px-3 py-2 text-sm">
-          {emptyMessage}
+          className={`${error && !loading ? 'text-destructive' : 'text-muted-foreground'} px-3 py-2 text-sm`}>
+          {status}
         </div>
       ) : (
         groupSuggestions(suggestions).map(({ label, start, items }) => {

@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useMemo, useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import type { Segment, ChipSegment, TriggerConfig } from './types'
 import {
   isInsideCodeBlock,
@@ -8,7 +8,12 @@ import {
   segmentsEqual,
   segmentsToPlainText,
 } from './prompt-area-engine'
-import { normalizeEditorDOM, safeJsonStringify, getSelectionRange } from './dom-helpers'
+import {
+  appendLines,
+  normalizeEditorDOM,
+  safeJsonStringify,
+  getSelectionRange,
+} from './dom-helpers'
 import {
   applySelectionRange,
   getCursorOffset,
@@ -79,6 +84,20 @@ const MAX_UNDO_HISTORY = 100
 
 /** Delay before dismissing trigger on blur, so popover clicks register first */
 export const BLUR_DELAY_MS = 150
+
+/**
+ * Calls back shortly after a blur, unless focus moved to an element within the
+ * editor's container.
+ */
+export function afterFocusLeaves(
+  editorRef: React.RefObject<HTMLElement | null>,
+  callback: () => void,
+): void {
+  setTimeout(() => {
+    const editor = editorRef.current
+    if (editor && !editor.parentElement?.contains(document.activeElement)) callback()
+  }, BLUR_DELAY_MS)
+}
 
 type HistoryShortcut = 'undo' | 'redo'
 
@@ -172,16 +191,19 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
 
   // -----------------------------------------------------------------------
   // Undo/redo stack (MAX_UNDO_HISTORY entries; clears redo on new push).
-  // Invariants: stacks live in refs (not useState) so pushUndo /
-  // resetUndoHistory / handleKeyDownForUndoRedo keep stable identity.
-  // Destabilizing this would re-create handleInput / handleKeyDown /
-  // imperative handle on every render and silently regress IME + debounced
-  // undo in the parent hook.
+  // Invariants: stacks live in refs (not useState) so they never take part in
+  // rendering. Destabilizing the object below would re-create handleInput /
+  // handleKeyDown / imperative handle on every render and silently regress
+  // IME + debounced undo in the parent hook.
   // -----------------------------------------------------------------------
   const undoState = useRef<UndoState>({ undoStack: [], redoStack: [] })
 
-  const pushUndo = useCallback(
-    (segments: Segment[]) => {
+  // One stable object: downstream hooks — handleInput, the imperative handle,
+  // the eventHandlers memo — list `events` in their deps. A fresh literal on
+  // every keystroke's render would rebuild all of them (and re-run
+  // useImperativeHandle).
+  return useMemo(() => {
+    const pushUndo = (segments: Segment[]) => {
       const state = undoState.current
       // Close the typing group first so its base lands beneath this snapshot instead of firing later.
       const pendingBase = takePendingUndoBase?.()
@@ -191,20 +213,13 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
         state.undoStack.shift()
       }
       state.redoStack = []
-    },
-    [takePendingUndoBase],
-  )
+    }
 
-  const resetUndoHistory = useCallback(() => {
-    undoState.current = { undoStack: [], redoStack: [] }
-  }, [])
+    // -----------------------------------------------------------------------
+    // Paste: strip HTML, insert plain text only
+    // -----------------------------------------------------------------------
 
-  // -----------------------------------------------------------------------
-  // Paste: strip HTML, insert plain text only
-  // -----------------------------------------------------------------------
-
-  const handlePaste = useCallback(
-    (e: React.ClipboardEvent<HTMLDivElement>) => {
+    const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
       // Let a consumer take over the paste entirely (e.g. divert large text or
       // arbitrary files to an upload pipeline) by calling preventDefault().
       onRawPaste?.(e)
@@ -224,10 +239,9 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
       const html = e.clipboardData.getData('text/html')
       const imageFile =
         Array.from(e.clipboardData.files).find((f) => f.type.startsWith('image/')) ??
-        (() => {
-          const item = Array.from(e.clipboardData.items).find((i) => i.type.startsWith('image/'))
-          return item?.getAsFile() ?? null
-        })()
+        Array.from(e.clipboardData.items)
+          .find((i) => i.type.startsWith('image/'))
+          ?.getAsFile()
       const files = onFilesAdd ? getTransferFiles(e.clipboardData) : []
       const attachFiles = () => {
         if (files.length > 0) onFilesAdd?.(files, 'paste')
@@ -348,18 +362,8 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
       }
 
       // Handle multi-line paste: split into lines with BR elements
-      const lines = text.split('\n')
       const fragment = document.createDocumentFragment()
-
-      for (let i = 0; i < lines.length; i++) {
-        if (lines[i]) {
-          fragment.appendChild(document.createTextNode(lines[i]))
-        }
-        if (i < lines.length - 1) {
-          fragment.appendChild(document.createElement('br'))
-        }
-      }
-
+      appendLines(fragment, text)
       range.insertNode(fragment)
 
       // Move cursor to end of pasted content, committed through
@@ -401,58 +405,40 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
 
       onPasteCallback?.({ segments: resolvedSegments, source: 'external' })
       runTriggerDetection()
-    },
-    [
-      editorRef,
-      readSegmentsFromDOM,
-      onChange,
-      pushUndo,
-      runTriggerDetection,
-      renderSegmentsToDOM,
-      triggers,
-      markdownEnabled,
-      normalizeBullets,
-      onPasteCallback,
-      onChipAdd,
-      onImagePaste,
-      onFilesAdd,
-      onRawPaste,
-    ],
-  )
+    }
 
-  // -----------------------------------------------------------------------
-  // Copy: serialize chips into plain text
-  // -----------------------------------------------------------------------
+    // -----------------------------------------------------------------------
+    // Copy: serialize chips into plain text
+    // -----------------------------------------------------------------------
 
-  const handleCopy = useCallback((e: React.ClipboardEvent<HTMLDivElement>) => {
-    e.preventDefault()
+    const handleCopy = (e: React.ClipboardEvent<HTMLDivElement>) => {
+      e.preventDefault()
 
-    const range = getSelectionRange()
-    if (!range) return
+      const range = getSelectionRange()
+      if (!range) return
 
-    const fragment = range.cloneContents()
+      const fragment = range.cloneContents()
 
-    // Walk fragment and serialize, converting chips to their text representation
-    const plainText = serializeFragmentToPlainText(fragment)
-    e.clipboardData.setData('text/plain', plainText)
+      // Walk fragment and serialize, converting chips to their text representation
+      const plainText = serializeFragmentToPlainText(fragment)
+      e.clipboardData.setData('text/plain', plainText)
 
-    // Also serialize chip segments as JSON for internal paste
-    const fragmentSegments = serializeFragmentToSegments(fragment)
-    const hasChips = fragmentSegments.some((s) => s.type === 'chip')
-    if (hasChips) {
-      const json = safeJsonStringify(fragmentSegments)
-      if (json) {
-        e.clipboardData.setData('text/prompt-area-segments', json)
+      // Also serialize chip segments as JSON for internal paste
+      const fragmentSegments = serializeFragmentToSegments(fragment)
+      const hasChips = fragmentSegments.some((s) => s.type === 'chip')
+      if (hasChips) {
+        const json = safeJsonStringify(fragmentSegments)
+        if (json) {
+          e.clipboardData.setData('text/prompt-area-segments', json)
+        }
       }
     }
-  }, [])
 
-  // -----------------------------------------------------------------------
-  // Cut: copy + delete
-  // -----------------------------------------------------------------------
+    // -----------------------------------------------------------------------
+    // Cut: copy + delete
+    // -----------------------------------------------------------------------
 
-  const handleCut = useCallback(
-    (e: React.ClipboardEvent<HTMLDivElement>) => {
+    const handleCut = (e: React.ClipboardEvent<HTMLDivElement>) => {
       // First, do the copy
       handleCopy(e)
 
@@ -473,143 +459,102 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
       const newSegments = readSegmentsFromDOM()
       onChange(newSegments)
       runTriggerDetection()
-    },
-    [handleCopy, editorRef, readSegmentsFromDOM, onChange, pushUndo, runTriggerDetection],
-  )
+    }
 
-  // -----------------------------------------------------------------------
-  // Drag & Drop: prevent to avoid unpredictable DOM mutations
-  // -----------------------------------------------------------------------
+    const preventDefault = (e: React.DragEvent<HTMLDivElement>) => e.preventDefault()
 
-  const handleDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault()
-  }, [])
+    // -----------------------------------------------------------------------
+    // IME Composition: track the composing flag. Trigger detection and undo
+    // bookkeeping for compositions live in usePromptArea's wrappers around
+    // these handlers.
+    // -----------------------------------------------------------------------
 
-  const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault()
-  }, [])
+    const handleCompositionStart = () => {
+      isComposing.current = true
+    }
 
-  // -----------------------------------------------------------------------
-  // IME Composition: track the composing flag. Trigger detection and undo
-  // bookkeeping for compositions live in usePromptArea's wrappers around
-  // these handlers.
-  // -----------------------------------------------------------------------
+    const handleCompositionEnd = () => {
+      isComposing.current = false
+    }
 
-  const handleCompositionStart = useCallback(() => {
-    isComposing.current = true
-  }, [])
+    // -----------------------------------------------------------------------
+    // Blur: dismiss trigger dropdown with delay (so popover clicks work)
+    // -----------------------------------------------------------------------
 
-  const handleCompositionEnd = useCallback(() => {
-    isComposing.current = false
-  }, [])
+    const handleBlur = () => {
+      // A blurred contentEditable cannot still be mid-composition, and the
+      // browser may never deliver compositionend once focus is gone. Reset
+      // synchronously — the dismiss below is deliberately delayed, this must
+      // not be.
+      isComposing.current = false
 
-  // -----------------------------------------------------------------------
-  // Blur: dismiss trigger dropdown with delay (so popover clicks work)
-  // -----------------------------------------------------------------------
+      afterFocusLeaves(editorRef, dismissTrigger)
+    }
 
-  const handleBlur = useCallback(() => {
-    // A blurred contentEditable cannot still be mid-composition, and the
-    // browser may never deliver compositionend once focus is gone. Reset
-    // synchronously — the dismiss below is deliberately delayed, this must
-    // not be.
-    isComposing.current = false
+    // -----------------------------------------------------------------------
+    // Undo/Redo
+    // -----------------------------------------------------------------------
 
-    setTimeout(() => {
-      const editor = editorRef.current
-      if (!editor) return
-
-      // Only dismiss if focus didn't move to an element within the editor container
-      const activeEl = document.activeElement
-      if (activeEl && editor.parentElement?.contains(activeEl)) return
-
-      dismissTrigger()
-    }, BLUR_DELAY_MS)
-  }, [editorRef, dismissTrigger])
-
-  // -----------------------------------------------------------------------
-  // Undo/Redo
-  // -----------------------------------------------------------------------
-
-  const handleKeyDownForUndoRedo = useCallback(
-    (e: React.KeyboardEvent<HTMLDivElement>): boolean => {
+    const handleKeyDownForUndoRedo = (e: React.KeyboardEvent<HTMLDivElement>): boolean => {
       const shortcut = getHistoryShortcut(e)
       if (!shortcut) return false
 
       e.preventDefault()
-      const state = undoState.current
+      const { undoStack, redoStack } = undoState.current
+      const isUndo = shortcut === 'undo'
 
-      const restore = (current: Segment[], segments: Segment[]) => {
-        onChange(segments)
-        renderSegmentsToDOM(segments)
-        if (!editorRef.current) return
-        const prev = segmentsToPlainText(current)
-        const next = segmentsToPlainText(segments)
-        // A chip and its plain text read the same: rendering kept the caret.
-        if (prev !== next) setCursorAtOffset(editorRef.current, getChangeEnd(prev, next))
+      const segments = (isUndo ? undoStack : redoStack).pop()
+      if (!segments) return true
+
+      const current = readSegmentsFromDOM()
+      ;(isUndo ? redoStack : undoStack).push(current)
+
+      onChange(segments)
+      renderSegmentsToDOM(segments)
+      const prev = segmentsToPlainText(current)
+      const next = segmentsToPlainText(segments)
+      // A chip and its plain text read the same: rendering kept the caret.
+      if (editorRef.current && prev !== next) {
+        setCursorAtOffset(editorRef.current, getChangeEnd(prev, next))
       }
-
-      if (shortcut === 'redo') {
-        if (state.redoStack.length === 0) return true
-
-        const segments = state.redoStack.pop()
-        if (!segments) return true
-
-        const current = readSegmentsFromDOM()
-        state.undoStack.push(current)
-
-        restore(current, segments)
-        onRedo?.(segments)
-      } else {
-        // Undo: Ctrl+Z
-        if (state.undoStack.length === 0) return true
-
-        const segments = state.undoStack.pop()
-        if (!segments) return true
-
-        const current = readSegmentsFromDOM()
-        state.redoStack.push(current)
-
-        restore(current, segments)
-        onUndo?.(segments)
-      }
-
+      ;(isUndo ? onUndo : onRedo)?.(segments)
       return true
-    },
-    [editorRef, readSegmentsFromDOM, onChange, renderSegmentsToDOM, onUndo, onRedo],
-  )
+    }
 
-  // A stable object: every member is a stable useCallback (or a ref), and
-  // downstream hooks — handleInput, the imperative handle, the eventHandlers
-  // memo — list `events` in their deps. A fresh literal here would rebuild all
-  // of them (and re-run useImperativeHandle) on every keystroke's render.
-  return useMemo(
-    () => ({
+    return {
       handlePaste,
       handleCopy,
       handleCut,
-      handleDrop,
-      handleDragOver,
+      // Drag & Drop: prevent to avoid unpredictable DOM mutations
+      handleDrop: preventDefault,
+      handleDragOver: preventDefault,
       handleCompositionStart,
       handleCompositionEnd,
       handleBlur,
       handleKeyDownForUndoRedo,
       pushUndo,
-      resetUndoHistory,
+      resetUndoHistory: () => {
+        undoState.current = { undoStack: [], redoStack: [] }
+      },
       isComposing,
-    }),
-    [
-      handlePaste,
-      handleCopy,
-      handleCut,
-      handleDrop,
-      handleDragOver,
-      handleCompositionStart,
-      handleCompositionEnd,
-      handleBlur,
-      handleKeyDownForUndoRedo,
-      pushUndo,
-      resetUndoHistory,
-      isComposing,
-    ],
-  )
+    }
+  }, [
+    editorRef,
+    readSegmentsFromDOM,
+    onChange,
+    renderSegmentsToDOM,
+    runTriggerDetection,
+    dismissTrigger,
+    triggers,
+    markdownEnabled,
+    normalizeBullets,
+    onPasteCallback,
+    onUndo,
+    onRedo,
+    onChipAdd,
+    onImagePaste,
+    onFilesAdd,
+    onRawPaste,
+    takePendingUndoBase,
+  ])
 }

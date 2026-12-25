@@ -7,10 +7,8 @@ import { useScrollObserver } from './use-scroll-observer'
 const NAV_BUTTON_CLASS =
   'prompt-area-button pointer-events-auto rounded-full border border-border bg-background p-2 shadow-sm text-muted-foreground hover:bg-accent hover:text-foreground transition-colors animate-in fade-in-0 zoom-in-95 duration-150'
 
-type IconProps = { className?: string }
-
-/** Shared SVG wrapper matching the lucide icon defaults (no dependency). */
-function Svg({ className, children }: IconProps & { children: React.ReactNode }) {
+/** Icon in the lucide defaults (no dependency), drawn as a single path. */
+function Icon({ path }: { path: string }) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -23,24 +21,14 @@ function Svg({ className, children }: IconProps & { children: React.ReactNode })
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
-      className={className}>
-      {children}
+      className="size-4">
+      <path d={path} />
     </svg>
   )
 }
 
-const ArrowUp = ({ className }: IconProps) => (
-  <Svg className={className}>
-    <path d="m5 12 7-7 7 7" />
-    <path d="M12 19V5" />
-  </Svg>
-)
-const ArrowDown = ({ className }: IconProps) => (
-  <Svg className={className}>
-    <path d="M12 5v14" />
-    <path d="m19 12-7 7-7-7" />
-  </Svg>
-)
+const ARROW_UP = 'm5 12 7-7 7 7M12 19V5'
+const ARROW_DOWN = 'M12 5v14M19 12l-7 7-7-7'
 
 /**
  * ChatPromptLayout - A full-height chat layout with scrollable messages
@@ -93,7 +81,7 @@ export function ChatPromptLayout({
               onClick={scrollToTop}
               className={NAV_BUTTON_CLASS}
               aria-label="Scroll to top">
-              <ArrowUp className="size-4" />
+              <Icon path={ARROW_UP} />
             </button>
           )}
           {showGoToBottom && (
@@ -102,7 +90,7 @@ export function ChatPromptLayout({
               onClick={scrollToBottom}
               className={NAV_BUTTON_CLASS}
               aria-label="Scroll to bottom">
-              <ArrowDown className="size-4" />
+              <Icon path={ARROW_DOWN} />
             </button>
           )}
         </div>

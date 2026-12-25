@@ -295,6 +295,11 @@ export function domChildIndexToSegmentIndex(editor: HTMLElement, childIndex: num
   return segIdx
 }
 
+/** Index of the segment that the reader produces for a direct child of the editor. */
+export function segmentIndexOfNode(editor: HTMLElement, node: Node): number {
+  return domChildIndexToSegmentIndex(editor, indexOfChildNode(editor, node))
+}
+
 /**
  * Gets the direct child of `ancestor` that contains `descendant`.
  * Walks up from descendant until we find a node whose parent is ancestor.
@@ -302,11 +307,16 @@ export function domChildIndexToSegmentIndex(editor: HTMLElement, childIndex: num
  */
 export function getDirectChildContaining(ancestor: HTMLElement, descendant: Node): Node | null {
   let node: Node | null = descendant
-  while (node !== null) {
-    if (node.parentNode === ancestor) return node
-    node = node.parentNode
-  }
-  return null
+  while (node && node.parentNode !== ancestor) node = node.parentNode
+  return node
+}
+
+/** Appends text to `parent`, one text node per line with a `<br>` between lines. */
+export function appendLines(parent: Node, text: string): void {
+  text.split('\n').forEach((line, i) => {
+    if (i > 0) parent.appendChild(document.createElement('br'))
+    if (line) parent.appendChild(document.createTextNode(line))
+  })
 }
 
 /**
@@ -342,7 +352,6 @@ export function unwrapBlockElement(parent: HTMLElement, block: HTMLElement): voi
  */
 export function normalizeEditorDOM(editor: HTMLElement): boolean {
   let changed = false
-  const blockTags = new Set(['DIV', 'P', 'SECTION', 'ARTICLE', 'BLOCKQUOTE'])
 
   // Iterate backwards since we're modifying the DOM
   for (let i = editor.childNodes.length - 1; i >= 0; i--) {
@@ -354,19 +363,10 @@ export function normalizeEditorDOM(editor: HTMLElement): boolean {
     if (child instanceof HTMLBRElement) continue
 
     const tag = child.tagName
-    if (blockTags.has(tag)) {
+    if (/^(DIV|P|SECTION|ARTICLE|BLOCKQUOTE)$/.test(tag)) {
       unwrapBlockElement(editor, child)
       changed = true
-    } else if (
-      tag === 'FONT' ||
-      tag === 'B' ||
-      tag === 'I' ||
-      tag === 'U' ||
-      tag === 'STRONG' ||
-      tag === 'EM' ||
-      tag === 'A' ||
-      tag === 'SPAN'
-    ) {
+    } else if (/^(FONT|B|I|U|STRONG|EM|A|SPAN)$/.test(tag)) {
       // Unwrap inline formatting/decoration elements (browser-inserted or markdown decorations)
       unwrapToText(editor, child)
       changed = true
@@ -428,17 +428,21 @@ export type DecorateBounds = {
   before: Node | null
 }
 
-/** Iterates the direct children strictly inside `bounds` (all children when undefined). */
+/**
+ * Iterates the direct children strictly inside `bounds` (all children when
+ * undefined). The callback may replace or remove the node it is given.
+ */
 function forEachChildInBounds(
   root: HTMLElement,
   bounds: DecorateBounds | undefined,
   callback: (node: Node) => void,
 ): void {
-  let node = bounds?.after ? bounds.after.nextSibling : root.firstChild
+  let node: Node | null = bounds?.after ? bounds.after.nextSibling : root.firstChild
   const stop = bounds?.before ?? null
   while (node && node !== stop) {
+    const next: Node | null = node.nextSibling
     callback(node)
-    node = node.nextSibling
+    node = next
   }
 }
 
@@ -451,43 +455,29 @@ function forEachChildInBounds(
  * no foreign elements (the caller establishes that via scanEditorDOM).
  */
 export function stripDecorationsInRange(editor: HTMLElement, bounds: DecorateBounds): boolean {
-  const stop = bounds.before
   let changed = false
 
-  let node: Node | null = bounds.after ? bounds.after.nextSibling : editor.firstChild
-  while (node && node !== stop) {
-    const next: Node | null = node.nextSibling
-    // Chips carry data-chip-trigger and are never decorations — leave them.
-    if (isDecorationElement(node)) {
-      unwrapToText(editor, node)
-      changed = true
-    }
-    node = next
-  }
+  // Chips carry data-chip-trigger and are never decorations — leave them.
+  forEachChildInBounds(editor, bounds, (node) => {
+    if (!isDecorationElement(node)) return
+    unwrapToText(editor, node)
+    changed = true
+  })
 
   // Bounded equivalent of editor.normalize(): drop empty text nodes, merge
   // adjacent ones.
-  node = bounds.after ? bounds.after.nextSibling : editor.firstChild
-  while (node && node !== stop) {
-    if (isTextNode(node)) {
-      if (node.length === 0) {
-        const next: Node | null = node.nextSibling
-        editor.removeChild(node)
-        node = next
-        changed = true
-        continue
-      }
-      let sibling: Node | null = node.nextSibling
-      while (sibling && sibling !== stop && isTextNode(sibling)) {
-        node.appendData(sibling.data)
-        const nextSibling: Node | null = sibling.nextSibling
-        editor.removeChild(sibling)
-        sibling = nextSibling
-        changed = true
-      }
+  let run: Text | null = null
+  forEachChildInBounds(editor, bounds, (node) => {
+    if (!isTextNode(node)) {
+      run = null
+    } else if (run || node.length === 0) {
+      run?.appendData(node.data)
+      editor.removeChild(node)
+      changed = true
+    } else {
+      run = node
     }
-    node = node.nextSibling
-  }
+  })
 
   return changed
 }
@@ -938,29 +928,18 @@ export function decorateEditor(
   // text node into its own span, so the editor-level pass above can't reach it
   // — without this, `## Risks and *caveats*` would show its asterisks raw.
   if (markdownEnabled && headingsEnabled) {
-    if (bounds) {
-      // Scoped cycle: the only heading wrappers needing the inline pass are
-      // the ones the bounded heading pass just created inside this line.
-      forEachChildInBounds(editor, bounds, (node) => {
-        if (isHTMLElement(node) && node.dataset.mdHeading !== undefined) {
-          const body = node.querySelector('.prompt-area-md-heading-text')
-          if (body && isHTMLElement(body)) changed = decorateMarkdownInEditor(body) || changed
-        }
-      })
-    } else {
-      const headingTexts = editor.querySelectorAll('.prompt-area-md-heading-text')
-      for (let i = 0; i < headingTexts.length; i++) {
-        const body = headingTexts[i]
-        if (isHTMLElement(body)) changed = decorateMarkdownInEditor(body) || changed
-      }
-    }
+    forEachChildInBounds(editor, bounds, (node) => {
+      if (!isHTMLElement(node) || node.dataset.mdHeading === undefined) return
+      const body = node.querySelector<HTMLElement>('.prompt-area-md-heading-text')
+      if (body) changed = decorateMarkdownInEditor(body) || changed
+    })
   }
 
   return changed
 }
 
 /** Whether a direct child is one of our decoration elements. */
-function isDecorationElement(node: Node): boolean {
+export function isDecorationElement(node: Node): boolean {
   if (!isHTMLElement(node) || node.hasAttribute('data-chip-trigger')) return false
   return (node.tagName === 'SPAN' && node.hasAttribute('data-md')) || isLinkElement(node)
 }
