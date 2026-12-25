@@ -162,24 +162,22 @@ export function PromptAreaCore({
   // layout, then scrollHeight reads it). Coalescing them into a single
   // pre-paint rAF callback halves the per-keystroke reflows without a
   // visible frame at a stale height.
-  const heightRaf = useRef<number | null>(null)
+  const heightRaf = useRef(0)
   const scheduleSyncHeight = useCallback(() => {
-    if (heightRaf.current !== null) return
+    if (heightRaf.current) return
     heightRaf.current = requestAnimationFrame(() => {
-      heightRaf.current = null
+      heightRaf.current = 0
       syncHeight()
     })
   }, [syncHeight])
 
   useEffect(() => {
     return () => {
-      if (heightRaf.current !== null) {
-        cancelAnimationFrame(heightRaf.current)
-        // Clear the guard too: StrictMode's dev double-mount runs this
-        // cleanup and re-runs the effect on the same component instance, and
-        // a stale id would latch scheduleSyncHeight closed forever.
-        heightRaf.current = null
-      }
+      cancelAnimationFrame(heightRaf.current)
+      // Clear the guard too: StrictMode's dev double-mount runs this
+      // cleanup and re-runs the effect on the same component instance, and
+      // a stale id would latch scheduleSyncHeight closed forever.
+      heightRaf.current = 0
     }
   }, [])
 
@@ -208,30 +206,20 @@ export function PromptAreaCore({
   // -----------------------------------------------------------------------
 
   const [hasOverflow, setHasOverflow] = useState(false)
-  const overflowTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
     if (!autoGrow) return
 
     const checkOverflow = () => {
-      if (isFocused) {
-        setHasOverflow(false)
-        return
-      }
       const el = editorRef.current
-      if (!el) return
-      setHasOverflow(el.scrollHeight > el.clientHeight)
+      if (el) setHasOverflow(!isFocused && el.scrollHeight > el.clientHeight)
     }
 
     // Delay the check so the CSS height transition (150ms) finishes first;
     // on initial mount there is no transition so the check still runs quickly.
     const delay = isFocused ? 0 : 160
-    overflowTimerRef.current = setTimeout(checkOverflow, delay)
-    return () => {
-      if (overflowTimerRef.current !== null) {
-        clearTimeout(overflowTimerRef.current)
-      }
-    }
+    const timer = setTimeout(checkOverflow, delay)
+    return () => clearTimeout(timer)
   }, [autoGrow, isFocused, value, editorRef])
 
   // -----------------------------------------------------------------------
@@ -241,7 +229,7 @@ export function PromptAreaCore({
   const editorStyle: React.CSSProperties = { minHeight: `${minHeight}px` }
   if (autoGrow) {
     Object.assign(editorStyle, {
-      height: isFocused && editorHeight ? `${editorHeight}px` : `${minHeight}px`,
+      height: `${(isFocused && editorHeight) || minHeight}px`,
       // Respect an explicit maxHeight; otherwise fall back to a viewport-relative
       // cap so the editor never grows past the screen.
       maxHeight: maxHeight ? `${maxHeight}px` : '70dvh',
@@ -329,17 +317,11 @@ export function PromptAreaCore({
           )}
           style={editorStyle}
           onFocus={handleFocus}
-          onInput={autoGrow ? handleInputWithGrow : handleInput}
+          onInput={handleInputWithGrow}
           onKeyDown={handleKeyDownCombined}
           onMouseDown={handleMouseDown}
           onClick={handleClick}
-          onPaste={eventHandlers.onPaste}
-          onCopy={eventHandlers.onCopy}
-          onCut={eventHandlers.onCut}
-          onDrop={eventHandlers.onDrop}
-          onDragOver={eventHandlers.onDragOver}
-          onCompositionStart={eventHandlers.onCompositionStart}
-          onCompositionEnd={eventHandlers.onCompositionEnd}
+          {...eventHandlers}
           onBlur={handleBlurCombined}
         />
 
@@ -348,7 +330,7 @@ export function PromptAreaCore({
           <div
             aria-hidden="true"
             className="pointer-events-auto absolute right-0 bottom-0 left-0 cursor-pointer"
-            style={{ height: '32px' }}
+            style={{ height: 32 }}
             onClick={() => editorRef.current?.focus()}>
             <div
               className="h-full w-full"

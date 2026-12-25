@@ -18,6 +18,7 @@
 import {
   chipNodeTextLength,
   getSelectionRange,
+  indexOfChildNode,
   isBRElement,
   isChipElement,
   isHTMLElement,
@@ -58,11 +59,9 @@ function lengthBefore(parent: Node, end: Node | null): number {
 
 /**
  * Plain-text offset of the DOM boundary point `(container, offset)` inside the
- * editor — the length of everything before the point, under the same counting
- * rules as {@link getTextLengthInRange}, without the `Range.cloneContents()`
- * that function needs. Cloning allocates a deep copy of the whole document
- * prefix, which made every caret-offset query on the typing hot path cost
- * O(document) in allocations; this walk only reads.
+ * editor — the length of everything before the point. Measuring a clone of that
+ * range instead would copy the whole document prefix on every caret-offset
+ * query of the typing hot path; this walk only reads.
  *
  * Returns null when `container` is not inside the editor.
  */
@@ -134,10 +133,6 @@ export function setCursorAtOffset(
   opts?: { scroll?: boolean },
 ): void {
   applySelectionRange(editor, createRangeAtOffset(editor, targetOffset), opts)
-}
-
-export function getTextLengthInRange(range: Range): number {
-  return lengthBefore(range.cloneContents(), null)
 }
 
 /**
@@ -370,7 +365,7 @@ export function moveSelectionOutOfChips(editor: HTMLElement): void {
     let node = point
     while (node && node !== editor && !isChipElement(node)) node = node.parentNode
     if (!node || node === editor || !node.parentNode) return [point, offset]
-    const index = Array.prototype.indexOf.call(node.parentNode.childNodes, node)
+    const index = indexOfChildNode(node.parentNode, node)
     return [node.parentNode, offset > 0 ? index + 1 : index]
   }
 
@@ -435,7 +430,7 @@ function leaveChipFront(editor: HTMLElement, extend: boolean): boolean {
     last = next
     next = getVisibleSibling(last, true)
   }
-  const offset = Array.prototype.indexOf.call(editor.childNodes, last) + 1
+  const offset = indexOfChildNode(editor, last) + 1
   if (extend) sel.extend(editor, offset)
   else sel.collapse(editor, offset)
 

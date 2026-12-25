@@ -2,14 +2,14 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import {
   getCursorOffset,
   getSelectionOffsets,
-  getTextLengthInRange,
   getTextOffsetAtPoint,
   setCursorAtOffset,
 } from '../cursor-helpers'
+import { getTextLengthInRange } from './test-helpers'
 
 // ---------------------------------------------------------------------------
 // The allocation-free getTextOffsetAtPoint must agree with the legacy
-// cloneContents-based measurement (kept as getTextLengthInRange) at every DOM
+// cloneContents-based measurement (kept as getTextLengthInRange in test-helpers) at every DOM
 // boundary point. The sweep below generates seeded random flat editors in the
 // shapes the component actually produces — text nodes, <br>s, a sentinel <br>,
 // chips, and nested decoration elements — and checks every enumerable

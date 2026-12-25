@@ -124,7 +124,7 @@ export function getListContext(text: string, cursorPos: number): ListContext | n
   }
 }
 
-type ListEdit = { segments: Segment[]; cursorOffset: number }
+export type ListEdit = { segments: Segment[]; cursorOffset: number }
 
 /** Replaces a range of text and puts the caret behind the new text. */
 function replaceRange(segments: Segment[], start: number, end: number, text: string): ListEdit {
@@ -258,9 +258,7 @@ function swapListPrefixLine(line: string, markdownEnabled: boolean): string {
  * else, a block nobody closed runs to the end.
  */
 export function normalizeListPrefixText(text: string, markdownEnabled: boolean): string {
-  return normalizeListPrefixes([{ type: 'text', text }], markdownEnabled)
-    .map((seg) => (seg.type === 'text' ? seg.text : ''))
-    .join('')
+  return segmentsToPlainText(normalizeListPrefixes([{ type: 'text', text }], markdownEnabled))
 }
 
 /**
@@ -334,28 +332,21 @@ export function hasOrderedListRun(text: string): boolean {
 
   let runLevel: number | null = null
   let runStart = 0
-  let prevNumber = 0
-  let runLength = 0
-  let sequential = true
   const parseLine = createListLineParser(text)
 
   for (const line of text.split('\n')) {
     const parsed = parseLine(line)
-    if (parsed?.kind === 'numbered' && parsed.indent === runLevel) {
-      sequential = sequential && parsed.number === prevNumber + 1
-      prevNumber = parsed.number
-      runLength++
-      if (runLength >= 2 && (runStart === 1 || sequential)) return true
-    } else if (parsed?.kind === 'numbered') {
+    if (parsed?.kind !== 'numbered') {
+      runLevel = null
+    } else if (parsed.indent === runLevel) {
+      // The second line decides: a run starts at 1 or counts up. NaN keeps
+      // the later lines of any other run from counting as one.
+      if (runStart === 1 || parsed.number === runStart + 1) return true
+      runStart = NaN
+    } else {
       // Start a fresh run at this line's level.
       runLevel = parsed.indent
       runStart = parsed.number
-      prevNumber = parsed.number
-      runLength = 1
-      sequential = true
-    } else {
-      runLevel = null
-      runLength = 0
     }
   }
 
@@ -421,13 +412,12 @@ export function renumberOrderedListLines(
   const counters = new Map<number, number>()
   const edits: NumberEdit[] = []
   const lines = text.split('\n')
-  let out = ''
   let lineStart = 0
   const parseLine = createListLineParser(text)
 
-  const clearDeeperThan = (level: number, inclusive: boolean) => {
+  const clearFrom = (level: number) => {
     for (const key of counters.keys()) {
-      if (inclusive ? key >= level : key > level) counters.delete(key)
+      if (key >= level) counters.delete(key)
     }
   }
 
@@ -438,41 +428,36 @@ export function renumberOrderedListLines(
     if (!parsed) {
       // A blank or plain (non-list) line breaks every open list run.
       counters.clear()
-      out += line
     } else if (parsed.kind === 'bullet') {
       // A bullet interrupts numbered runs at its level and deeper; a shallower
       // numbered list continues across it.
-      clearDeeperThan(parsed.indent, true)
-      out += line
+      clearFrom(parsed.indent)
     } else {
       const level = parsed.indent
-      clearDeeperThan(level, false)
+      clearFrom(level + 1)
       const current = counters.get(level)
       // First item of a run at this level seeds the counter; the rest just
-      // increment. `clearDeeperThan` already dropped this level's counter when
+      // increment. `clearFrom` already dropped this level's counter when
       // the run was interrupted, so a resumed run reseeds from its own number.
       const seed = opts?.seedFromFirstNumber ? parsed.number : 1
       const n = current === undefined ? seed : current + 1
       counters.set(level, n)
 
-      const newDigits = String(n)
-      if (newDigits === String(parsed.number)) {
-        out += line
-      } else {
+      if (n !== parsed.number) {
+        const newText = String(n)
         edits.push({
           oldStart: lineStart + parsed.numberStart,
           oldEnd: lineStart + parsed.numberEnd,
-          newText: newDigits,
+          newText,
         })
-        out += line.slice(0, parsed.numberStart) + newDigits + line.slice(parsed.numberEnd)
+        lines[i] = line.slice(0, parsed.numberStart) + newText + line.slice(parsed.numberEnd)
       }
     }
 
-    if (i < lines.length - 1) out += '\n'
     lineStart += line.length + 1 // + 1 for the consumed '\n'
   }
 
-  return edits.length === 0 ? { text, edits } : { text: out, edits }
+  return { text: edits.length === 0 ? text : lines.join('\n'), edits }
 }
 
 /**
@@ -540,8 +525,8 @@ export function normalizePastedLists(text: string, normalizeBullets: boolean): s
 }
 
 /** Renumbers the ordered lists after an edit and moves the caret along. */
-export function renumberEdit({ segments, cursorOffset }: ListEdit): ListEdit {
-  const renumbered = renumberOrderedListSegments(segments)
+export function renumberEdit({ segments, cursorOffset }: ListEdit, plainText?: string): ListEdit {
+  const renumbered = renumberOrderedListSegments(segments, plainText)
   return {
     segments: renumbered.segments,
     cursorOffset: remapOffset(cursorOffset, renumbered.edits),

@@ -115,13 +115,13 @@ export function TriggerPopover({
   const positionAbove = spaceBelow < POPOVER_MAX_HEIGHT && triggerRect.top > spaceBelow
   const style: React.CSSProperties = {
     position: 'fixed',
-    left: `${Math.max(8, left)}px`,
+    left: Math.max(8, left),
     zIndex: 50,
-    maxWidth: `${popoverMaxWidth}px`,
-    maxHeight: `${POPOVER_MAX_HEIGHT}px`,
+    maxWidth: popoverMaxWidth,
+    maxHeight: POPOVER_MAX_HEIGHT,
     ...(positionAbove
-      ? { bottom: `${window.innerHeight - triggerRect.top + 4}px` }
-      : { top: `${triggerRect.bottom + 4}px` }),
+      ? { bottom: window.innerHeight - triggerRect.top + 4 }
+      : { top: triggerRect.bottom + 4 }),
   }
 
   const renderOption = (suggestion: TriggerSuggestion, index: number) => (
