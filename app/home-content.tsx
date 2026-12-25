@@ -13,7 +13,7 @@ import { RotatingTitle } from '@/components/rotating-title'
 import { FeaturesGrid } from './sections/features-grid'
 import { ComponentsCascade } from './sections/components-cascade'
 import { StylesCarousel } from './sections/styles-carousel'
-import { USERS, COMMANDS, TAGS } from './sections/mock-data'
+import { MENTIONS, COMMANDS, TAGS } from './sections/mock-data'
 import {
   type ChipSegment,
   type Segment,
@@ -45,7 +45,7 @@ const HERO_TRIGGERS: TriggerConfig[] = [
     mode: 'dropdown',
     chipClassName: 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300',
     accessibilityLabel: 'mention',
-    onSearch: (q) => USERS.filter((u) => u.label.toLowerCase().includes(q.toLowerCase())),
+    onSearch: (q) => MENTIONS.filter((u) => u.label.toLowerCase().includes(q.toLowerCase())),
   },
   {
     char: '/',
@@ -213,11 +213,20 @@ export default function HomeContent() {
       track('demo_chip_clicked', { location: 'hero', trigger: chip.trigger, value: chip.value })
 
       if (chip.trigger === '@') {
-        const user = USERS.find((u) => u.value === chip.value)
-        pushToast({
-          title: `${chip.displayText} notified`,
-          description: user ? `${user.description} — looped in on this prompt.` : undefined,
-        })
+        const mention = MENTIONS.find((m) => m.value === chip.value)
+        pushToast(
+          mention?.group === 'Files'
+            ? {
+                title: `${chip.displayText} added`,
+                description: 'Shared as context for this prompt.',
+              }
+            : {
+                title: `${chip.displayText} notified`,
+                description: mention
+                  ? `${mention.description} — looped in on this prompt.`
+                  : undefined,
+              },
+        )
       } else if (chip.trigger === '/') {
         setCommand({ chip, status: 'running' })
       }
@@ -244,10 +253,17 @@ export default function HomeContent() {
           <RevealGroup
             trigger="mount"
             className="flex min-w-0 flex-col items-center gap-6 text-center lg:items-start lg:text-left">
-            <RevealItem>
+            <RevealItem className="flex flex-wrap items-center justify-center gap-2 lg:justify-start">
               <span className="border-border text-muted-foreground inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs">
                 npm + shadcn · zero dependencies
               </span>
+              <Link
+                href="/blog/prompt-area-0-8"
+                onClick={() => track('cta_clicked', { cta: 'whats_new_0_8', location: 'hero' })}
+                className="border-border hover:bg-accent inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors">
+                New in 0.8
+                <ArrowRight className="size-3" />
+              </Link>
             </RevealItem>
             <RevealItem>
               <RotatingTitle className="max-w-3xl text-4xl font-bold tracking-tight text-balance sm:text-5xl md:text-6xl" />
@@ -311,6 +327,11 @@ export default function HomeContent() {
                   onChipClick={handleChipClick}
                 />
               </Suspense>
+
+              <p className="text-muted-foreground mt-3 text-center text-xs">
+                Drop a file on it, type <code>@</code> for agents and files, or press <kbd>↑</kbd>{' '}
+                after sending to bring your prompt back.
+              </p>
 
               {/* Mock /command execution — proves slash-command chips are runnable. */}
               {command && (

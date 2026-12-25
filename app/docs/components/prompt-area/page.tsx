@@ -82,6 +82,17 @@ const { bind } = usePromptAreaState()
         ]}
       />
       <DocsP>
+        To list suggestions under headings, such as People and Files under one{' '}
+        <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">@</code>, give each one a{' '}
+        <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">group</code>. See the{' '}
+        <Link
+          href="/docs/examples/triggers#grouped-suggestions"
+          className="text-foreground font-medium underline underline-offset-4">
+          live example
+        </Link>
+        .
+      </DocsP>
+      <DocsP>
         See{' '}
         <Link
           href="/docs/api/hooks"
@@ -95,6 +106,37 @@ const { bind } = usePromptAreaState()
           PromptArea Props
         </Link>{' '}
         for the full prop list.
+      </DocsP>
+
+      <DocsH2 id="files">Dropped and pasted files</DocsH2>
+      <DocsP>
+        Set <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">onFilesAdd</code> to
+        receive every file that is dropped on the input or pasted into it, images included. While
+        files are dragged over it, the input shows a label that you can change with{' '}
+        <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">dropLabel</code>. Nothing
+        is filtered, so check type, size, and count in the callback:
+      </DocsP>
+      <CodeBlock
+        code={`<PromptArea
+  {...bind}
+  files={files}
+  onFilesAdd={(added) => upload(added)}
+  onFileRemove={(file) => remove(file.id)}
+  dropLabel="Drop files to add them to your prompt"
+/>`}
+      />
+
+      <DocsH2 id="prompt-history">Earlier prompts</DocsH2>
+      <DocsP>
+        The <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">usePromptHistory</code>{' '}
+        hook brings back earlier prompts, chips included, when the user presses the up arrow in an
+        empty input. See{' '}
+        <Link
+          href="/docs/api/hooks#use-prompt-history"
+          className="text-foreground font-medium underline underline-offset-4">
+          usePromptHistory()
+        </Link>
+        .
       </DocsP>
 
       <DocsH2 id="imperative-handle">Imperative handle</DocsH2>

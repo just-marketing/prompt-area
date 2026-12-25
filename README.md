@@ -2,6 +2,8 @@
 
 A production-grade `contentEditable` rich text input. Install it **two ways from the same source**: an [npm package](https://www.npmjs.com/package/prompt-area) (`pnpm add prompt-area` or `npm install prompt-area`) or a [shadcn registry](https://ui.shadcn.com/docs/registry) component you copy into your repo. Dependency-light either way.
 
+**New in 0.8:** file drop and paste, grouped suggestions, prompt recall, and code styling. [Read what's new](https://prompt-area.com/blog/prompt-area-0-8) or the [changelog](packages/prompt-area/CHANGELOG.md).
+
 **Try it live:** [run the example in your browser](https://prompt-area.com/docs/try-it-live) — a full Vite + React app, no setup ([source](examples/basic)).
 
 ![Prompt Area](public/opengraph-image.png)
@@ -35,7 +37,7 @@ import 'prompt-area/styles.css'
 
 The package ships a prebuilt, self-contained `styles.css` (no Tailwind required) plus an optional `prompt-area/tailwind.css` preset for token-level theming. The [`cn`](https://www.npmjs.com/package/cn) class-merging package is a peer dependency (zero bundled runtime deps) — npm/pnpm/bun install it automatically; on yarn run `yarn add prompt-area cn`. See [`packages/prompt-area/README.md`](packages/prompt-area/README.md) for the full guide.
 
-To download less, build an editor from only the features you use with `createPromptArea` from `prompt-area/core`. See [Only the features you use](packages/prompt-area/README.md#only-the-features-you-use).
+The full editor is 19.4 kB of JavaScript (brotli, without React). To download less, build one from only the features you use with `createPromptArea` from `prompt-area/core`, starting at 11.9 kB. See [Only the features you use](packages/prompt-area/README.md#only-the-features-you-use).
 
 ### shadcn registry
 
@@ -180,48 +182,57 @@ How Prompt Area stacks up against popular alternatives:
 - **File & image attachments** — Drop, paste or attach files and screenshots, with thumbnails, loading states, and remove buttons
 - **Rotating placeholders** — Pass a `string[]` placeholder to animate between texts
 - **Keyboard shortcuts** — Bold, italic, submit, dismiss, and more
-- **Imperative API** — `focus()`, `blur()`, `insertChip()`, `getPlainText()`, `clear()`
+- **Imperative API** — `focus()`, `insertChip()`, `setText()`, `getSelection()`, `clear()`, and more
 - **DX helpers** — `usePromptAreaState()` hook, trigger presets, and segment helpers
 
 ## API Reference
 
 ### `PromptAreaProps`
 
-| Prop            | Type                                                 | Default                  | Description                                                                         |
-| --------------- | ---------------------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------- |
-| `value`         | `Segment[]`                                          | required                 | Controlled segment array                                                            |
-| `onChange`      | `(segments: Segment[]) => void`                      | required                 | Called on content changes                                                           |
-| `triggers`      | `TriggerConfig[]`                                    | `[]`                     | Trigger character configurations                                                    |
-| `placeholder`   | `string \| string[]`                                 | —                        | Placeholder text when empty; an array animates between items                        |
-| `className`     | `string`                                             | —                        | CSS class for the container                                                         |
-| `disabled`      | `boolean`                                            | `false`                  | Disable the input                                                                   |
-| `markdown`      | `boolean`                                            | —                        | Enable inline markdown rendering                                                    |
-| `onSubmit`      | `(segments: Segment[]) => void`                      | —                        | Called on Enter (without Shift)                                                     |
-| `onEscape`      | `() => void`                                         | —                        | Called on Escape                                                                    |
-| `onChipClick`   | `(chip: ChipSegment) => void`                        | —                        | Called when a chip is clicked                                                       |
-| `onChipAdd`     | `(chip: ChipSegment) => void`                        | —                        | Called when a chip is added                                                         |
-| `onChipDelete`  | `(chip: ChipSegment) => void`                        | —                        | Called when a chip is deleted                                                       |
-| `onLinkClick`   | `(url: string) => void`                              | —                        | Called on Cmd/Ctrl+Click on a URL                                                   |
-| `onPaste`       | `(data) => void`                                     | —                        | Called after paste with segments and source                                         |
-| `onUndo`        | `(segments: Segment[]) => void`                      | —                        | Called after undo                                                                   |
-| `onRedo`        | `(segments: Segment[]) => void`                      | —                        | Called after redo                                                                   |
-| `minHeight`     | `number`                                             | `80`                     | Minimum height in pixels                                                            |
-| `maxHeight`     | `number`                                             | —                        | Maximum height in pixels                                                            |
-| `autoFocus`     | `boolean`                                            | `false`                  | Auto-focus on mount                                                                 |
-| `autoGrow`      | `boolean`                                            | `false`                  | Expand on focus, shrink on blur                                                     |
-| `aria-label`    | `string`                                             | `'Text input'`           | Accessible label                                                                    |
-| `data-test-id`  | `string`                                             | —                        | Test ID for e2e testing                                                             |
-| `images`        | `PromptAreaImage[]`                                  | —                        | Image attachments to display                                                        |
-| `imagePosition` | `'above' \| 'below'`                                 | `'above'`                | Image strip placement relative to the text                                          |
-| `onImagePaste`  | `(file: File) => void`                               | —                        | Called when an image is pasted                                                      |
-| `onFilesAdd`    | `(files: File[], source: 'drop' \| 'paste') => void` | —                        | Called with every dropped or pasted file, images included (replaces `onImagePaste`) |
-| `dropLabel`     | `string`                                             | `'Drop files to attach'` | Text shown while files are dragged over the prompt area                             |
-| `onImageRemove` | `(image: PromptAreaImage) => void`                   | —                        | Called when an image's remove button is clicked                                     |
-| `onImageClick`  | `(image: PromptAreaImage) => void`                   | —                        | Called when an image thumbnail is clicked                                           |
-| `files`         | `PromptAreaFile[]`                                   | —                        | File attachments to display                                                         |
-| `filePosition`  | `'above' \| 'below'`                                 | `'above'`                | File strip placement relative to the text                                           |
-| `onFileRemove`  | `(file: PromptAreaFile) => void`                     | —                        | Called when a file's remove button is clicked                                       |
-| `onFileClick`   | `(file: PromptAreaFile) => void`                     | —                        | Called when a file attachment is clicked                                            |
+| Prop               | Type                                                 | Default                  | Description                                                                                                                                                                               |
+| ------------------ | ---------------------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `value`            | `Segment[]`                                          | required                 | Controlled segment array                                                                                                                                                                  |
+| `onChange`         | `(segments: Segment[]) => void`                      | required                 | Called on content changes                                                                                                                                                                 |
+| `triggers`         | `TriggerConfig[]`                                    | `[]`                     | Trigger character configurations                                                                                                                                                          |
+| `placeholder`      | `string \| string[]`                                 | —                        | Placeholder text when empty; an array animates between items                                                                                                                              |
+| `className`        | `string`                                             | —                        | CSS class for the container                                                                                                                                                               |
+| `disabled`         | `boolean`                                            | `false`                  | Disable the input                                                                                                                                                                         |
+| `markdown`         | `boolean`                                            | —                        | Enable inline markdown rendering                                                                                                                                                          |
+| `markdownHeadings` | `boolean`                                            | `false`                  | With `markdown`, show `# ` to `###### ` headings at heading size                                                                                                                          |
+| `normalizeBullets` | `boolean`                                            | `true`                   | With `markdown`, turn typed and pasted `- ` list markers into `•` in the value                                                                                                            |
+| `onSubmit`         | `(segments: Segment[]) => void`                      | —                        | Called on Enter (without Shift)                                                                                                                                                           |
+| `onEscape`         | `() => void`                                         | —                        | Called on Escape                                                                                                                                                                          |
+| `onKeyDown`        | `(e: React.KeyboardEvent<HTMLDivElement>) => void`   | —                        | A key was pressed, before the input handles it. Call preventDefault() to handle the key yourself.                                                                                         |
+| `onBlur`           | `(e: React.FocusEvent<HTMLDivElement>) => void`      | —                        | The input lost focus. Check relatedTarget to see where focus went.                                                                                                                        |
+| `onRawPaste`       | `(e: React.ClipboardEvent<HTMLDivElement>) => void`  | —                        | A paste is starting, before the clipboard is read. Call preventDefault() to handle the paste yourself.                                                                                    |
+| `onChipClick`      | `(chip: ChipSegment) => void`                        | —                        | Called when a chip is clicked                                                                                                                                                             |
+| `onChipAdd`        | `(chip: ChipSegment) => void`                        | —                        | Called when a chip is added                                                                                                                                                               |
+| `onChipDelete`     | `(chip: ChipSegment) => void`                        | —                        | Called when a chip is deleted                                                                                                                                                             |
+| `onLinkClick`      | `(url: string) => void`                              | —                        | Called on Cmd/Ctrl+Click on a URL                                                                                                                                                         |
+| `onPaste`          | `(data) => void`                                     | —                        | Called after paste with segments and source                                                                                                                                               |
+| `onUndo`           | `(segments: Segment[]) => void`                      | —                        | Called after undo                                                                                                                                                                         |
+| `onRedo`           | `(segments: Segment[]) => void`                      | —                        | Called after redo                                                                                                                                                                         |
+| `minHeight`        | `number`                                             | `80`                     | Minimum height in pixels                                                                                                                                                                  |
+| `maxHeight`        | `number`                                             | —                        | Maximum height in pixels                                                                                                                                                                  |
+| `autoFocus`        | `boolean`                                            | `false`                  | Auto-focus on mount                                                                                                                                                                       |
+| `autoGrow`         | `boolean`                                            | `false`                  | Expand on focus, shrink on blur                                                                                                                                                           |
+| `maxLength`        | `number`                                             | —                        | Maximum number of characters when typing. Longer text is cut back to this length. Chips count as their trigger plus display text. Pasted text, setText() and appendText() are not capped. |
+| `submitOnEnter`    | `boolean`                                            | —                        | Whether Enter (without Shift) submits. When unset, Enter submits, except on touch devices, where it adds a line. Set true to submit everywhere, or false to always add a line.            |
+| `spellCheck`       | `boolean`                                            | —                        | Turn the browser spell check on or off.                                                                                                                                                   |
+| `aria-label`       | `string`                                             | `'Text input'`           | Accessible label                                                                                                                                                                          |
+| `aria-describedby` | `string`                                             | —                        | Id of the element that describes the input.                                                                                                                                               |
+| `data-test-id`     | `string`                                             | —                        | Test ID for e2e testing                                                                                                                                                                   |
+| `images`           | `PromptAreaImage[]`                                  | —                        | Image attachments to display                                                                                                                                                              |
+| `imagePosition`    | `'above' \| 'below'`                                 | `'above'`                | Image strip placement relative to the text                                                                                                                                                |
+| `onImagePaste`     | `(file: File) => void`                               | —                        | Called when an image is pasted                                                                                                                                                            |
+| `onFilesAdd`       | `(files: File[], source: 'drop' \| 'paste') => void` | —                        | Called with every dropped or pasted file, images included (replaces `onImagePaste`)                                                                                                       |
+| `dropLabel`        | `string`                                             | `'Drop files to attach'` | Text shown while files are dragged over the prompt area                                                                                                                                   |
+| `onImageRemove`    | `(image: PromptAreaImage) => void`                   | —                        | Called when an image's remove button is clicked                                                                                                                                           |
+| `onImageClick`     | `(image: PromptAreaImage) => void`                   | —                        | Called when an image thumbnail is clicked                                                                                                                                                 |
+| `files`            | `PromptAreaFile[]`                                   | —                        | File attachments to display                                                                                                                                                               |
+| `filePosition`     | `'above' \| 'below'`                                 | `'above'`                | File strip placement relative to the text                                                                                                                                                 |
+| `onFileRemove`     | `(file: PromptAreaFile) => void`                     | —                        | Called when a file's remove button is clicked                                                                                                                                             |
+| `onFileClick`      | `(file: PromptAreaFile) => void`                     | —                        | Called when a file attachment is clicked                                                                                                                                                  |
 
 ### `PromptAreaHandle` (ref)
 
@@ -230,30 +241,38 @@ const ref = useRef<PromptAreaHandle>(null)
 
 <PromptArea ref={ref} ... />
 
-ref.current.focus()          // Focus the editor
-ref.current.blur()           // Blur the editor
-ref.current.insertChip(chip) // Insert a chip at cursor position
-ref.current.getPlainText()   // Get plain text content
-ref.current.clear()          // Clear all content and undo history
+ref.current.focus()                   // Focus the editor
+ref.current.blur()                    // Blur the editor
+ref.current.insertChip(chip)          // Insert a chip at cursor position
+ref.current.getPlainText()            // Get plain text content
+ref.current.clear()                   // Clear all content and undo history
+ref.current.setText(text)             // Replace all content with plain text
+ref.current.appendText(text)          // Add plain text at the end and keep the chips
+ref.current.getCursorPosition()       // Caret position in plain-text characters, or null when there is none
+ref.current.setCursorPosition(offset) // Move the caret to a plain-text position
+ref.current.setCursorToEnd()          // Move the caret to the end
+ref.current.getSelection()            // Selection as plain-text positions, or null when there is none
+ref.current.setSelection(start, end)  // Select the text between two plain-text positions
 ```
 
 ### `TriggerConfig`
 
-| Field                | Type                                                                         | Description                                                                            |
-| -------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `char`               | `string`                                                                     | Trigger character (e.g., `'@'`, `'/'`, `'#'`)                                          |
-| `position`           | `'start' \| 'any'`                                                           | Where the trigger is valid                                                             |
-| `mode`               | `'dropdown' \| 'callback'`                                                   | Show dropdown or fire callback                                                         |
-| `onSearch`           | `(query, { signal }) => TriggerSuggestion[] \| Promise<TriggerSuggestion[]>` | Fetch suggestions (dropdown mode); `signal` aborts superseded searches                 |
-| `onSelect`           | `(suggestion) => string \| void`                                             | Customize chip display text                                                            |
-| `onActivate`         | `(context) => void`                                                          | Handler for callback mode                                                              |
-| `resolveOnSpace`     | `boolean`                                                                    | Auto-resolve on space (e.g., `#tag`)                                                   |
-| `chipStyle`          | `'pill' \| 'inline'`                                                         | Visual style for chips                                                                 |
-| `chipClassName`      | `string`                                                                     | CSS class for chips                                                                    |
-| `accessibilityLabel` | `string`                                                                     | ARIA label for the trigger                                                             |
-| `searchDebounceMs`   | `number`                                                                     | Debounce before `onSearch` (default `0`; first empty-query search is always immediate) |
-| `onSearchError`      | `(error: unknown) => void`                                                   | Called when `onSearch` rejects (non-abort errors)                                      |
-| `emptyMessage`       | `string`                                                                     | Dropdown message for empty results (popover hides if unset)                            |
+| Field                | Type                                                                         | Description                                                                                                                |
+| -------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `char`               | `string`                                                                     | Trigger character (e.g., `'@'`, `'/'`, `'#'`)                                                                              |
+| `position`           | `'start' \| 'any'`                                                           | Where the trigger is valid                                                                                                 |
+| `mode`               | `'dropdown' \| 'callback' \| 'launch'`                                       | Show a dropdown, call onActivate after the character is typed, or call it instead of typing the character (launch).        |
+| `onSearch`           | `(query, { signal }) => TriggerSuggestion[] \| Promise<TriggerSuggestion[]>` | Fetch suggestions (dropdown mode); `signal` aborts superseded searches                                                     |
+| `onSelect`           | `(suggestion) => string \| void`                                             | Customize chip display text                                                                                                |
+| `onActivate`         | `(context) => void`                                                          | Handler for callback mode                                                                                                  |
+| `resolveOnSpace`     | `boolean`                                                                    | Auto-resolve on space (e.g., `#tag`)                                                                                       |
+| `reopenOnChipClick`  | `boolean`                                                                    | In dropdown mode, clicking a chip opens its suggestions again, and picking one replaces the chip. onChipClick still fires. |
+| `chipStyle`          | `'pill' \| 'inline'`                                                         | Visual style for chips                                                                                                     |
+| `chipClassName`      | `string`                                                                     | CSS class for chips                                                                                                        |
+| `accessibilityLabel` | `string`                                                                     | ARIA label for the trigger                                                                                                 |
+| `searchDebounceMs`   | `number`                                                                     | Debounce before `onSearch` (default `0`; first empty-query search is always immediate)                                     |
+| `onSearchError`      | `(error: unknown) => void`                                                   | Called when `onSearch` rejects (non-abort errors)                                                                          |
+| `emptyMessage`       | `string`                                                                     | Dropdown message for empty results (popover hides if unset)                                                                |
 
 ### `Segment`
 

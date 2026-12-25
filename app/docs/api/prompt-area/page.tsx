@@ -7,7 +7,7 @@ const SITE_URL = 'https://prompt-area.com'
 export const metadata: Metadata = {
   title: 'PromptArea Props',
   description:
-    'Full prop reference for the PromptArea component — value/onChange, triggers, placeholder, markdown, attachments, sizing, and the full event callback surface.',
+    'Full prop reference for the PromptArea component — value/onChange, triggers, placeholder, markdown, attachments, sizing, event callbacks, trigger options, and ref methods.',
   alternates: { canonical: `${SITE_URL}/docs/api/prompt-area` },
 }
 
@@ -92,6 +92,12 @@ export default function PromptAreaApiPage() {
           },
           { name: 'maxHeight', type: 'number', description: 'Maximum height in pixels.' },
           {
+            name: 'maxLength',
+            type: 'number',
+            description:
+              'Maximum number of characters when typing. Longer text is cut back to this length. Chips count as their trigger plus display text. Pasted text, setText() and appendText() are not capped.',
+          },
+          {
             name: 'autoGrow',
             type: 'boolean',
             default: 'false',
@@ -99,6 +105,17 @@ export default function PromptAreaApiPage() {
           },
           { name: 'autoFocus', type: 'boolean', description: 'Auto-focus on mount.' },
           { name: "'aria-label'", type: 'string', description: 'Accessible label for the input.' },
+          {
+            name: "'aria-describedby'",
+            type: 'string',
+            description: 'Id of the element that describes the input.',
+          },
+          {
+            name: 'spellCheck',
+            type: 'boolean',
+            description: 'Turn the browser spell check on or off.',
+          },
+          { name: "'data-test-id'", type: 'string', description: 'Test ID for end-to-end tests.' },
         ]}
       />
 
@@ -109,6 +126,23 @@ export default function PromptAreaApiPage() {
             name: 'onSubmit',
             type: '(segments: Segment[]) => void',
             description: 'Enter pressed without Shift.',
+          },
+          {
+            name: 'submitOnEnter',
+            type: 'boolean',
+            description:
+              'Whether Enter (without Shift) submits. When unset, Enter submits, except on touch devices, where it adds a line. Set true to submit everywhere, or false to always add a line.',
+          },
+          {
+            name: 'onKeyDown',
+            type: '(e: React.KeyboardEvent<HTMLDivElement>) => void',
+            description:
+              'A key was pressed, before the input handles it. Call preventDefault() to handle the key yourself.',
+          },
+          {
+            name: 'onBlur',
+            type: '(e: React.FocusEvent<HTMLDivElement>) => void',
+            description: 'The input lost focus. Check relatedTarget to see where focus went.',
           },
           { name: 'onEscape', type: '() => void', description: 'Escape pressed.' },
           {
@@ -136,6 +170,12 @@ export default function PromptAreaApiPage() {
             type: '(data: { segments; source }) => void',
             description:
               "Content pasted; source is 'internal' for chips copied on this page, otherwise 'external'.",
+          },
+          {
+            name: 'onRawPaste',
+            type: '(e: React.ClipboardEvent<HTMLDivElement>) => void',
+            description:
+              'A paste is starting, before the clipboard is read. Call preventDefault() to handle the paste yourself.',
           },
           {
             name: 'onUndo / onRedo',
@@ -189,6 +229,105 @@ export default function PromptAreaApiPage() {
             type: '(item) => void',
             description: 'The remove button on an attachment was clicked.',
           },
+          {
+            name: 'onImageClick / onFileClick',
+            type: '(item) => void',
+            description: 'An attachment was clicked.',
+          },
+        ]}
+      />
+
+      <DocsH2 id="trigger-config">Trigger options</DocsH2>
+      <DocsP>
+        Each entry of <code className="font-mono">triggers</code> is a{' '}
+        <code className="font-mono">TriggerConfig</code>. The{' '}
+        <Link
+          href="/docs/api/hooks"
+          className="text-foreground font-medium underline underline-offset-4">
+          trigger presets
+        </Link>{' '}
+        accept the same options.
+      </DocsP>
+      <PropTable
+        rows={[
+          {
+            name: 'char',
+            type: 'string',
+            description: 'The trigger character, such as @, / or #.',
+          },
+          {
+            name: 'position',
+            type: "'start' | 'any'",
+            description: 'Only at the start of a line, or after any space.',
+          },
+          {
+            name: 'mode',
+            type: "'dropdown' | 'callback' | 'launch'",
+            description:
+              'Show a dropdown, call onActivate after the character is typed, or call it instead of typing the character (launch).',
+          },
+          {
+            name: 'onSearch',
+            type: '(query, { signal }) => TriggerSuggestion[] | Promise<TriggerSuggestion[]>',
+            description:
+              'Return the suggestions for the typed text. The signal aborts when a newer search starts.',
+          },
+          {
+            name: 'onSelect',
+            type: '(suggestion) => string | void',
+            description:
+              'A suggestion was selected. Return the text to show in the chip, or nothing to use its label.',
+          },
+          {
+            name: 'onActivate',
+            type: '(context) => void',
+            description: 'The trigger was activated, in callback and launch modes.',
+          },
+          {
+            name: 'resolveOnSpace',
+            type: 'boolean',
+            description:
+              'Turn the typed text into a chip when space is pressed. Backspace reverts it.',
+          },
+          {
+            name: 'reopenOnChipClick',
+            type: 'boolean',
+            description:
+              'In dropdown mode, clicking a chip opens its suggestions again, and picking one replaces the chip. onChipClick still fires.',
+          },
+          {
+            name: 'chipStyle',
+            type: "'pill' | 'inline'",
+            default: "'pill'",
+            description: 'Show chips as pills or as bold text.',
+          },
+          {
+            name: 'chipClassName',
+            type: 'string',
+            description: 'CSS class for the chips of this trigger.',
+          },
+          {
+            name: 'accessibilityLabel',
+            type: 'string',
+            description: 'Label for assistive technology, such as "mention".',
+          },
+          {
+            name: 'searchDebounceMs',
+            type: 'number',
+            default: '0',
+            description:
+              'Wait this long before calling onSearch. The first search, with no text yet, is immediate.',
+          },
+          {
+            name: 'onSearchError',
+            type: '(error: unknown) => void',
+            description: 'A search failed.',
+          },
+          {
+            name: 'emptyMessage',
+            type: 'string',
+            description: 'Shown when there are no suggestions. Without it, the list hides.',
+          },
         ]}
       />
 
@@ -207,6 +346,43 @@ export default function PromptAreaApiPage() {
           },
           { name: 'getPlainText()', type: '() => string', description: 'Current plain text.' },
           { name: 'clear()', type: '() => void', description: 'Clear all content.' },
+          {
+            name: 'setText()',
+            type: '(text: string) => void',
+            description:
+              'Replace all content with plain text. Chips are removed, the caret moves to the end, and undo works.',
+          },
+          {
+            name: 'appendText()',
+            type: '(text: string) => void',
+            description:
+              'Add plain text at the end and keep the chips. The caret moves to the end, and undo works.',
+          },
+          {
+            name: 'getCursorPosition()',
+            type: '() => number | null',
+            description: 'Caret position in plain-text characters, or null when there is none.',
+          },
+          {
+            name: 'setCursorPosition()',
+            type: '(offset: number) => void',
+            description: 'Move the caret to a plain-text position.',
+          },
+          {
+            name: 'setCursorToEnd()',
+            type: '() => void',
+            description: 'Move the caret to the end.',
+          },
+          {
+            name: 'getSelection()',
+            type: '() => { start: number; end: number } | null',
+            description: 'Selection as plain-text positions, or null when there is none.',
+          },
+          {
+            name: 'setSelection()',
+            type: '(start: number, end: number) => void',
+            description: 'Select the text between two plain-text positions.',
+          },
         ]}
       />
     </>

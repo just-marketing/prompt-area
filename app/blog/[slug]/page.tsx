@@ -146,7 +146,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
         <h2 className="text-lg font-semibold">Build it with Prompt Area</h2>
         <p className="text-muted-foreground text-sm leading-relaxed">
           A zero-dependency React chat input with @mentions, /commands, #tags, and file attachments
-          — installed from the shadcn registry.
+          — installed from npm or the shadcn registry.
         </p>
         <div className="flex flex-wrap gap-3">
           <Link

@@ -280,7 +280,7 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
       <section className="bg-muted/30 flex flex-col gap-4 rounded-xl border p-6">
         <h2 className="text-lg font-semibold">Try Prompt Area</h2>
         <p className="text-muted-foreground text-sm leading-relaxed">
-          Install the shadcn registry component and drop a production-grade chat input into your
+          Install from npm or the shadcn registry and drop a production-grade chat input into your
           app.
         </p>
         <code className="bg-background text-foreground overflow-x-auto rounded-md border px-3 py-2 font-mono text-xs">

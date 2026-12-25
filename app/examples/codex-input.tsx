@@ -18,6 +18,7 @@ import {
   PromptArea,
   ActionBar,
   isSegmentsEmpty,
+  usePromptHistory,
   type ChipSegment,
   type Segment,
   type TriggerConfig,
@@ -165,6 +166,12 @@ export function CodexInputExample({
 } = {}) {
   const { segments, setSegments, files, setFiles, submitted, promptRef, submit, reset } =
     useSubmittablePrompt<PromptAreaFile>({ initialSegments, initialFiles })
+  const history = usePromptHistory({ ref: promptRef, value: segments, onChange: setSegments })
+
+  const send = (segs: Segment[]) => {
+    history.add(segs)
+    submit(segs)
+  }
 
   const [permission, setPermission] = useState<Permission>(PERMISSIONS[0])
   const [model, setModel] = useState<Model>(MODELS[0])
@@ -211,7 +218,8 @@ export function CodexInputExample({
               onChange={setSegments}
               triggers={triggers}
               placeholder="Do anything"
-              onSubmit={submit}
+              onSubmit={send}
+              onKeyDown={history.onKeyDown}
               onChipClick={onChipClick}
               markdown={markdown}
               autoGrow
@@ -219,6 +227,17 @@ export function CodexInputExample({
               maxHeight={280}
               files={files}
               filePosition="above"
+              onFilesAdd={(added) =>
+                setFiles((prev) => [
+                  ...prev,
+                  ...added.map(({ name, size, type }) => ({
+                    id: crypto.randomUUID(),
+                    name,
+                    size,
+                    type,
+                  })),
+                ])
+              }
               onFileRemove={(f) => setFiles((prev) => prev.filter((x) => x.id !== f.id))}
             />
             <ActionBar
@@ -275,7 +294,7 @@ export function CodexInputExample({
 
                   <button
                     type="button"
-                    onClick={() => submit(segments)}
+                    onClick={() => send(segments)}
                     disabled={isEmpty}
                     className="flex size-8 items-center justify-center rounded-full bg-black text-white transition-colors hover:bg-[#1a1a1a] disabled:cursor-not-allowed disabled:bg-[#dadada] disabled:text-[#7a7a7a] dark:bg-white dark:text-black dark:hover:bg-neutral-200 dark:disabled:bg-[#969696] dark:disabled:text-[#2d2d2d]"
                     aria-label="Send message">
@@ -347,7 +366,8 @@ import { Plus, Hand, Zap, Mic, ArrowUp, ChevronDown, FolderGit2, Laptop, GitBran
 import { cn } from '@/lib/utils'
 import { PromptArea } from '@/components/prompt-area'
 import { ActionBar } from '@/components/action-bar'
-import type { Segment, PromptAreaHandle } from '@/components/types'
+import { usePromptHistory } from '@/components/use-prompt-history'
+import type { Segment, PromptAreaFile, PromptAreaHandle } from '@/components/types'
 
 const TOOLBAR_PILL = 'text-[#8f9091] hover:bg-accent hover:text-foreground dark:text-muted-foreground flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[13px] transition-colors'
 const ICON_BTN = 'text-[#8f9091] hover:bg-accent hover:text-foreground dark:text-muted-foreground flex size-8 items-center justify-center rounded-full transition-colors'
@@ -357,19 +377,24 @@ const MENU_ITEM = 'flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-le
 
 function CodexInputExample() {
   const [segments, setSegments] = useState<Segment[]>([])
+  const [files, setFiles] = useState<PromptAreaFile[]>([])
   // Snapshot of the last submission so Reset can restore it for another send.
   const [submitted, setSubmitted] = useState<Segment[] | null>(null)
   const [model, setModel] = useState({ version: '6 Astra', effort: 'Extra High' })
   const [openMenu, setOpenMenu] = useState<string | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const promptRef = useRef<PromptAreaHandle>(null)
+  // ArrowUp in an empty input brings back earlier prompts.
+  const history = usePromptHistory({ ref: promptRef, value: segments, onChange: setSegments })
   const toggleMenu = (id: string) => setOpenMenu((cur) => (cur === id ? null : id))
 
   const submit = (segs: Segment[]) => {
     if (!segs.length) return
+    history.add(segs)
     setSubmitted(segs)
     promptRef.current?.clear()
     setSegments([])
+    setFiles([])
   }
   const reset = () => {
     if (submitted) setSegments(submitted)
@@ -400,10 +425,19 @@ function CodexInputExample() {
             onChange={setSegments}
             placeholder="Do anything"
             onSubmit={submit}
+            onKeyDown={history.onKeyDown}
             markdown
             autoGrow
             minHeight={40}
             maxHeight={280}
+            files={files}
+            onFilesAdd={(added) =>
+              setFiles((prev) => [
+                ...prev,
+                ...added.map(({ name, size, type }) => ({ id: crypto.randomUUID(), name, size, type })),
+              ])
+            }
+            onFileRemove={(f) => setFiles((prev) => prev.filter((x) => x.id !== f.id))}
           />
           <ActionBar
             className="flex-wrap gap-y-2 pt-2"
