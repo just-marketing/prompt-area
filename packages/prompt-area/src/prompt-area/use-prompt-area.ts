@@ -145,6 +145,19 @@ const NO_SEARCH: UseTriggerSearchReturn = {
 /** Stands in for the search of the `suggestions` feature. */
 const useNoSearch = () => NO_SEARCH
 
+/**
+ * Cuts `segments` back to `maxLength`. A chip can be past it, because picking one
+ * is not capped. Typing must not take it away, so then the new text is refused by
+ * returning `previous`. An edit that made the text shorter is kept as it is.
+ */
+function capSegments(segments: Segment[], maxLength: number, previous: Segment[]): Segment[] {
+  const capped = truncateSegmentsToLength(segments, maxLength)
+  const countChips = (all: Segment[]) => all.filter(({ type }) => type === 'chip').length
+  if (countChips(capped) === countChips(segments)) return capped
+  const lengthOf = (all: Segment[]) => segmentsToPlainText(all).length
+  return lengthOf(segments) > lengthOf(previous) ? previous : segments
+}
+
 // ---------------------------------------------------------------------------
 // Single-pass editor scan (typing hot path)
 // ---------------------------------------------------------------------------
@@ -823,7 +836,8 @@ export function usePromptAreaCore(
       imeDirty.current = true
       // Also stored as lastRenderedValue so a controlled consumer echoing it back does not re-render and kill the composition.
       const segments = readSegmentsFromDOM()
-      const emitted = maxLength != null ? truncateSegmentsToLength(segments, maxLength) : segments
+      const previous = compositionBaseState.current ?? lastRenderedValue.current
+      const emitted = maxLength != null ? capSegments(segments, maxLength, previous) : segments
       lastRenderedValue.current = emitted
       onChange(emitted)
       return
@@ -898,19 +912,16 @@ export function usePromptAreaCore(
     // implementation did.
     if (maxLength != null && plainText.length > maxLength) {
       const caret = domNormalized ? getCursorOffset(editor) : savedCursorOffset
-      const capped = truncateSegmentsToLength(segments, maxLength)
-      const countChips = (all: Segment[]) => all.filter((segment) => segment.type === 'chip').length
-      if (countChips(capped) === countChips(segments)) {
-        replaceContent(capped, Math.min(caret ?? maxLength, maxLength))
-        return
-      }
-      // A chip can be past the cap, because picking one is not capped. Typing
-      // must not take it away, so refuse the new text. Deleting is fine.
       const previous =
         compositionBaseState.current ?? afterComposition?.base ?? lastRenderedValue.current
-      const added = plainText.length - segmentsToPlainText(previous).length
-      if (added > 0) {
-        replaceContent(previous, Math.max(0, (caret ?? 0) - added))
+      const capped = capSegments(segments, maxLength, previous)
+      if (capped !== segments) {
+        const added = plainText.length - segmentsToPlainText(previous).length
+        const cursor =
+          capped === previous
+            ? Math.max(0, (caret ?? 0) - added)
+            : Math.min(caret ?? maxLength, maxLength)
+        replaceContent(capped, cursor)
         return
       }
     }

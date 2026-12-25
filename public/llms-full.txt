@@ -258,7 +258,7 @@ function MentionsExample() {
 | `maxHeight`    | `number`                        | -              | Maximum height in pixels                    |
 | `autoFocus`    | `boolean`                       | `false`        | Auto-focus on mount                         |
 | `autoGrow`     | `boolean`                       | `false`        | Expand on focus, shrink on blur             |
-| `maxLength` | `number` | - | Maximum number of characters when typing. Longer text is cut back to this length. Chips count as their trigger plus display text. Pasted text, setText() and appendText() are not capped. |
+| `maxLength` | `number` | - | Maximum number of characters when typing. Longer text is cut back to this length. Chips count as their trigger plus display text. Picked suggestions, pasted text, setText() and appendText() are not capped. While a chip is past the limit, nothing more can be typed. |
 | `submitOnEnter` | `boolean` | - | Whether Enter (without Shift) submits. When unset, Enter submits, except on touch devices, where it adds a line. Set true to submit everywhere, or false to always add a line. |
 | `spellCheck` | `boolean` | - | Turn the browser spell check on or off. |
 | `aria-label`   | `string`                        | `'Text input'` | Accessible label                            |
