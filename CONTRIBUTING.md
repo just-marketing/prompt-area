@@ -80,6 +80,8 @@ events made up by a script differently. Every test also fails when the page logs
 model. A failure prints the keys and repeats with the same seed.
 
 To check every page of the website, run `pnpm build && pnpm test:site`.
+`pnpm test` also compiles the code shown with each example, so a sample has to work when
+someone copies it.
 
 A pre-commit hook (via Lefthook) will automatically lint and format staged files.
 

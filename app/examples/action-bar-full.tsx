@@ -222,10 +222,32 @@ import { PromptArea } from '@/components/prompt-area'
 import { ActionBar } from '@/components/action-bar'
 import type { Segment, TriggerConfig, PromptAreaHandle } from '@/components/types'
 
+const USERS = [
+  { value: 'copywriter', label: 'Copywriter', description: 'Ad copy & content' },
+  { value: 'strategist', label: 'Strategist', description: 'Campaign planning' },
+  { value: 'analyst', label: 'Analyst', description: 'Performance insights' },
+]
+
+const COMMANDS = [
+  { value: 'deep-research', label: 'deep-research', description: 'Research a topic in depth' },
+  { value: 'summarize', label: 'summarize', description: 'Summarize the conversation' },
+  { value: 'create-slides', label: 'create-slides', description: 'Generate a slide deck' },
+]
+
+const TAGS = [
+  { value: 'campaign', label: 'campaign' },
+  { value: 'lead-gen', label: 'lead-gen' },
+  { value: 'conversion', label: 'conversion' },
+]
+
+// Suggestions whose label contains the typed text.
+const matching = <T extends { label: string }>(items: T[], query: string) =>
+  items.filter(({ label }) => label.toLowerCase().includes(query.toLowerCase()))
+
 const triggers: TriggerConfig[] = [
-  { char: '@', position: 'any', mode: 'dropdown', onSearch: (q) => USERS.filter(...) },
-  { char: '/', position: 'start', mode: 'dropdown', chipStyle: 'inline', onSearch: (q) => COMMANDS.filter(...) },
-  { char: '#', position: 'any', mode: 'dropdown', resolveOnSpace: true, onSearch: (q) => TAGS.filter(...) },
+  { char: '@', position: 'any', mode: 'dropdown', onSearch: (q) => matching(USERS, q) },
+  { char: '/', position: 'start', mode: 'dropdown', chipStyle: 'inline', onSearch: (q) => matching(COMMANDS, q) },
+  { char: '#', position: 'any', mode: 'dropdown', resolveOnSpace: true, onSearch: (q) => matching(TAGS, q) },
 ]
 
 function ActionBarFullExample() {

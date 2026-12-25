@@ -647,7 +647,7 @@ function ModelMenu({
         <ModelGlyph id={m.id} className="size-5 shrink-0" />
         <span className="min-w-0 flex-1">
           <span className="block font-medium text-[#1a2b32] dark:text-[#e6eef1]">{m.name}</span>
-          <span className="block text-[13px] text-[#68787f] dark:text-[#86979f]">{m.desc}</span>
+          <span className="block text-[13px] text-[#5f6f76] dark:text-[#899aa2]">{m.desc}</span>
         </span>
         {active && <Check className="size-4 shrink-0" style={{ color: BRAND_SOFT }} />}
       </button>
@@ -671,7 +671,7 @@ function ModelMenu({
         <ChevronDown className="size-3.5 shrink-0 opacity-70" />
       </button>
       {open && (
-        <div role="menu" className={cn(MENU, 'right-0 bottom-full mb-2 w-[280px]')}>
+        <div role="menu" className={cn(MENU, '-right-1 bottom-full mb-2 w-[280px] sm:right-0')}>
           <div className="px-3 pt-1 pb-1.5 text-[11px] font-semibold tracking-wider text-[#68787e] uppercase dark:text-[#7f939b]">
             Models
           </div>
@@ -685,7 +685,7 @@ function ModelMenu({
           <button
             type="button"
             aria-expanded={advancedOpen}
-            className={cn(ROW, SUB_TRIGGER, 'text-[#68787f] dark:text-[#86979f]')}
+            className={cn(ROW, SUB_TRIGGER, 'text-[#5f6f76] dark:text-[#899aa2]')}
             onClick={() => setAdvancedOpen((v) => !v)}>
             Advanced
             <ChevronDown
