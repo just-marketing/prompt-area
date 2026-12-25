@@ -132,6 +132,20 @@ test.describe('the queue', () => {
   })
 })
 
+test('a double click on the send button sends once and lets the answer go on', async ({
+  ask,
+  editor,
+  page,
+}) => {
+  await ask()
+  await editor.type('first')
+  await page.getByRole('button', { name: 'Send message' }).dblclick()
+  await editor.expectCalls('send', ['first'])
+  await editor.expectCalls('stop', [])
+  await page.getByRole('button', { name: 'Stop answering' }).click()
+  await editor.expectCalls('stop', [undefined])
+})
+
 test.describe('blanks', () => {
   const template = 'Write to {{name}} about {{topic}}.'
   const selected = (editor: Editor) => editor.page.evaluate(() => getSelection()?.toString())
@@ -324,6 +338,24 @@ test.describe('a request', () => {
     await editor.expectText('I have none')
     await editor.expectCalls('skip', ['images'])
   })
+})
+
+test('long words in a question or a request stay inside a narrow screen', async ({ ask, page }) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  const long = `https://example.com/${'a'.repeat(150)}`
+  const options = [{ value: 'long', label: long, description: long }]
+  const expectToFit = async (name: string) => {
+    await expect(page.getByRole('group', { name })).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  }
+  await ask({ question: { text: `Open ${long}`, options } })
+  await expectToFit('Open')
+  await ask({
+    requests: [
+      { id: 'long', type: 'file', question: `Read ${long}`, description: long, options, max: 2 },
+    ],
+  })
+  await expectToFit('Read')
 })
 
 test.describe('dictation', () => {

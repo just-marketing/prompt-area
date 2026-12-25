@@ -179,7 +179,7 @@ export function PromptQuestion<Option extends QuestionOption = QuestionOption>({
       role="group"
       aria-labelledby={id}
       className={cn(
-        'prompt-question border-border bg-background text-foreground mb-2 rounded-xl border p-2 text-sm shadow-xs',
+        'prompt-question border-border bg-background text-foreground mb-2 rounded-xl border p-2 text-sm [overflow-wrap:anywhere] shadow-xs',
         className,
       )}>
       <div className="flex items-start gap-2 px-2 pt-1 pb-1.5">

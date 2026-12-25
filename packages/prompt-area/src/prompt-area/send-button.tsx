@@ -41,7 +41,8 @@ export function SendButton({
       {canStop && (
         <button
           type="button"
-          onClick={onStop}
+          // The second click of a double click on send lands here.
+          onClick={(e) => e.detail < 2 && onStop()}
           className={cn(
             'prompt-area-button',
             buttonClass,
