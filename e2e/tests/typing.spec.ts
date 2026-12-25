@@ -126,6 +126,20 @@ test.describe('deleting', () => {
     await editor.press('ArrowLeft', 'Shift+ArrowUp', 'Shift+ArrowUp')
     await editor.expectTypingLandsAt('aaXc')
   })
+
+  for (const [name, value, keys, expected] of [
+    ['the last line', 'one\ntwo', ['Shift+Home'], 'one\nX'],
+    ['the last line below an empty line', 'one\n\ntwo', ['Shift+Home'], 'one\n\nX'],
+    ['a bold last line', 'one\n**two**', ['Shift+Home'], 'one\nX'],
+    ['the last two lines', 'one\ntwo\nsix', ['Shift+ArrowUp', 'Shift+Home'], 'one\nX'],
+    ['the last line and its line break', 'one\ntwo', ['Shift+Home', 'Shift+ArrowLeft'], 'oneX'],
+  ] as const) {
+    test(`typing replaces ${name}`, async ({ editor }) => {
+      await editor.start({ value: [text(value)] })
+      await editor.press(...keys)
+      await editor.expectTypingLandsAt(expected)
+    })
+  }
 })
 
 test.describe('moving the caret', () => {
