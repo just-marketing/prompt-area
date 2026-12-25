@@ -296,7 +296,7 @@ function ModelMenu({
                 )}
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium">{m.name}</span>
-                  <span className="block text-[13px] text-[#5e5e5e] dark:text-[#969ba1]">
+                  <span className="block text-[13px] text-[#5e5e5e] dark:text-[#9ca1a7]">
                     {m.desc}
                   </span>
                 </span>
@@ -313,7 +313,7 @@ function ModelMenu({
               className={cn(ROW, SUB_ROW, sub && 'bg-black/[0.05] dark:bg-white/[0.06]')}>
               <span className="flex flex-col">
                 Thinking level
-                <span className="text-[13px] text-[#5e5e5e] dark:text-[#969ba1]">
+                <span className="text-[13px] text-[#5e5e5e] dark:text-[#9ca1a7]">
                   {thinking.label}
                 </span>
               </span>
@@ -341,7 +341,7 @@ function ModelMenu({
                       )}
                       <span className="min-w-0 flex-1">
                         <span className="block font-medium">{t.label}</span>
-                        <span className="block text-[13px] text-[#5e5e5e] dark:text-[#969ba1]">
+                        <span className="block text-[13px] text-[#5e5e5e] dark:text-[#9ca1a7]">
                           {t.desc}
                         </span>
                       </span>
@@ -722,7 +722,7 @@ function GeminiInputExample() {
                       {active ? <Check className="size-[18px]" style={{ color: BLUE }} /> : <span className="size-[18px]" />}
                       <span className="min-w-0 flex-1">
                         <span className="block font-medium">{m.name}</span>
-                        <span className="block text-[13px] text-[#5e5e5e] dark:text-[#969ba1]">{m.desc}</span>
+                        <span className="block text-[13px] text-[#5e5e5e] dark:text-[#9ca1a7]">{m.desc}</span>
                       </span>
                     </button>
                   )
@@ -735,7 +735,7 @@ function GeminiInputExample() {
                   <button className={cn(ROW, 'justify-between', modelSub && 'bg-black/[0.05] dark:bg-white/[0.06]')}>
                     <span className="flex flex-col">
                       Thinking level
-                      <span className="text-[13px] text-[#5e5e5e] dark:text-[#969ba1]">{thinking.label}</span>
+                      <span className="text-[13px] text-[#5e5e5e] dark:text-[#9ca1a7]">{thinking.label}</span>
                     </span>
                     <ChevronRight className="size-4 text-[#9aa0a6]" />
                   </button>
@@ -748,7 +748,7 @@ function GeminiInputExample() {
                             {active ? <Check className="size-[18px]" style={{ color: BLUE }} /> : <span className="size-[18px]" />}
                             <span className="min-w-0 flex-1">
                               <span className="block font-medium">{t.label}</span>
-                              <span className="block text-[13px] text-[#5e5e5e] dark:text-[#969ba1]">{t.desc}</span>
+                              <span className="block text-[13px] text-[#5e5e5e] dark:text-[#9ca1a7]">{t.desc}</span>
                             </span>
                           </button>
                         )

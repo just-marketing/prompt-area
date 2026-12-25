@@ -113,14 +113,14 @@ function ModelItem({ row, onSelect }: { row: ModelRow; onSelect: () => void }) {
   return (
     <button type="button" role="menuitem" className={MENU_ITEM} onClick={onSelect}>
       <Icon className="size-4 shrink-0 text-[#6b6b66] dark:text-[#9a9b98]" />
-      <span className="min-w-0 flex-1 truncate text-[#767672] dark:text-[#93958e]">{row.name}</span>
+      <span className="min-w-0 flex-1 truncate text-[#6e6e6a] dark:text-[#93958e]">{row.name}</span>
       {row.badge && (
         <span
           className={cn(
             'rounded px-1 text-[11px] font-medium',
             row.badge === 'New'
-              ? 'text-[#128192] dark:text-[#20b8cd]'
-              : 'text-[#767672] dark:text-[#93958e]',
+              ? 'text-[#0f7585] dark:text-[#20b8cd]'
+              : 'text-[#6e6e6a] dark:text-[#93958e]',
           )}>
           {row.badge}
         </span>
@@ -703,9 +703,9 @@ function PerplexityInputExample() {
                       return (
                         <button key={row.id} className={MENU_ITEM} onClick={() => setOpenMenu(null)}>
                           <Icon className="size-4 text-[#6b6b66] dark:text-[#9a9b98]" />
-                          <span className="min-w-0 flex-1 truncate text-[#767672] dark:text-[#93958e]">{row.name}</span>
+                          <span className="min-w-0 flex-1 truncate text-[#6e6e6a] dark:text-[#93958e]">{row.name}</span>
                           {row.badge && (
-                            <span className={cn('rounded px-1 text-[11px] font-medium', row.badge === 'New' ? 'text-[#128192] dark:text-[#20b8cd]' : 'text-[#767672] dark:text-[#93958e]')}>{row.badge}</span>
+                            <span className={cn('rounded px-1 text-[11px] font-medium', row.badge === 'New' ? 'text-[#0f7585] dark:text-[#20b8cd]' : 'text-[#6e6e6a] dark:text-[#93958e]')}>{row.badge}</span>
                           )}
                           <Lock className="size-3.5 text-[#b4b4ae] dark:text-[#6a6c64]" />
                         </button>

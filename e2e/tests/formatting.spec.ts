@@ -152,3 +152,11 @@ test.describe('links', () => {
     await opened.close()
   })
 })
+
+test("the browser's own bold command adds no tags", async ({ editor, page }) => {
+  await editor.start({ value: [text('one two')] })
+  await editor.press('Shift+Home')
+  await page.evaluate(() => document.execCommand('bold'))
+  await editor.expectText('one two')
+  await expect(editor.box.locator('b, strong')).toHaveCount(0)
+})
