@@ -158,3 +158,34 @@ describe('CompactPromptArea', () => {
     expect(ref.current?.getPlainText()).toBe('')
   })
 })
+
+describe('CompactPromptArea while busy', () => {
+  const setup = (value: Segment[]) => {
+    const onStop = vi.fn()
+    const onSubmit = vi.fn()
+    render(
+      <CompactPromptArea
+        value={value}
+        onChange={() => {}}
+        busy
+        onStop={onStop}
+        onSubmit={onSubmit}
+      />,
+    )
+    return { onStop, onSubmit }
+  }
+
+  it('shows the stop button in place of the submit button when empty', () => {
+    const { onStop } = setup([])
+    fireEvent.click(screen.getByRole('button', { name: 'Stop answering' }))
+    expect(onStop).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('button', { name: 'Queue message' })).toBeNull()
+  })
+
+  it('shows both when there is a message to queue', () => {
+    const { onSubmit } = setup([{ type: 'text', text: 'next' }])
+    expect(screen.getByRole('button', { name: 'Stop answering' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Queue message' }))
+    expect(onSubmit).toHaveBeenCalledOnce()
+  })
+})

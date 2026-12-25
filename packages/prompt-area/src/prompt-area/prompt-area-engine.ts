@@ -427,6 +427,8 @@ export function replaceTextRange(
   for (const seg of segments) {
     const segStart = offset
     offset += segmentText(seg).length
+    // The range ended on a removed chip.
+    if (!isInsertion && segStart >= end) insertOnce()
 
     if (seg.type === 'chip') {
       // For insertion, insert before this chip if position matches

@@ -1,7 +1,7 @@
 'use client'
 
 import { cn } from '@/lib/utils'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type {
   Segment,
   TriggerConfig,
@@ -69,6 +69,7 @@ import {
 } from './cursor-helpers'
 import { usePromptAreaEvents, getHistoryShortcut } from './use-prompt-area-events'
 import type { UseTriggerSearchReturn } from './use-trigger-search'
+import { useIsomorphicLayoutEffect } from './use-isomorphic-layout-effect'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -142,9 +143,6 @@ const NO_SEARCH: UseTriggerSearchReturn = {
 }
 /** Stands in for the search of the `suggestions` feature. */
 const useNoSearch = () => NO_SEARCH
-
-/** `useLayoutEffect`, minus the warning React 18 logs for it during SSR. */
-const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 // ---------------------------------------------------------------------------
 // Single-pass editor scan (typing hot path)
@@ -1639,6 +1637,7 @@ export function usePromptAreaCore(
     () => ({
       focus: () => editorRef.current?.focus(),
       blur: () => editorRef.current?.blur(),
+      getElement: () => editorRef.current,
       insertChip: (chip) => {
         const segments = readSegmentsFromDOM()
         const newChip: ChipSegment = { type: 'chip', ...chip }
@@ -1664,6 +1663,15 @@ export function usePromptAreaCore(
             ? [...segments.slice(0, -1), { type: 'text', text: last.text + text }]
             : [...segments, { type: 'text', text }]
         applySegments(next, segmentsToPlainText(next).length, segments)
+      },
+      replaceText: (start, end, text) => {
+        const segments = readSegmentsFromDOM()
+        const hasCaret = editorRef.current && getCursorOffset(editorRef.current) !== null
+        applySegments(
+          replaceTextRange(segments, start, end, text),
+          hasCaret ? start + text.length : undefined,
+          segments,
+        )
       },
       getCursorPosition: () => {
         const editor = editorRef.current

@@ -366,6 +366,8 @@ export type PromptAreaHandle = {
   focus: () => void
   /** Blur the editable area */
   blur: () => void
+  /** The editable element. Its content belongs to PromptArea: read it, don't change it. */
+  getElement: () => HTMLElement | null
   /** Insert a chip at the current cursor position */
   insertChip: (chip: Omit<ChipSegment, 'type'>) => void
   /** Get the current plain text (without chip markup) */
@@ -382,6 +384,12 @@ export type PromptAreaHandle = {
    * end. Not capped by `maxLength` (see its docs); undoable.
    */
   appendText: (text: string) => void
+  /**
+   * Replace the text between two plain-text offsets. A caret that is in the
+   * editor moves behind the new text; the focus stays where it is. Chips
+   * outside the range are preserved. Not capped by `maxLength`; undoable.
+   */
+  replaceText: (start: number, end: number, text: string) => void
   /** Caret offset in plain-text characters, or null when unavailable. */
   getCursorPosition: () => number | null
   /** Move the caret to a plain-text offset. */

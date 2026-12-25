@@ -31,6 +31,30 @@ export type { UsePromptHistoryOptions, PromptHistory } from './use-prompt-histor
 export { usePromptDraft } from './use-prompt-draft'
 export type { UsePromptDraftOptions } from './use-prompt-draft'
 
+export { usePromptQueue } from './use-prompt-queue'
+export type { QueuedPrompt, UsePromptQueueOptions, PromptQueueState } from './use-prompt-queue'
+export { PromptQueue } from './prompt-queue'
+export type { PromptQueueProps } from './prompt-queue'
+export { SendButton } from './send-button'
+export type { SendButtonProps } from './send-button'
+
+export { usePromptBlanks } from './use-prompt-blanks'
+export type { PromptBlanks } from './use-prompt-blanks'
+
+export { usePromptQuestion, PromptQuestion } from './prompt-question'
+export type {
+  QuestionOption,
+  UsePromptQuestionOptions,
+  PromptQuestionState,
+  PromptQuestionProps,
+} from './prompt-question'
+
+export { usePromptDictation } from './use-prompt-dictation'
+export type { UsePromptDictationOptions, PromptDictation } from './use-prompt-dictation'
+export type { DictationEngine, DictationEvents } from './browser-dictation'
+export { DictationControls } from './dictation-controls'
+export type { DictationControlsProps } from './dictation-controls'
+
 export { pasteLongTextAsFile } from './long-paste'
 export type { LongPasteOptions } from './long-paste'
 
