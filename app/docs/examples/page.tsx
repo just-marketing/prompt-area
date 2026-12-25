@@ -33,7 +33,7 @@ const EXAMPLES = [
     href: '/docs/examples/ai-chat',
     title: 'AI Chat',
     description:
-      'A message queue with stop, prompts with blanks, questions from the AI, and dictation.',
+      'A message queue with stop, prompts with blanks, questions from the AI, requests for files and other input, and dictation.',
   },
   {
     href: '/docs/examples/dx-helpers',

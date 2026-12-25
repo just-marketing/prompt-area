@@ -190,6 +190,7 @@ How Prompt Area stacks up against popular alternatives:
 - **Message queue** — `usePromptQueue()` lines up messages sent while the AI answers, with a stop button
 - **Prompts with blanks** — `usePromptBlanks()` turns `{{name}}` into blanks to fill in, with Tab to the next
 - **Questions from the AI** — `<PromptQuestion>` offers answers above the input, picked with a number key
+- **Requests for input** — `usePromptRequest()` lets the AI ask for text, links, choices, images, videos and other files
 - **Dictation** — `usePromptDictation()` types what the person says at the caret
 - **Undo/redo** — Full history with debounced snapshots
 - **Copy/paste** — Keeps chips and their data between Prompt Areas on the same page, pastes as plain text elsewhere, and auto-resolves triggers in pasted text
@@ -458,6 +459,31 @@ return (
   </>
 )
 ```
+
+`usePromptRequest()` and `<PromptRequest>` let the AI ask for words, a link, a choice, images, videos, audio or other files. The person answers with the input itself, and only what fits is accepted:
+
+```tsx
+import { PromptRequest, usePromptRequest } from '@/components/prompt-request'
+
+// request: { id: 'call_1', type: 'image', question: 'Which photos should I use?', max: 4 } or null
+const { card, area, submit, canSubmit } = usePromptRequest(bind, {
+  request,
+  attachments: files,
+  onFilesAdd: addFiles, // gets only the files that fit
+  onAnswer: ({ text, values }) => reply(request.id, { text, values, files }),
+  onSkip: () => reply(request.id, { skipped: true }), // optional
+})
+
+return (
+  <>
+    {card && <PromptRequest {...card} />}
+    <PromptArea {...bind} {...area} files={files} onSubmit={request ? submit : send} />
+    <SendButton onSend={request ? submit : send} empty={request ? !canSubmit : isEmpty} />
+  </>
+)
+```
+
+A request is plain JSON, so the arguments of a tool call can be one. See [AI Chat](https://prompt-area.com/docs/examples/ai-chat) for a tool definition.
 
 `usePromptDictation()` and `<DictationControls>` type what the person says at the caret:
 

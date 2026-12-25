@@ -25,6 +25,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - **Questions from the AI.** `usePromptQuestion` and `PromptQuestion` show a question
   above the input, answered with a number key, the arrow keys, a click or other text.
   With `onSkip`, people can close it with an X button or Escape.
+- **Requests for input.** `usePromptRequest` and `PromptRequest` let the AI ask for words,
+  a link, one or more choices, images, videos, audio or other files. The person answers in
+  the input, and only what fits the request is accepted. `usePromptQuestion` takes `picked`
+  for questions with several answers.
+- `CompactPromptArea` has `canSubmitEmpty`, to send files without text.
 - **Dictation.** `usePromptDictation` and `DictationControls` type speech at the caret,
   with the browser's speech recognition or your own `engine`.
 - `CompactPromptArea` has `onKeyDown`, so `usePromptHistory` works with it.

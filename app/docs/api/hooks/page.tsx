@@ -332,6 +332,84 @@ const send = () => {
 />`}
       />
 
+      <DocsH2 id="use-prompt-request">usePromptRequest()</DocsH2>
+      <DocsP>
+        Lets the AI ask for words, a link, a choice, images, videos, audio or other files, with{' '}
+        <code className="font-mono">PromptRequest</code> above the input. The person answers with
+        the input itself: its text, its attachments and its send button. An option or other words
+        also answer a request for files, unless it is <code className="font-mono">required</code>.
+      </DocsP>
+      <CodeBlock
+        code={`const { card, area, submit, canSubmit } = usePromptRequest(bind, {
+  request, // { id: 'call_1', type: 'image', question: 'Which photos?', max: 4 } or null
+  attachments: files,
+  onFilesAdd: addFiles,
+  onAnswer: ({ text, values }) => reply(request.id, { text, values, files }),
+  onSkip: () => reply(request.id, { skipped: true }),
+})
+
+{card && <PromptRequest {...card} />}
+<PromptArea {...bind} {...area} files={files} onSubmit={request ? submit : send} />
+<SendButton
+  onSend={request ? submit : send}
+  empty={request ? !canSubmit : isEmpty}
+/>`}
+      />
+      <PropTable
+        rows={[
+          {
+            name: 'request',
+            type: 'InputRequest | null',
+            description:
+              'The open request: { id, type, question, description?, options?, multiple?, min?, max?, accept?, maxSize?, required? }. type is text, url, choice, image, video, audio or file.',
+          },
+          {
+            name: 'attachments',
+            type: '{ name?, type?, loading?, progress?, error? }[]',
+            description:
+              'What is attached to the prompt area: your files, images or both. Running and failed uploads hold the answer back.',
+          },
+          {
+            name: 'onFilesAdd',
+            type: '(files: File[]) => void',
+            description:
+              'Receives the added files that fit the request. Without it there is no button to add files.',
+          },
+          {
+            name: 'onAnswer',
+            type: '(answer, request) => void',
+            description:
+              'Called with an answer that fits: { text, segments, values }. values holds the picked options.',
+          },
+          {
+            name: 'onSkip',
+            type: '(request) => void',
+            description:
+              'Lets people skip requests that are not required, with the X button or Escape.',
+          },
+          {
+            name: 'validate',
+            type: '(answer, request) => string | undefined',
+            description:
+              'Your own check, for example for a number or a date. Return a message to refuse the answer.',
+          },
+          {
+            name: 'getMessage',
+            type: '(problem, request) => string',
+            description:
+              'Replaces the English messages. problem is accept, maxSize, max, min, url, uploading or failed.',
+          },
+        ]}
+      />
+      <DocsP>
+        <code className="font-mono">{'<PromptRequest>'}</code> takes{' '}
+        <code className="font-mono">addLabel</code> for the text of its button, and{' '}
+        <code className="font-mono">children</code> for other ways to answer, such as a date picker.
+        Give each request its own <code className="font-mono">id</code>. Add{' '}
+        <code className="font-mono">canSubmitEmpty</code> to{' '}
+        <code className="font-mono">CompactPromptArea</code> so that files can be sent without text.
+      </DocsP>
+
       <DocsH2 id="use-prompt-dictation">usePromptDictation()</DocsH2>
       <DocsP>
         Types what the person says at the caret, with{' '}
@@ -379,8 +457,10 @@ usePromptDictation(bind, { engine })`}
         <code className="font-mono">usePromptHistory</code>,{' '}
         <code className="font-mono">usePromptBlanks</code> and{' '}
         <code className="font-mono">usePromptQuestion</code> each return an{' '}
-        <code className="font-mono">onKeyDown</code>. To use several, call them one after another:
-        each skips a key that another has handled.
+        <code className="font-mono">onKeyDown</code>, and{' '}
+        <code className="font-mono">usePromptRequest</code> has it in{' '}
+        <code className="font-mono">area</code>. To use several, call them one after another: each
+        skips a key that another has handled.
       </DocsP>
 
       <DocsH2 id="file-helpers">File helpers</DocsH2>
