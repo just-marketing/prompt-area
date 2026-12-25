@@ -49,3 +49,8 @@ packages/*/dist/
 
 # example app build output
 examples/*/dist/
+
+# end-to-end tests
+e2e/harness/dist/
+test-results/
+playwright-report/

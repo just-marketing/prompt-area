@@ -79,6 +79,43 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium webkit
+      - name: Test every page of the website
+        run: pnpm test:site
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: website-test-report
+          path: playwright-report/
+
+  e2e:
+    name: Browser Tests (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    needs: [lint, typecheck, test]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Chromium, browsers: chromium, projects: --project=chromium }
+          - { name: Firefox, browsers: firefox, projects: --project=firefox }
+          - { name: WebKit, browsers: webkit, projects: --project=webkit }
+          - { name: React 18, browsers: chromium, projects: --project=react-18 }
+          - { name: Phones, browsers: chromium webkit, projects: --project=android --project=iphone }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps ${{ matrix.browsers }}
+      - run: pnpm test:e2e ${{ matrix.projects }}
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: browser-test-report-${{ matrix.name }}
+          path: playwright-report/
 
   registry-install-test:
     name: Registry Install Test

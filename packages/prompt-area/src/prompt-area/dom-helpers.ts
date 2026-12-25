@@ -393,6 +393,22 @@ export function appendSentinelIfNeeded(editor: HTMLElement): void {
 }
 
 /**
+ * When a key empties the last line, the browser fills it with a `<br>`
+ * (Firefox sometimes with a "\n") to keep it visible. That is the sentinel's
+ * job, so make it one: unmarked, it reads as one more newline.
+ */
+export function adoptFillerAsSentinel(editor: HTMLElement): void {
+  let last = editor.lastChild
+  if (!last?.previousSibling || !isBRElement(last.previousSibling)) return
+  if (last.nodeValue === '\n') {
+    const filler = document.createElement('br')
+    last.replaceWith(filler)
+    last = filler
+  }
+  if (isBRElement(last)) last.dataset.sentinel = 'true'
+}
+
+/**
  * Gives an undecorated editor that was edited in place (paste, cut) the node
  * shape a fresh render would have: single-line text nodes, complete chips and
  * `<br>`s, with a sentinel only after a trailing newline. Returns false,

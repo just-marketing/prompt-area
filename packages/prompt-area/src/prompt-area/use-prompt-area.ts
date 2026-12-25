@@ -46,6 +46,7 @@ import {
   writeChipData,
   chipDataEqual,
   updateChipDataInEditor,
+  adoptFillerAsSentinel,
   appendSentinelIfNeeded,
   restoreRenderedShape,
   getSelectionRange,
@@ -853,6 +854,8 @@ export function usePromptAreaCore(
       applySegments(segments, cursorPos)
       runTriggerDetection({ segments, plainText, cursorPos })
     }
+
+    adoptFillerAsSentinel(editor)
 
     // One snapshot of the selection, read BEFORE any DOM mutation below —
     // stripping the decoration elements detaches the selection's anchor node

@@ -408,6 +408,7 @@ This is a pnpm workspace: the `prompt-area` npm package lives in `packages/promp
 pnpm install            # Install dependencies (pnpm required)
 pnpm dev                # Start the docs site (Next.js + Turbopack)
 pnpm test               # Run tests (Vitest)
+pnpm test:e2e           # Run the browser tests (Playwright)
 pnpm lint               # Lint with ESLint
 pnpm typecheck          # Type-check the docs site
 pnpm build              # Production build of the docs site

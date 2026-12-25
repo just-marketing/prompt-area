@@ -10,11 +10,11 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
       <DocsMobileNav />
       <div className="mx-auto flex max-w-7xl gap-10 px-4 py-10 lg:gap-12 lg:px-6">
         {/* Left — grouped section nav */}
-        <aside className="hidden w-48 shrink-0 lg:block">
+        <div className="hidden w-48 shrink-0 lg:block">
           <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto">
             <DocsSidebar />
           </div>
-        </aside>
+        </div>
 
         {/* Center — article content */}
         <div className="min-w-0 flex-1 pb-12 lg:max-w-2xl">
@@ -26,11 +26,11 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
         </div>
 
         {/* Right — on this page */}
-        <aside className="hidden w-44 shrink-0 xl:block">
+        <div className="hidden w-44 shrink-0 xl:block">
           <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto">
             <TableOfContents />
           </div>
-        </aside>
+        </div>
       </div>
     </>
   )

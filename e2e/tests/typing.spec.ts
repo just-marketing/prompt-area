@@ -1,0 +1,291 @@
+import { chip, expect, test, text } from './editor'
+
+test.describe('typing', () => {
+  test('types on one line', async ({ editor }) => {
+    await editor.start()
+    await editor.type('The quick brown fox')
+    await editor.expectText('The quick brown fox')
+  })
+
+  test('types several lines, one of them empty', async ({ editor }) => {
+    await editor.start()
+    await editor.typeLines('one', 'two', '', 'three')
+    await editor.expectText('one\ntwo\n\nthree')
+  })
+
+  for (const [language, sample] of [
+    ['Bulgarian', 'Здравей, свят'],
+    ['Japanese', 'こんにちは世界'],
+    ['Arabic', 'مرحبا بالعالم'],
+    ['emoji', 'ok 👍🏽 👨‍👩‍👧 🇧🇬 done'],
+    ['accents', 'Ça va? Größe, naïve, żółć'],
+  ]) {
+    test(`takes ${language}`, async ({ editor, page }) => {
+      await editor.start()
+      await page.keyboard.insertText(sample)
+      await editor.expectText(sample)
+      await editor.expectTypingLandsAt(`${sample}X`)
+    })
+  }
+
+  test('keeps several spaces, also at the end', async ({ editor }) => {
+    await editor.start()
+    await editor.type('a   b  ')
+    await editor.expectText('a   b  ')
+  })
+
+  test('shows HTML as text', async ({ editor }) => {
+    await editor.start({ props: { markdown: false } })
+    await editor.type('<b>bold</b> & <br>')
+    await editor.expectText('<b>bold</b> & <br>')
+  })
+
+  test('inserts in the middle', async ({ editor }) => {
+    await editor.start()
+    await editor.type('helo')
+    await editor.press('ArrowLeft')
+    await editor.expectTypingLandsAt('hello', 'l')
+    expect(await editor.caret()).toBe(4)
+  })
+
+  test('starts a new line in the middle of a line', async ({ editor }) => {
+    await editor.start()
+    await editor.type('onetwo')
+    await editor.press('ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'Shift+Enter')
+    await editor.expectText('one\ntwo')
+    await editor.expectTypingLandsAt('one\nXtwo')
+  })
+})
+
+test.describe('deleting', () => {
+  test('Backspace joins two lines', async ({ editor }) => {
+    await editor.start({ value: [text('one\ntwo')] })
+    await editor.press('Home', 'Backspace')
+    await editor.expectText('onetwo')
+    await editor.expectTypingLandsAt('oneXtwo')
+  })
+
+  test('Delete joins two lines', async ({ editor }) => {
+    await editor.start({ value: [text('one\ntwo')] })
+    await editor.press('ArrowUp', 'End', 'Delete')
+    await editor.expectText('onetwo')
+    await editor.expectTypingLandsAt('oneXtwo')
+  })
+
+  test('Backspace removes an empty line', async ({ editor }) => {
+    await editor.start()
+    await editor.typeLines('one', '', '')
+    await editor.press('Backspace')
+    await editor.expectText('one\n')
+    await editor.expectTypingLandsAt('one\nX')
+  })
+
+  for (const [name, keys] of [
+    ['Backspace', ['Backspace']],
+    ['Delete', ['ArrowLeft', 'Delete']],
+  ] as const) {
+    test(`${name} empties the last line and keeps it`, async ({ editor }) => {
+      await editor.start({ value: [text('one\n2')] })
+      await editor.press(...keys)
+      await editor.expectText('one\n')
+      await editor.press('Enter')
+      await editor.expectCalls('submit', ['one\n'])
+    })
+  }
+
+  test('deletes a whole word', async ({ editor }) => {
+    await editor.start()
+    await editor.type('alpha beta gamma')
+    await editor.press('Control+Backspace')
+    await editor.expectText('alpha beta ')
+  })
+
+  test('selecting all and deleting brings the placeholder back', async ({ editor, page }) => {
+    await editor.start({ value: [text('one\n**two** '), chip('anna')] })
+    await expect(page.getByText('Ask anything')).toBeHidden()
+    await editor.press('ControlOrMeta+a', 'Backspace')
+    await editor.expectText('')
+    await expect(page.getByText('Ask anything')).toBeVisible()
+    await editor.expectTypingLandsAt('X')
+  })
+
+  test('typing replaces a selection over several lines', async ({ editor }) => {
+    await editor.start({ value: [text('aaa\nbbb\nccc')] })
+    await editor.press('ArrowLeft', 'Shift+ArrowUp', 'Shift+ArrowUp')
+    await editor.expectTypingLandsAt('aaXc')
+  })
+})
+
+test.describe('moving the caret', () => {
+  test('Home and End stay on the line', async ({ editor }) => {
+    await editor.start({ value: [text('one\ntwo\nthree')] })
+    await editor.press('ArrowUp', 'Home')
+    await editor.expectTypingLandsAt('one\nXtwo\nthree')
+    await editor.press('End')
+    await editor.expectTypingLandsAt('one\nXtwoY\nthree', 'Y')
+  })
+
+  test('up and down cross short and empty lines', async ({ editor }) => {
+    await editor.start({ value: [text('abcdef\nab\n\nabcdef')] })
+    const carets = []
+    for (const key of ['ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowDown']) {
+      await editor.press(key)
+      carets.push(await editor.caret())
+    }
+    expect(carets).toEqual([10, 9, 6, 9, 10, 17])
+  })
+
+  test('a click behind a line puts the caret at its end', async ({ editor }) => {
+    await editor.start({ value: [text('short\na longer line')] })
+    const box = (await editor.box.boundingBox())!
+    await editor.page.mouse.click(box.x + box.width - 10, box.y + 8)
+    await editor.expectTypingLandsAt('shortX\na longer line')
+  })
+
+  test('a double click selects a word', async ({ editor }) => {
+    await editor.start({ value: [text('some word here')] })
+    const word = await editor.box.evaluate((box) => {
+      const range = document.createRange()
+      range.setStart(box.firstChild!, 5)
+      range.setEnd(box.firstChild!, 9)
+      const { x, y, width, height } = range.getBoundingClientRect()
+      return { x: x + width / 2, y: y + height / 2 }
+    })
+    await editor.page.mouse.dblclick(word.x, word.y)
+    await editor.expectTypingLandsAt('some X here')
+  })
+
+  test('the caret is where it was after leaving and coming back', async ({
+    editor,
+    page,
+    browserName,
+  }) => {
+    test.fail(browserName === 'webkit', 'WebKit puts it at the start')
+    await editor.start({ value: [text('abc def')] })
+    await editor.press('ArrowLeft', 'ArrowLeft')
+    await page.evaluate(() => window.harness.handle?.blur())
+    await expect(editor.box).not.toBeFocused()
+    await page.evaluate(() => window.harness.handle?.focus())
+    await editor.expectTypingLandsAt('abc dXef')
+  })
+
+  test('Tab leaves the editor', async ({ editor, page }) => {
+    await editor.start({ value: [text('plain')] })
+    await editor.press('Tab')
+    await expect(page.getByLabel('Other field')).toBeFocused()
+    await editor.expectText('plain')
+  })
+})
+
+test.describe('sending', () => {
+  test('Enter sends and empties the editor', async ({ editor }) => {
+    await editor.start()
+    await editor.typeLines('one', 'two')
+    await editor.press('Enter')
+    await editor.expectText('')
+    await editor.expectCalls('submit', ['one\ntwo'])
+    await editor.expectTypingLandsAt('X')
+  })
+
+  test('Enter adds a line when submitOnEnter is off', async ({ editor }) => {
+    await editor.start({ props: { submitOnEnter: false } })
+    await editor.type('one')
+    await editor.press('Enter')
+    await editor.expectTypingLandsAt('one\nX')
+    await editor.expectCalls('submit', [])
+  })
+
+  test('Escape calls onEscape', async ({ editor }) => {
+    await editor.start({ value: [text('keep')] })
+    await editor.press('Escape')
+    await editor.expectCalls('escape', [undefined])
+    await editor.expectText('keep')
+  })
+})
+
+test.describe('limits and states', () => {
+  test('maxLength stops typing and keeps the caret', async ({ editor }) => {
+    await editor.start({ props: { maxLength: 5 } })
+    await editor.type('1234567')
+    await editor.expectText('12345')
+    await editor.press('ArrowLeft', 'ArrowLeft', 'Backspace')
+    await editor.expectTypingLandsAt('12X45')
+  })
+
+  test('maxLength does not cut an emoji in half', async ({ editor, page }) => {
+    await editor.start({ props: { maxLength: 5 } })
+    await editor.type('1234')
+    await page.keyboard.insertText('👍')
+    await editor.expectText('1234')
+  })
+
+  test('a disabled editor takes no input', async ({ editor }) => {
+    await editor.open({ value: [text('keep '), chip('anna')], props: { disabled: true } })
+    await editor.box.click({ force: true })
+    await editor.type('abc')
+    await editor.press('Backspace', 'Enter')
+    await editor.expectText('keep @anna')
+    await editor.expectCalls('submit', [])
+    await expect(editor.box).toHaveAttribute('aria-disabled', 'true')
+  })
+
+  test('works again after it was disabled', async ({ editor }) => {
+    await editor.start({ value: [text('ab')] })
+    await editor.setProps({ disabled: true })
+    await expect(editor.box).toHaveAttribute('contenteditable', 'false')
+    await editor.setProps({ disabled: false })
+    await editor.focusAtEnd()
+    await editor.expectTypingLandsAt('abX')
+  })
+
+  test('autoFocus puts the caret in the editor', async ({ editor }) => {
+    await editor.open({ props: { autoFocus: true } })
+    await expect(editor.box).toBeFocused()
+    await editor.expectTypingLandsAt('X')
+  })
+
+  test('works in strict mode', async ({ editor }) => {
+    await editor.start({ strict: true, props: { autoGrow: true } })
+    await editor.typeLines('- one', 'two **bold**')
+    await editor.expectText('• one\n• two **bold**')
+    await editor.press('ControlOrMeta+z')
+    await editor.expectText('• one\n• ')
+  })
+})
+
+test.describe('growing', () => {
+  const height = (editor: { box: import('@playwright/test').Locator }) =>
+    editor.box.evaluate((box) => box.getBoundingClientRect().height)
+
+  test('grows with the text, scrolls at the limit, shrinks on blur', async ({ editor, page }) => {
+    await editor.start({ props: { autoGrow: true, minHeight: 40, maxHeight: 150 } })
+    expect(await height(editor)).toBeCloseTo(40, 0)
+    await editor.typeLines('1', '2', '3', '4')
+    await expect.poll(() => height(editor)).toBeGreaterThan(80)
+    await editor.press('Shift+Enter')
+    await editor.typeLines('5', '6', '7', '8', '9', '10')
+    await expect.poll(() => height(editor)).toBeCloseTo(150, 0)
+    // The line being typed stays in view.
+    await expect.poll(() => editor.box.evaluate((box) => box.scrollTop)).toBeGreaterThan(20)
+    await page.getByLabel('Other field').focus()
+    await expect.poll(() => height(editor)).toBeCloseTo(40, 0)
+  })
+
+  test('shrinks when lines are deleted', async ({ editor }) => {
+    await editor.start({ props: { autoGrow: true, minHeight: 40 } })
+    await editor.typeLines('1', '2', '3', '4', '5', '6')
+    await expect.poll(() => height(editor)).toBeGreaterThan(120)
+    await editor.press('ControlOrMeta+a', 'Backspace')
+    await expect.poll(() => height(editor)).toBeCloseTo(40, 0)
+  })
+
+  test('wraps long words instead of widening', async ({ editor }) => {
+    await editor.start()
+    const before = await editor.box.evaluate((box) => box.clientWidth)
+    await editor.type('x'.repeat(200))
+    expect(await editor.box.evaluate((box) => [box.clientWidth, box.scrollWidth])).toEqual([
+      before,
+      before,
+    ])
+  })
+})
