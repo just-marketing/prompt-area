@@ -239,6 +239,19 @@ test.describe('limits and states', () => {
     await editor.expectTypingLandsAt('12X45')
   })
 
+  test('maxLength keeps a chip that is past it', async ({ editor }) => {
+    const value = [text('1234 '), chip('anna'), text(' ')]
+    await editor.start({ value, props: { maxLength: 6 } })
+    await editor.type('z')
+    await editor.expectText('1234 @anna ')
+    await editor.press('Backspace')
+    await editor.expectText('1234 @anna')
+    await editor.press('Backspace', 'Backspace')
+    await editor.expectText('1234')
+    await editor.type('5678')
+    await editor.expectText('123456')
+  })
+
   test('maxLength does not cut an emoji in half', async ({ editor, page }) => {
     await editor.start({ props: { maxLength: 5 } })
     await editor.type('1234')

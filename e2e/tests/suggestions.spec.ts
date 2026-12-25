@@ -215,6 +215,27 @@ test.describe('where the list opens', () => {
       }
     })
 
+  for (const zoom of ['0.8', '1.5']) {
+    test(`at the trigger on a page with a CSS zoom of ${zoom}`, async ({ editor, page }) => {
+      await editor.start()
+      await page.evaluate((value) => (document.documentElement.style.zoom = value), zoom)
+      const trigger = () =>
+        editor.box.evaluate((box) => {
+          const range = document.createRange()
+          range.selectNodeContents(box)
+          const { right, bottom } = range.getBoundingClientRect()
+          return { right, bottom }
+        })
+      await editor.type('hello ')
+      const before = await trigger()
+      await editor.type('@')
+      await expect(editor.options).toHaveCount(4)
+      const list = (await editor.list.boundingBox())!
+      expect(Math.abs(list.x - before.right)).toBeLessThan(8)
+      expect(Math.abs(list.y - before.bottom)).toBeLessThan(16)
+    })
+  }
+
   for (const around of ['dialog', 'clipping-dialog', 'scaled'] as const) {
     test(`next to the text, ${around}`, async ({ editor }) => {
       await editor.start({ around })
