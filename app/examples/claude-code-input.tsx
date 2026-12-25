@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   Cloud,
   Plus,
@@ -27,6 +27,7 @@ import {
 } from 'prompt-area'
 import { useSubmittablePrompt } from './use-submittable-prompt'
 import { SubmittedPreview } from './submitted-preview'
+import { useDismissableMenu } from './use-dismissable-menu'
 
 // ---------------------------------------------------------------------------
 // Option data (representative placeholders)
@@ -260,26 +261,11 @@ export function ClaudeCodeInputExample({
 
   // Single source of truth for which popover is open — only one at a time.
   const [openMenu, setOpenMenu] = useState<string | null>(null)
-  const rootRef = useRef<HTMLDivElement>(null)
 
   const isEmpty = isSegmentsEmpty(segments)
 
   // Close the open popover on outside click or Escape.
-  useEffect(() => {
-    if (!openMenu) return
-    const onDown = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpenMenu(null)
-    }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpenMenu(null)
-    }
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [openMenu])
+  const rootRef = useDismissableMenu(openMenu !== null, () => setOpenMenu(null))
 
   return (
     <div className="flex flex-col gap-2" ref={rootRef}>

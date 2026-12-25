@@ -2,8 +2,7 @@ import type { MetadataRoute } from 'next'
 import { COMPARISONS } from './vs/comparisons'
 import { POSTS } from './blog/posts'
 import { docsPageOrder } from '@/lib/docs-navigation'
-
-const SITE_URL = 'https://prompt-area.com'
+import { SITE_URL } from '@/lib/site'
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date()

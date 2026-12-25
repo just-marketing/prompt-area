@@ -2,8 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 import { DocsLead } from '@/components/docs/docs-primitives'
-
-const SITE_URL = 'https://prompt-area.com'
+import { SITE_URL } from '@/lib/site'
 
 export const metadata: Metadata = {
   title: 'Examples',

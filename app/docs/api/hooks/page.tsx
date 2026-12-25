@@ -1,8 +1,7 @@
 import type { Metadata } from 'next'
 import { CodeBlock } from '@/components/code-block'
 import { DocsLead, DocsP, DocsH2, PropTable } from '@/components/docs/docs-primitives'
-
-const SITE_URL = 'https://prompt-area.com'
+import { SITE_URL } from '@/lib/site'
 
 export const metadata: Metadata = {
   title: 'Hooks & Helpers',

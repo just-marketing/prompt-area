@@ -6,8 +6,6 @@
 // toolchain or extra dependencies required.
 // ---------------------------------------------------------------------------
 
-export const SITE_URL = 'https://prompt-area.com'
-
 export type Block =
   | { type: 'p'; text: string }
   | { type: 'h2'; text: string }
