@@ -145,7 +145,7 @@ const NO_SEARCH: UseTriggerSearchReturn = {
 const useNoSearch = () => NO_SEARCH
 
 /** `useLayoutEffect`, minus the warning React 18 logs for it during SSR. */
-const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
+export const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 // ---------------------------------------------------------------------------
 // Single-pass editor scan (typing hot path)
