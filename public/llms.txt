@@ -155,7 +155,7 @@ A: Yes. Prompt Area is designed for Next.js and React projects and is a drop-in 
 
 ## Examples
 
-- [AI Chat](https://prompt-area.com/docs/examples/ai-chat): Message queue with stop, prompts with blanks, questions from the AI, requests for files and other input, and dictation
+- [AI Chat](https://prompt-area.com/docs/examples/ai-chat): A complete chat input with all the parts working together, then each on its own: message queue with stop, prompts with blanks, questions from the AI, requests for files and other input, and dictation
 - [DX Helpers](https://prompt-area.com/docs/examples/dx-helpers): usePromptAreaState, mentionTrigger, commandTrigger, getChipsByTrigger
 - [Basic](https://prompt-area.com/docs/components/prompt-area): Plain text input with no triggers
 - [Rotating Placeholders](https://prompt-area.com/docs/examples/formatting): Animated cycling through placeholder texts
