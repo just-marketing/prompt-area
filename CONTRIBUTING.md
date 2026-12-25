@@ -62,7 +62,11 @@ creates tags by hand.
    [`.size-limit.json`](packages/prompt-area/.size-limit.json) to match.
 3. On a branch, run `pnpm release 0.8.0`. It bumps the version and turns that
    heading into `## 0.8.0`.
-4. Commit as `chore(release): prompt-area@0.8.0`, open a pull request and merge it.
+4. Revise the "Install with an AI agent" prompt for the new version: update
+   `INSTALL_PROMPT` in [`lib/install-prompt.ts`](lib/install-prompt.ts) with what the
+   changelog adds, copy it to `README.md` and `public/llms-full.txt`, and set
+   `INSTALL_PROMPT_VERSION`. The tests fail until the version and the copies match.
+5. Commit as `chore(release): prompt-area@0.8.0`, open a pull request and merge it.
 
 [`release.yml`](.github/workflows/release.yml) then publishes to npm and creates
 the `v0.8.0` tag and GitHub release with the changelog section as its notes. If a
