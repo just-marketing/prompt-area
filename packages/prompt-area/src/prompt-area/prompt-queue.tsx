@@ -95,7 +95,7 @@ export function PromptQueue({
                 type="button"
                 onClick={() => remove(id)}
                 aria-label={`Remove from queue: ${text}`}
-                className="prompt-area-button text-foreground/70 hover:bg-foreground/10 hover:text-foreground grid size-6 shrink-0 cursor-pointer place-items-center rounded-md transition-colors [&_svg]:size-3.5">
+                className="prompt-area-button text-foreground/70 hover:bg-foreground/10 hover:text-foreground relative grid size-6 shrink-0 cursor-pointer place-items-center rounded-md transition-colors before:absolute before:-inset-1 [&_svg]:size-3.5">
                 <Icon path={X} />
               </button>
             </li>

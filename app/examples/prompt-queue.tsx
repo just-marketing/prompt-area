@@ -37,11 +37,11 @@ export function PromptQueueExample() {
 
   return (
     <div>
-      <p className="text-muted-foreground mb-3 truncate text-sm" aria-live="polite">
+      <p className="text-muted-foreground mb-3 line-clamp-2 text-sm" aria-live="polite">
         {busy ? `Answering "${prompt}"...` : 'Send a message, then send more while it is answered.'}
       </p>
       <PromptQueue queue={queue} />
-      <div className="rounded-lg border p-4">
+      <div className="rounded-xl border p-4">
         <PromptArea
           {...bind}
           onSubmit={send}
@@ -85,7 +85,7 @@ function Composer() {
   return (
     <div>
       <PromptQueue queue={queue} />
-      <div className="rounded-lg border p-4">
+      <div className="rounded-xl border p-4">
         <PromptArea {...bind} onSubmit={send} onEscape={queue.stop} />
         <ActionBar
           right={<SendButton busy={busy} empty={isEmpty} onSend={send} onStop={queue.stop} />}

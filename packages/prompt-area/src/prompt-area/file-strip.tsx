@@ -117,8 +117,8 @@ function FileCard({
         {meta && (error || !compact) && (
           <div
             className={cn(
+              'truncate text-xs',
               error ? 'text-destructive' : 'text-muted-foreground',
-              compact ? 'sr-only' : 'truncate text-xs',
             )}>
             {meta}
           </div>

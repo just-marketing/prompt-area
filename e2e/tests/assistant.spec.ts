@@ -207,6 +207,19 @@ test.describe('a question', () => {
     await editor.expectCalls('send', ['x2'])
   })
 
+  test('a click on the top edge of the first answer never skips', async ({ ask, page }) => {
+    await ask({ question: { ...question, canSkip: true } })
+    const skip = (await page.getByRole('button', { name: 'Skip question' }).boundingBox())!
+    const first = page.locator('.prompt-question button').nth(1)
+    const { y } = (await first.boundingBox())!
+    expect(
+      await first.evaluate((el, at) => el.contains(document.elementFromPoint(at.x, at.y)), {
+        x: skip.x + skip.width / 2,
+        y: y + 1,
+      }),
+    ).toBe(true)
+  })
+
   test('is closed with Escape only when it can be skipped', async ({ ask, editor }) => {
     await ask({ question })
     await editor.press('Escape')
