@@ -2001,6 +2001,7 @@ export function usePromptArea({
       events,
       triggers,
       buildInsertChip,
+      takePendingUndoBase,
     ],
   )
 
@@ -2075,7 +2076,7 @@ export function usePromptArea({
         if (editor) setSelectionAtOffsets(editor, start, end)
       },
     }),
-    [readSegmentsFromDOM, onChange, renderSegmentsToDOM, onChipAdd, events],
+    [readSegmentsFromDOM, onChange, renderSegmentsToDOM, onChipAdd, events, takePendingUndoBase],
   )
 
   // -----------------------------------------------------------------------
@@ -2090,7 +2091,7 @@ export function usePromptArea({
     postCompositionUndo.current = null
     compositionBaseState.current = readSegmentsFromDOM()
     events.handleCompositionStart()
-  }, [events, readSegmentsFromDOM])
+  }, [events, readSegmentsFromDOM, takePendingUndoBase])
 
   const handleCompositionEnd = useCallback(() => {
     events.handleCompositionEnd()
@@ -2118,7 +2119,7 @@ export function usePromptArea({
     const pushed = !segmentsEqual(before, readSegmentsFromDOM())
     if (pushed) events.pushUndo(before)
     postCompositionUndo.current = { base: before, pushed }
-  }, [events, handleInput, readSegmentsFromDOM])
+  }, [events, handleInput, readSegmentsFromDOM, takePendingUndoBase])
 
   const handleBlur = useCallback(() => {
     // Blur ends any in-flight composition (events.handleBlur resets the flag);
