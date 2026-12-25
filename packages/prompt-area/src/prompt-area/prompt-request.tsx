@@ -162,6 +162,11 @@ const PAPERCLIP =
 const NO_ATTACHMENTS: never[] = []
 const NO_OPTIONS: never[] = []
 
+function formatSize(bytes: number): string {
+  const kb = bytes / 1024
+  return kb < 1000 ? `${+kb.toFixed(1)} KB` : `${+(kb / 1024).toFixed(1)} MB`
+}
+
 function defaultMessage(problem: RequestProblem, request: InputRequest): string {
   const { type, min = 1, max, accept, maxSize = 0 } = request
   const kind = FILE_KINDS[type]
@@ -171,7 +176,7 @@ function defaultMessage(problem: RequestProblem, request: InputRequest): string 
     case 'accept':
       return `Only ${accept?.replace(/\s*,\s*/g, ', ') ?? many} can be added here.`
     case 'maxSize':
-      return `Files can be up to ${+(maxSize / 1024 / 1024).toFixed(1)} MB.`
+      return `Files can be up to ${formatSize(maxSize)}.`
     case 'max':
       return `No more than ${count(max)}, please.`
     case 'min':
@@ -223,7 +228,9 @@ export function usePromptRequest<Request extends InputRequest = InputRequest>(
   const text = segmentsToPlainText(bind.value).trim()
   const kind = request ? FILE_KINDS[request.type] : undefined
   const accept = request?.accept ?? kind?.accept
-  const isChoice = request?.type === 'choice'
+  const options = request?.options ?? NO_OPTIONS
+  // Without options there is nothing to pick, so words answer it.
+  const isChoice = request?.type === 'choice' && options.length > 0
   const isMultiple = isChoice && request.multiple === true
   const max = kind || isMultiple ? request?.max : undefined
   const { picked } = state
@@ -243,7 +250,9 @@ export function usePromptRequest<Request extends InputRequest = InputRequest>(
     const isWrongType = ({ name = '', type }: RequestAttachment) =>
       type !== undefined && !matchesAccept({ name, type }, accept ?? '')
     if (kind && attachments.some(isWrongType)) return 'accept'
-    if (count < Math.max(1, request?.min ?? 1)) return 'min'
+    // The model may ask for more than it allows or offers.
+    const most = Math.min(max ?? Infinity, isChoice ? options.length : Infinity)
+    if (count < Math.max(1, Math.min(request?.min ?? 1, most))) return 'min'
     if (max !== undefined && count > max) return 'max'
   }
 
@@ -283,7 +292,7 @@ export function usePromptRequest<Request extends InputRequest = InputRequest>(
   }
 
   const { onKeyDown, ...question } = usePromptQuestion(bind, {
-    options: request ? (request.options ?? NO_OPTIONS) : undefined,
+    options: request ? options : undefined,
     picked: isMultiple ? picked : undefined,
     onAnswer: ({ value }) => {
       if (!isMultiple) return void send([value])

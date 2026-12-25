@@ -241,6 +241,32 @@ describe('usePromptRequest', () => {
     expect(onFilesAdd).not.toHaveBeenCalled()
   })
 
+  it('names small size limits in KB', () => {
+    const { pick } = setup({ type: 'file', maxSize: 10240 })
+    pick([file('notes.txt', 'text/plain', 10241)])
+    expect(alertText()).toBe('Files can be up to 10 KB.')
+  })
+
+  it('can be answered when the model asks for more than it allows or offers', () => {
+    const { press, write, update, onAnswer } = setup({ type: 'choice', required: true })
+    write('Postgres')
+    press('Enter')
+    expect(answerOf(onAnswer).text).toBe('Postgres')
+
+    write('')
+    update({ id: '2', type: 'choice', options, multiple: true, min: 5, required: true })
+    press('1')
+    press('2')
+    press('3')
+    press('Enter')
+    expect(answerOf(onAnswer).values).toEqual(['pg', 'lite', 'my'])
+
+    update({ id: '3', type: 'image', min: 3, max: 1, required: true }, [{ type: 'image/png' }])
+    onAnswer.mockClear()
+    press('Enter')
+    expect(onAnswer).toHaveBeenCalledOnce()
+  })
+
   it('takes words or an option in place of files, unless the files are required', () => {
     const request = { type: 'video' as const, options: [{ value: 'none', label: 'No video' }] }
     const { press, write, update, onAnswer } = setup(request)
