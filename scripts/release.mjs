@@ -40,6 +40,8 @@ writeFileSync(CHANGELOG, changelog.replace(/^## Unreleased$/m, `## ${version}`))
 
 console.log(`
 ✓ Prepared prompt-area ${current} → ${version}
+  Next, revise INSTALL_PROMPT in lib/install-prompt.ts for ${version} and set
+  INSTALL_PROMPT_VERSION. The tests fail until you do.
   Commit as "chore(release): prompt-area@${version}" and open a pull request.
   Merging it publishes to npm and creates the v${version} GitHub release.
 `)
