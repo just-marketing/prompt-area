@@ -146,6 +146,7 @@ A: Yes. Prompt Area is designed for Next.js and React projects and is a drop-in 
 - [usePromptBlanks Hook](https://prompt-area.com/docs/examples/ai-chat): Prompts with `{{name}}` blanks to fill in, with Tab to the next blank
 - [usePromptQuestion Hook](https://prompt-area.com/docs/examples/ai-chat): A question from the AI above the input, answered with number keys, arrow keys, a click or free text, and optionally skippable with an X button or Escape
 - [usePromptRequest Hook](https://prompt-area.com/docs/examples/ai-chat): Lets the AI ask for text, a link, a choice, images, videos, audio or other files, with limits; the person answers in the input
+- [PromptRequestInput](https://prompt-area.com/docs/examples/ai-chat): Shows a request from the AI in place of the input, which comes back with the person's text
 - [usePromptDictation Hook](https://prompt-area.com/docs/examples/ai-chat): Types speech at the caret, with the browser's speech recognition or your own engine
 - [File Helpers](https://prompt-area.com/docs/api/hooks): `checkFiles()` for type, size and count limits; `pasteLongTextAsFile()` attaches long pasted texts as a file
 - [Trigger Presets](https://prompt-area.com/docs/examples/dx-helpers): Pre-built factories — mentionTrigger(), commandTrigger(), hashtagTrigger(), callbackTrigger() — for common trigger patterns

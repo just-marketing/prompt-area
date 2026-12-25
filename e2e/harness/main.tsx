@@ -5,10 +5,12 @@ import {
   ChatPromptLayout,
   CompactPromptArea,
   PromptArea,
+  PromptRequestInput,
   StatusBar,
   segmentsToPlainText,
   usePromptAreaState,
   usePromptHistory,
+  type InputRequest,
   type PromptAreaFile,
   type PromptAreaProps,
 } from 'prompt-area'
@@ -30,6 +32,7 @@ function Composer() {
   const history = usePromptHistory(bind)
   const [props, setProps] = useState(config.props ?? {})
   const [files, setFiles] = useState<PromptAreaFile[]>(config.props?.files ?? [])
+  const [requests, setRequests] = useState<InputRequest[]>([])
   const [images, setImages] = useState(config.props?.images ?? [])
 
   const shared = {
@@ -69,6 +72,8 @@ function Composer() {
     }),
   } satisfies PromptAreaProps
 
+  const ask = (next: InputRequest[]) => setRequests(next)
+
   // After every render, so tests see the latest value.
   useLayoutEffect(() => {
     window.harness = {
@@ -81,6 +86,7 @@ function Composer() {
         return bind.ref.current
       },
       setValue: bind.onChange,
+      ask,
       setProps: (next) => setProps((all) => ({ ...all, ...next })),
     }
   })
@@ -128,6 +134,34 @@ function Composer() {
           <p key={i}>Message {i + 1}</p>
         ))}
       </ChatPromptLayout>
+    )
+  }
+  if (config.takesRequests) {
+    const next = () => {
+      setFiles([])
+      setRequests((all) => all.slice(1))
+    }
+    return (
+      <PromptRequestInput
+        request={requests[0]}
+        files={files}
+        onFilesAdd={(added) =>
+          setFiles((all) => [
+            ...all,
+            ...added.map(({ name, type }, i) => ({ id: `${all.length + i}`, name, type })),
+          ])
+        }
+        onFileRemove={shared.onFileRemove}
+        onAnswer={({ text, values }, { id }) => {
+          record('answer', { id, text, values, files: files.map(({ name }) => name) })
+          next()
+        }}
+        onSkip={({ id }) => {
+          record('skip', id)
+          next()
+        }}>
+        <PromptArea {...editorProps} files={[]} />
+      </PromptRequestInput>
     )
   }
   return <PromptArea {...editorProps} />

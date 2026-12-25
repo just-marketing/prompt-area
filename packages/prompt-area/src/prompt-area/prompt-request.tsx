@@ -36,6 +36,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { cn } from '@/lib/utils'
 import { isCoarsePrimaryPointer } from './dom-helpers'
 import { checkFiles, matchesAccept } from './file-limits'
 import type { FileLimits } from './file-limits'
@@ -344,6 +345,64 @@ export function usePromptRequest<Request extends InputRequest = InputRequest>(
   }
 }
 
+type RequestPickerProps = NonNullable<PromptRequestCard['picker']> & {
+  type: InputRequestType
+  label?: string
+  className?: string
+  children?: React.ReactNode
+}
+
+/** The button that opens the file picker. */
+export function RequestPicker({
+  accept,
+  multiple,
+  disabled,
+  onFiles,
+  type,
+  label,
+  className,
+  children,
+}: RequestPickerProps) {
+  const inputRef = useRef<HTMLInputElement>(null)
+  const kind = FILE_KINDS[type]
+  return (
+    <>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => inputRef.current?.click()}
+        className={cn(
+          'prompt-area-button border-border hover:bg-accent flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 transition-colors disabled:pointer-events-none disabled:opacity-50',
+          className,
+        )}>
+        <Icon path={PAPERCLIP} />
+        {label ?? `Add ${multiple ? kind?.many : kind?.one}`}
+        {children}
+      </button>
+      <input
+        ref={inputRef}
+        type="file"
+        hidden
+        accept={accept}
+        multiple={multiple}
+        onChange={(e) => {
+          onFiles(Array.from(e.target.files ?? []))
+          // Lets the same file be added again after it was removed.
+          e.target.value = ''
+        }}
+      />
+    </>
+  )
+}
+
+export function RequestCount({ count }: { count: string }) {
+  return (
+    <span role="status" className="text-foreground/70 tabular-nums">
+      {count}
+    </span>
+  )
+}
+
 export type PromptRequestProps = PromptRequestCard & {
   /** Text of the button that opens the file picker. */
   addLabel?: string
@@ -361,41 +420,12 @@ export function PromptRequest({
   children,
   ...question
 }: PromptRequestProps) {
-  const inputRef = useRef<HTMLInputElement>(null)
-  const kind = FILE_KINDS[request.type]
   return (
     <PromptQuestion {...question} question={request.question} description={request.description}>
       {(picker || count) && (
         <div className="flex items-center gap-2 px-2 py-1">
-          {picker && (
-            <>
-              <button
-                type="button"
-                disabled={picker.disabled}
-                onClick={() => inputRef.current?.click()}
-                className="prompt-area-button border-border hover:bg-accent flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 transition-colors disabled:pointer-events-none disabled:opacity-50">
-                <Icon path={PAPERCLIP} />
-                {addLabel ?? `Add ${picker.multiple ? kind?.many : kind?.one}`}
-              </button>
-              <input
-                ref={inputRef}
-                type="file"
-                hidden
-                accept={picker.accept}
-                multiple={picker.multiple}
-                onChange={(e) => {
-                  picker.onFiles(Array.from(e.target.files ?? []))
-                  // Lets the same file be added again after it was removed.
-                  e.target.value = ''
-                }}
-              />
-            </>
-          )}
-          {count && (
-            <span role="status" className="text-foreground/70 tabular-nums">
-              {count}
-            </span>
-          )}
+          {picker && <RequestPicker {...picker} type={request.type} label={addLabel} />}
+          {count && <RequestCount count={count} />}
         </div>
       )}
       {children}

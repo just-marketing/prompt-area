@@ -1,4 +1,4 @@
-import type { PromptAreaHandle, PromptAreaProps, Segment } from 'prompt-area'
+import type { InputRequest, PromptAreaHandle, PromptAreaProps, Segment } from 'prompt-area'
 
 /** What a test can ask the page for. Travels as JSON in the URL hash. */
 export type HarnessConfig = {
@@ -12,6 +12,8 @@ export type HarnessConfig = {
   history?: boolean
   /** Take dropped and pasted files, and show them. */
   takesFiles?: boolean
+  /** Wrap the editor, so that `harness.ask` shows a request in its place. */
+  takesRequests?: boolean
   /** Render in React's strict mode. */
   strict?: boolean
   /** Extra props that survive JSON, so no callbacks. */
@@ -45,6 +47,8 @@ export type Harness = {
   log: [name: string, detail?: unknown][]
   handle: PromptAreaHandle | null
   setValue: (value: Segment[]) => void
+  /** Shows these requests one after another. */
+  ask: (requests: InputRequest[]) => void
   setProps: (props: HarnessConfig['props']) => void
 }
 

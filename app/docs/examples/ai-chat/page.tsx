@@ -10,6 +10,8 @@ import {
   promptBlanksCode,
   PromptQuestionExample,
   promptQuestionCode,
+  PromptRequestInputExample,
+  promptRequestInputCode,
   PromptRequestExample,
   promptRequestCode,
   PromptDictationExample,
@@ -79,8 +81,15 @@ export default function AiChatExamplesPage() {
         <PromptQuestionExample />
       </DocsExample>
       <DocsExample
+        id="request-input"
+        title="Requests in place of the input"
+        description="While the AI waits for an answer, its request takes the place of the input. Once you answer or skip it, the input is back with what you had typed. Files stay in your browser in this demo."
+        code={promptRequestInputCode}>
+        <PromptRequestInputExample />
+      </DocsExample>
+      <DocsExample
         id="request"
-        title="Requests for input"
+        title="Requests above the input"
         description="The AI asks for words, a link, a choice, images, a video or a file, and the person answers in the input itself. Only what fits the request is accepted. Files stay in your browser in this demo."
         code={promptRequestCode}>
         <PromptRequestExample />

@@ -730,6 +730,28 @@ Fields of a request:
 - With `CompactPromptArea`, pass `canSubmitEmpty={canSubmit}`, so that files can be sent without text.
 - Check answers on the server as well.
 
+## PromptRequestInput Component
+
+`<PromptRequestInput>` shows the request in place of the input instead. Wrap the input in it: the input is hidden while the AI waits, and comes back with what the person had typed:
+
+```tsx
+import { PromptRequestInput } from '@/components/prompt-request-input'
+
+return (
+  <PromptRequestInput
+    request={request}
+    files={answerFiles} // the attachments of the answer, not of the input
+    onFilesAdd={addAnswerFiles}
+    onFileRemove={removeAnswerFile}
+    onAnswer={({ text, values }) => reply(request.id, { text, values, files: answerFiles })}
+    onSkip={() => reply(request.id, { skipped: true })}>
+    <PromptArea {...bind} onSubmit={send} />
+  </PromptRequestInput>
+)
+```
+
+It takes the options of `usePromptRequest()` except `attachments`, plus `files`, `images`, `onFileRemove`, `onImageRemove`, `placeholder`, `addLabel`, `skipLabel` (default `'Skip'`), `extra` (other ways to answer) and `className`. The focus moves to the request and back only if it was in the input, and keys typed in the first half second are ignored, so that they don't answer by accident.
+
 ## usePromptDictation Hook
 
 `usePromptDictation()` and `<DictationControls>` type what the person says at the caret:
@@ -1436,6 +1458,7 @@ When you install `prompt-area`, the following modules are available:
 - `use-prompt-blanks.ts` — Prompts with blanks to fill in
 - `prompt-question.tsx` — Question from the AI
 - `prompt-request.tsx` — Requests from the AI for text, links, choices and files
+- `prompt-request-input.tsx` — The same in place of the input
 - `use-prompt-dictation.ts`, `browser-dictation.ts`, `dictation-controls.tsx` — Dictation
 - `prompt-area-engine.ts` — Pure logic engine (no DOM)
 - `prompt-area-list-ops.ts` — List auto-formatting operations (bullets, numbering, indent)

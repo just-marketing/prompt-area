@@ -1,5 +1,5 @@
 import { expect, test as base, type Locator, type Page } from '@playwright/test'
-import type { ChipSegment, Segment } from 'prompt-area'
+import type { ChipSegment, InputRequest, Segment } from 'prompt-area'
 import type { HarnessConfig } from '../harness/types'
 
 type TestFile = { name: string; type: string; size?: number }
@@ -63,6 +63,11 @@ export class Editor {
 
   async setValue(value: Segment[]) {
     await this.page.evaluate((v) => window.harness.setValue(v), value)
+  }
+
+  /** Lets the AI ask, one request after another. */
+  async ask(...requests: InputRequest[]) {
+    await this.page.evaluate((r) => window.harness.ask(r), requests)
   }
 
   async setProps(props: HarnessConfig['props']) {

@@ -1,0 +1,110 @@
+import type { Page } from '@playwright/test'
+import type { InputRequest } from 'prompt-area'
+import { expect, test, text } from './editor'
+
+const words: InputRequest = { id: 'words', type: 'text', question: 'What went wrong?' }
+const choice: InputRequest = {
+  id: 'choice',
+  type: 'choice',
+  question: 'Which one?',
+  options: [
+    { value: 'a', label: 'First' },
+    { value: 'b', label: 'Second' },
+  ],
+}
+const images: InputRequest = { id: 'images', type: 'image', question: 'Show me', max: 2 }
+
+const png = { name: 'a.png', mimeType: 'image/png', buffer: Buffer.from('x') }
+const pdf = { name: 'b.pdf', mimeType: 'application/pdf', buffer: Buffer.from('x') }
+
+const editorField = (page: Page) => page.getByLabel('Message', { exact: true })
+
+/** Longer than the time in which a new request ignores the keyboard. */
+const HOLD_MS = 600
+
+test.describe('a request in place of the input', () => {
+  test('brings back the text, the caret and undo', async ({ editor, page }) => {
+    await editor.start({ takesRequests: true, value: [text('hello ')] })
+    await editor.type('world')
+    await editor.press('ArrowLeft', 'ArrowLeft')
+    await editor.ask(words)
+    const answer = page.getByRole('textbox', { description: 'What went wrong?' })
+    await expect(answer).toBeFocused()
+    await expect(editorField(page)).toBeHidden()
+    await page.waitForTimeout(HOLD_MS)
+    await editor.type('It broke')
+    await editor.press('Enter')
+    await editor.expectCalls('answer', [{ id: 'words', text: 'It broke', values: [], files: [] }])
+    await expect(editorField(page)).toBeFocused()
+    await editor.expectTypingLandsAt('hello worXld')
+    await editor.press('ControlOrMeta+z')
+    await editor.expectText('hello world')
+    await editor.expectCalls('submit', [])
+  })
+
+  test('is not answered by keys meant for the input', async ({ editor, page }) => {
+    await page.clock.install({ time: 0 })
+    await editor.start({ takesRequests: true })
+    await editor.type('version ')
+    await page.clock.pauseAt(60_000)
+    await editor.ask(choice)
+    const group = page.getByRole('group', { name: 'Which one?' })
+    await expect(group).toBeVisible()
+    await editor.press('1', 'Escape')
+    await expect(group).toBeVisible()
+    await editor.expectCalls('answer', [])
+    await editor.expectCalls('skip', [])
+    await page.clock.runFor(HOLD_MS)
+    await editor.press('2')
+    await editor.expectCalls('answer', [{ id: 'choice', text: '', values: ['b'], files: [] }])
+    await editor.expectText('version ')
+  })
+
+  test('keeps the focus from one request to the next', async ({ editor, page }) => {
+    await editor.start({ takesRequests: true })
+    await editor.ask(words, choice, images)
+    await page.waitForTimeout(HOLD_MS)
+    await editor.type('one')
+    await editor.press('Enter')
+    await expect(page.getByRole('group', { name: 'Which one?' })).toBeVisible()
+    await editor.press('1')
+    await expect(page.getByRole('group', { name: 'Show me' })).toBeVisible()
+    await editor.press('Escape')
+    await editor.expectCalls('skip', ['images'])
+    await expect(editorField(page)).toBeFocused()
+  })
+
+  test('takes picked files that fit, and a comment', async ({ editor, page }) => {
+    await editor.start({ takesRequests: true })
+    await editor.ask(images)
+    const chooser = page.waitForEvent('filechooser')
+    await page.getByRole('button', { name: 'Add images' }).click()
+    await (await chooser).setFiles([png, pdf])
+    await expect(page.getByRole('alert')).toHaveText('Only images can be added here.')
+    await expect(page.getByRole('status')).toHaveText('1/2')
+    await editor.type('the first page')
+    await page.getByRole('button', { name: 'Send message' }).click()
+    await editor.expectCalls('answer', [
+      { id: 'images', text: 'the first page', values: [], files: ['a.png'] },
+    ])
+    await expect(editorField(page)).toBeFocused()
+  })
+
+  test('takes files dropped anywhere on it', async ({ editor, page }) => {
+    await editor.start({ takesRequests: true })
+    await editor.ask(images)
+    const dropped = [{ name: 'a.png', type: 'image/png' }]
+    await editor.dragFiles(dropped, 'drop', page.getByText('Show me'))
+    await expect(page.getByRole('status')).toHaveText('1/2')
+  })
+
+  test('leaves the focus alone when it is elsewhere', async ({ editor, page }) => {
+    await editor.start({ takesRequests: true })
+    await page.getByLabel('Other field').click()
+    await editor.ask(words)
+    await expect(page.getByRole('group', { name: 'What went wrong?' })).toBeVisible()
+    await expect(page.getByLabel('Other field')).toBeFocused()
+    await page.getByRole('button', { name: 'Skip' }).click()
+    await editor.expectCalls('skip', ['words'])
+  })
+})

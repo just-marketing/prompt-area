@@ -491,6 +491,24 @@ return (
 
 A request is plain JSON, so the arguments of a tool call can be one. See [AI Chat](https://prompt-area.com/docs/examples/ai-chat) for a tool definition.
 
+`<PromptRequestInput>` shows the request in place of the input instead. Wrap the input in it: the input is hidden while the AI waits, and comes back with what the person had typed:
+
+```tsx
+import { PromptRequestInput } from '@/components/prompt-request-input'
+
+return (
+  <PromptRequestInput
+    request={request}
+    files={answerFiles} // the attachments of the answer, not of the input
+    onFilesAdd={addAnswerFiles}
+    onFileRemove={removeAnswerFile}
+    onAnswer={({ text, values }) => reply(request.id, { text, values, files: answerFiles })}
+    onSkip={() => reply(request.id, { skipped: true })}>
+    <PromptArea {...bind} onSubmit={send} />
+  </PromptRequestInput>
+)
+```
+
 `usePromptDictation()` and `<DictationControls>` type what the person says at the caret:
 
 ```tsx
