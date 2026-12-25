@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, Copy, Maximize2, Sparkles, X } from 'lucide-react'
 import { INSTALL_PROMPT } from '@/lib/install-prompt'
+import { useScrollLock } from '@/lib/use-scroll-lock'
 import { track, type AnalyticsEventMap } from '@/lib/analytics'
 import { cn } from '@/lib/utils'
 
@@ -78,7 +79,9 @@ export function InstallPromptBox({
   compact?: boolean
 }) {
   const [open, setOpen] = useState(false)
+  const overlayRef = useRef<HTMLDivElement>(null)
   const dialogRef = useRef<HTMLDivElement>(null)
+  useScrollLock(overlayRef, open)
   const { copied, copy } = useCopyPrompt('compact')
 
   // The full-preview variant lives in the docs; the compact variant in the
@@ -95,12 +98,9 @@ export function InstallPromptBox({
       if (e.key === 'Escape') setOpen(false)
     }
     document.addEventListener('keydown', onKey)
-    const prevOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
     dialogRef.current?.focus()
     return () => {
       document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = prevOverflow
     }
   }, [open])
 
@@ -160,6 +160,7 @@ export function InstallPromptBox({
         typeof document !== 'undefined' &&
         createPortal(
           <div
+            ref={overlayRef}
             className="fixed inset-0 z-50 flex items-center justify-center p-4"
             role="presentation"
             onClick={() => setOpen(false)}>
@@ -185,7 +186,7 @@ export function InstallPromptBox({
                   </button>
                 </div>
               </div>
-              <pre className="text-foreground flex-1 [scrollbar-width:thin] overflow-auto px-5 py-4 font-mono text-xs leading-relaxed whitespace-pre-wrap">
+              <pre className="text-foreground flex-1 [scrollbar-width:thin] overflow-auto overscroll-contain px-5 py-4 font-mono text-xs leading-relaxed whitespace-pre-wrap">
                 {INSTALL_PROMPT}
               </pre>
             </div>

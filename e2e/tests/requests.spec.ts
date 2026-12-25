@@ -84,7 +84,7 @@ test.describe('a request in place of the input', () => {
     await (await chooser).setFiles([png, pdf])
     await expect(page.getByRole('alert')).toHaveText('Only images can be added here.')
     await expect(page.getByRole('status')).toHaveText('1/2')
-    await page.getByText('a.png').click()
+    await page.getByRole('button', { name: 'Open a.png' }).click()
     await editor.expectCalls('fileClick', ['a.png'])
     await editorAnswer(page).click()
     await editor.type('the first page')

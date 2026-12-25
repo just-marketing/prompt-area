@@ -33,15 +33,16 @@ export function AttachmentState({ name, loading, progress }: AttachmentStateProp
 }
 
 /**
- * Opens an attachment from the keyboard. The attachment around it takes the
- * clicks, also those of this button, so nothing covers its tooltip.
+ * Covers an attachment to open it. The attachment around it handles the click.
+ * Without a button there, phones give a tap on a thumbnail to its remove button.
  */
-export function OpenButton({ name }: { name: string }) {
+export function OpenButton({ name, title }: { name: string; title?: string }) {
   return (
     <button
       type="button"
       aria-label={`Open ${name}`}
-      className="prompt-area-button pointer-events-none absolute inset-0 rounded-[inherit] -outline-offset-2"
+      title={title}
+      className="prompt-area-button absolute inset-0 cursor-pointer rounded-[inherit] -outline-offset-2"
     />
   )
 }

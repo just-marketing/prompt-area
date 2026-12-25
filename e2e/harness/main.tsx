@@ -12,6 +12,7 @@ import {
   usePromptHistory,
   type InputRequest,
   type PromptAreaFile,
+  type PromptAreaImage,
   type PromptAreaProps,
 } from 'prompt-area'
 import { createPromptArea } from 'prompt-area/core'
@@ -101,6 +102,7 @@ function Composer() {
     onUndo: () => record('undo'),
     onRedo: () => record('redo'),
     onFileClick: (file: PromptAreaFile) => record('fileClick', file.name),
+    onImageClick: (image: PromptAreaImage) => record('imageClick', image.alt),
     onKeyDown: config.history ? history.onKeyDown : undefined,
   }
   if (config.component === 'core') {

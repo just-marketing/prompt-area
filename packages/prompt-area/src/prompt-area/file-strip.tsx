@@ -127,7 +127,7 @@ function FileCard({
 
       {!error && <AttachmentState name={file.name} progress={file.progress} />}
 
-      {onClick && <OpenButton name={file.name} />}
+      {onClick && <OpenButton name={file.name} title={error || file.name} />}
       {onRemove && <RemoveButton onClick={() => onRemove(file)} label={`Remove ${file.name}`} />}
     </div>
   )
