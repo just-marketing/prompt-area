@@ -73,6 +73,19 @@ test.describe('files', () => {
     await editor.expectCalls('fileClick', ['b.txt'])
   })
 
+  test('keeps the name of a loading file readable', async ({ editor, page }) => {
+    const files = [{ id: '1', name: 'report.pdf', loading: true }]
+    await editor.open({ props: { files } })
+    const name = page.getByText('report.pdf')
+    // Nothing covers the name.
+    expect(
+      await name.evaluate((el) => {
+        const { left, top, height } = el.getBoundingClientRect()
+        return document.elementFromPoint(left + 5, top + height / 2) === el
+      }),
+    ).toBe(true)
+  })
+
   test('shows and removes images', async ({ editor, page }) => {
     await editor.open({ props: { images: [{ id: '1', url: PIXEL, alt: 'A cat' }] } })
     await expect(page.getByRole('img', { name: 'A cat' })).toBeVisible()

@@ -124,6 +124,53 @@ test('the example on the home page takes text', async ({ page }) => {
   await expect(editor).toContainText('Hello')
 })
 
+test.describe('styles', () => {
+  const long = 'This prompt is long enough to need a second line, on a phone and on a wide screen. '
+
+  for (const id of ['chatgpt', 'claude', 'claude-code', 'codex', 'gemini', 'perplexity', 'juma']) {
+    test(`${id} has room for the text and its buttons`, async ({ page }) => {
+      await page.goto('/styles')
+      const style = page.locator(`#${id}`)
+      const editor = style.getByRole('textbox')
+      await editor.click()
+      await page.keyboard.type(long.repeat(2))
+
+      const send = style.getByRole('button', { name: /^Send( message)?$/ })
+      await expect(send).toBeVisible()
+      const boxes = async () => ({
+        style: (await style.boundingBox())!,
+        editor: (await editor.boundingBox())!,
+        send: (await send.boundingBox())!,
+      })
+      const now = await boxes()
+      expect(now.send.x + now.send.width).toBeLessThanOrEqual(now.style.x + now.style.width)
+      // Long text gets the full width, not a column between the buttons.
+      await expect
+        .poll(async () => (await boxes()).editor.width / now.style.width)
+        .toBeGreaterThan(0.8)
+      await send.click()
+      await expect(editor).toHaveText('')
+    })
+  }
+
+  test('open menus stay on the screen', async ({ page }) => {
+    await page.goto('/styles')
+    const width = page.viewportSize()!.width
+    const triggers = page.locator('section [aria-haspopup=menu]:visible')
+    for (let i = 0; i < (await triggers.count()); i++) {
+      const trigger = triggers.nth(i)
+      const name = await trigger.innerText()
+      await trigger.click()
+      const menu = page.getByRole('menu').first()
+      const box = (await menu.boundingBox())!
+      expect(box.x, `left edge of the menu of "${name}"`).toBeGreaterThanOrEqual(0)
+      expect(box.x + box.width, `right edge of the menu of "${name}"`).toBeLessThanOrEqual(width)
+      await page.keyboard.press('Escape')
+      await expect(menu).toBeHidden()
+    }
+  })
+})
+
 test('an unknown address shows the not-found page', async ({ request }) => {
   expect((await request.get('/no-such-page')).status()).toBe(404)
 })

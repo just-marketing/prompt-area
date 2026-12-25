@@ -159,7 +159,7 @@ export function TriggerPopover({
         // Undo the browser's own centering of popovers.
         'inset-auto m-0',
         'min-w-[200px] overflow-y-auto',
-        'bg-popover border-border rounded-xl border p-2 shadow-md',
+        'bg-popover border-border rounded-xl border p-1 shadow-md',
         'animate-in fade-in-0 zoom-in-95',
       )}
       style={style}

@@ -201,6 +201,20 @@ export function PromptAreaCore({
     }
   }, [value, autoGrow, isFocused, scheduleSyncHeight])
 
+  // Re-measure when the width changes, because the text wraps differently
+  useEffect(() => {
+    const el = editorRef.current
+    if (!autoGrow || !isFocused || !el || !window.ResizeObserver) return
+    let width = el.offsetWidth
+    const observer = new ResizeObserver(() => {
+      if (el.offsetWidth === width) return
+      width = el.offsetWidth
+      scheduleSyncHeight()
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [autoGrow, isFocused, editorRef, scheduleSyncHeight])
+
   // -----------------------------------------------------------------------
   // Overflow indicator: detect when collapsed content is clipped
   // -----------------------------------------------------------------------

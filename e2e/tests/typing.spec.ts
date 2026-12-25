@@ -291,6 +291,17 @@ test.describe('growing', () => {
     await expect.poll(() => height(editor)).toBeCloseTo(40, 0)
   })
 
+  test('refits the text when the width changes', async ({ editor, page }) => {
+    await page.setViewportSize({ width: 360, height: 700 })
+    await editor.start({ props: { autoGrow: true, minHeight: 24 } })
+    await editor.type('This sentence needs two lines in a narrow window, one in a wide one')
+    const height = () => editor.box.evaluate((el) => el.clientHeight)
+    await expect.poll(height).toBeGreaterThan(40)
+    await page.setViewportSize({ width: 900, height: 700 })
+    await page.locator('#frame').evaluate((el) => (el.style.maxWidth = 'none'))
+    await expect.poll(height).toBeLessThan(30)
+  })
+
   test('wraps long words instead of widening', async ({ editor }) => {
     await editor.start()
     const before = await editor.box.evaluate((box) => box.clientWidth)

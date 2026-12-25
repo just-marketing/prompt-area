@@ -64,31 +64,42 @@ function FileCard({
   const ext = getExtensionLabel(file.name)
   const sizeStr = file.size != null ? formatFileSize(file.size) : null
   const meta = [ext, sizeStr].filter(Boolean).join(' · ')
+  const iconClass = cn('text-muted-foreground flex-shrink-0', compact ? 'h-4 w-4' : 'h-5 w-5')
 
   return (
     <div
       role="listitem"
       className={cn(
-        'border-border relative flex flex-shrink-0 items-center gap-2 overflow-hidden rounded-lg border transition-colors',
+        'border-border relative box-border flex flex-shrink-0 items-center gap-2 overflow-hidden rounded-lg border transition-colors',
         'hover:bg-accent',
-        compact ? 'h-10 w-36 px-2' : 'h-14 w-48 px-3',
+        compact ? 'h-10 w-40 px-2' : 'h-14 w-52 px-3',
+        onRemove && 'pr-6',
         onClick && 'cursor-pointer',
       )}
       onClick={() => onClick?.(file)}>
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        width="24"
-        height="24"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-        className={cn('text-muted-foreground flex-shrink-0', compact ? 'h-4 w-4' : 'h-5 w-5')}>
-        <path d={getFileIconPath(file.type)} />
-      </svg>
+      {file.loading ? (
+        <div
+          className={cn(
+            iconClass,
+            'box-border animate-spin rounded-full border-2 border-t-transparent',
+          )}
+        />
+      ) : (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          className={iconClass}>
+          <path d={getFileIconPath(file.type)} />
+        </svg>
+      )}
       <div className="min-w-0 flex-1">
         <div
           className={cn('truncate font-medium', compact ? 'text-xs' : 'text-sm')}
@@ -97,12 +108,6 @@ function FileCard({
         </div>
         {!compact && meta && <div className="text-muted-foreground truncate text-xs">{meta}</div>}
       </div>
-
-      {file.loading && (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/40">
-          <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-        </div>
-      )}
 
       {onRemove && <RemoveButton onClick={() => onRemove(file)} label={`Remove ${file.name}`} />}
     </div>

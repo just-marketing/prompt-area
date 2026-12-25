@@ -30,7 +30,8 @@
     align-items: center;
     padding: 1px 6px;
     border-radius: 4px;
-    font-size: 0.875rem;
+    /* Follows the text around it, which `className` can resize. */
+    font-size: 1em;
     font-weight: 500;
     cursor: pointer;
     user-select: none;
@@ -148,9 +149,13 @@
   }
   .prompt-area-chip--inline {
     padding: 0;
-    border-radius: 0;
+    border-radius: 3px;
     margin: 0;
     font-weight: 700;
+  }
+  /* Reads as bold text until it is pointed at. */
+  .prompt-area-chip--inline:not(:hover, :active) {
+    background-color: transparent;
   }
   .action-bar {
     /* Base styles for action-bar; Tailwind utilities handle the layout.

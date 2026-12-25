@@ -67,7 +67,8 @@ export default function StylesPage() {
             <p className="text-muted-foreground leading-relaxed">
               A ChatGPT-style composer: a single-line rounded pill with the controls inline — a
               model selector that opens a menu above, a dictation button, and the blue voice
-              affordance that swaps to a send arrow once there&apos;s text.
+              affordance that swaps to a send arrow once there&apos;s text. When the text wraps to a
+              second line, the controls move to a row below it.
             </p>
           </div>
           <ExampleShowcase code={chatgptInputCode}>
@@ -198,7 +199,7 @@ export default function StylesPage() {
               tools&rdquo; fly-outs, a model pill on the right whose menu lists each model and opens
               a Thinking-level fly-out, and a persistent mic with a blue send button that appears
               once there&apos;s text. Picking a tool collapses it into a removable accent chip under
-              the input.
+              the input. When the text wraps to a second line, the controls move to a row below it.
             </p>
           </div>
           <ExampleShowcase code={geminiInputCode}>
