@@ -228,6 +228,24 @@ test('the AI chat example goes from a prompt with blanks to the finished report'
   await expect(log).not.toContainText('Firefox')
 })
 
+test('the AI chat example goes on where it was after a stop', async ({ page }) => {
+  await page.goto('/docs/examples/ai-chat')
+  const guide = page.locator('div:has(> [role=log])')
+  const click = (name: string) => guide.getByRole('button', { name, exact: true }).click()
+
+  await click('Fill in for me')
+  await click('Send message')
+  await guide.getByText('Firefox', { exact: true }).click()
+  await click('Send message')
+  await click('Stop answering')
+  await guide.getByRole('textbox').click()
+  await page.keyboard.type('Go on')
+  await click('Send message')
+  await click('Use a sample')
+  await click('Send message')
+  await expect(guide.getByRole('log')).toContainText('Browsers: Firefox. Screenshots: 1.')
+})
+
 test('the AI chat example shows each way to answer a request', async ({ page }) => {
   await page.goto('/docs/examples/ai-chat')
   const example = page.locator('div:has(> #requests)')

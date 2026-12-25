@@ -88,8 +88,12 @@ function Conversation({ onRestart }: { onRestart: () => void }) {
         isDone
           ? { text: `Added to the report: "${prompt}"` }
           : {
-              text: 'Thanks, that helps. I am looking for reports like this one, and then I need two more things from you to find the cause.',
-              request: REQUESTS[0],
+              text:
+                replies.length > 0
+                  ? 'Thanks. There is one more thing I need.'
+                  : 'Thanks, that helps. I am looking for reports like this one, and then I need two more things from you to find the cause.',
+              // After a stop, it goes on where it was.
+              request: REQUESTS[replies.length],
             },
       )
     },
@@ -184,7 +188,10 @@ function Conversation({ onRestart }: { onRestart: () => void }) {
     if (request || replies.length > 0) {
       return {
         title: '3. Give the AI what it asks for',
-        hint: 'Its request takes the place of the input until you answer or skip it.',
+        hint:
+          request || busy
+            ? 'Its request takes the place of the input until you answer or skip it.'
+            : 'You stopped it. Send a message, and it goes on.',
       }
     }
     if (busy) {
