@@ -417,7 +417,8 @@ const send = () => {
         attachments of the answer as <code className="font-mono">files</code> and{' '}
         <code className="font-mono">images</code>. Keys typed in the first half second are ignored,
         so that they don&apos;t answer by accident. A second Enter or click right after the answer
-        doesn&apos;t send the input either.
+        doesn&apos;t send the input either. With <code className="font-mono">onSkip</code>, the
+        request has an X button in the top right.
       </DocsP>
       <CodeBlock
         code={`<PromptRequestInput

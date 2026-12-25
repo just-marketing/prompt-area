@@ -50,8 +50,6 @@ export type PromptRequestInputProps<Request extends InputRequest = InputRequest>
     placeholder?: string
     /** Text of the button that opens the file picker. */
     addLabel?: string
-    /** Defaults to 'Skip'. */
-    skipLabel?: string
     /** Other ways to answer, such as a date picker. */
     extra?: React.ReactNode
     /** Added to the box of the request. */
@@ -114,7 +112,7 @@ export function PromptRequestInput<Request extends InputRequest = InputRequest>(
       onClickCapture={(e) => {
         // Safari doesn't focus a button that is clicked.
         hasFocus.current = true
-        // The second click of a double click on Send or Skip.
+        // The second click of a double click on Send or the X.
         if (e.detail < 2 || performance.now() - swappedAt.current > HOLD_MS) return
         e.preventDefault()
         e.stopPropagation()
@@ -158,7 +156,6 @@ function RequestForm<Request extends InputRequest>({
   images = [],
   placeholder,
   addLabel,
-  skipLabel = 'Skip',
   extra,
   className,
   ...attachmentProps
@@ -181,7 +178,7 @@ function RequestForm<Request extends InputRequest>({
   })
   if (!card) return null
 
-  const { picker, count, onSkip: skip, ...rest } = card
+  const { picker, count, ...rest } = card
   // Words alone don't answer a required request for files or a choice.
   const isComment =
     files.length + images.length > 0 || (request.required && (picker || request.type === 'choice'))
@@ -232,14 +229,6 @@ function RequestForm<Request extends InputRequest>({
             maxHeight={200}
           />
         </div>
-        {skip && (
-          <button
-            type="button"
-            onClick={skip}
-            className="prompt-area-button text-muted-foreground hover:bg-accent hover:text-foreground h-9 shrink-0 cursor-pointer rounded-full px-3 text-sm transition-colors">
-            {skipLabel}
-          </button>
-        )}
         <SendButton onSend={submit} empty={!canSubmit} />
       </div>
       {isDragging && <DropOverlay className="inset-0 rounded-[inherit]" />}
