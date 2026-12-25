@@ -9,7 +9,7 @@
     "prebuild": "pnpm registry:build",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint .",
+    "lint": "eslint . --max-warnings 0",
     "registry:build": "shadcn build",
     "typecheck": "tsc --noEmit",
     "package:build": "pnpm --filter prompt-area build",

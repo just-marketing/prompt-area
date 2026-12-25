@@ -23,7 +23,7 @@ pnpm dev              # Start dev server (Next.js + Turbopack)
 Before submitting a pull request, make sure all checks pass:
 
 ```bash
-pnpm lint             # Lint with ESLint
+pnpm lint             # Lint with ESLint (warnings fail too)
 pnpm typecheck        # Type-check with TypeScript
 pnpm test             # Run tests with Vitest
 pnpm build            # Verify production build (docs site)
