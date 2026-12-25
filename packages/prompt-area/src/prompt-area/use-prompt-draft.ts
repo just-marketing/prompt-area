@@ -1,7 +1,7 @@
 /**
  * Hook that keeps an unsent prompt in the browser's storage, so that it
  * survives a reload. The draft goes away when the prompt is emptied, which
- * `clear()` after a submit does.
+ * `clear()` after a submit does, also when the submit unmounts the composer.
  *
  * Chips are stored with their `data`. Attached files are not stored.
  *
@@ -18,7 +18,7 @@
 
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useInsertionEffect, useRef } from 'react'
 import { isSegmentsEmpty } from './segment-helpers'
 import type { Segment } from './types'
 import type { PromptAreaBind } from './use-prompt-area-state'
@@ -61,6 +61,23 @@ export function usePromptDraft(
   useEffect(() => {
     latest.current = { ref, value, onChange, storage }
   })
+
+  // A prompt cleared in the update that unmounts the composer never arrives as a
+  // new value, but `clear()` has already emptied the editor. An insertion effect
+  // is cleaned up while the ref is still set, and doesn't warn on the server.
+  useInsertionEffect(
+    () => () => {
+      const editor = latest.current.ref.current
+      if (!editor || isSegmentsEmpty(seenValue.current) || editor.getPlainText().trim()) return
+      save.current = null
+      try {
+        ;(latest.current.storage ?? localStorage).removeItem(loadedKey.current ?? '')
+      } catch {
+        // Storage is blocked.
+      }
+    },
+    [],
+  )
 
   // Declared before the effect that saves, which skips the value it has seen.
   useEffect(() => {

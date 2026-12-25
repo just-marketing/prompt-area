@@ -593,7 +593,7 @@ usePromptDraft(bind, { key: `draft-${chatId}` })
 <PromptArea {...bind} />
 ```
 
-`usePromptDraft(bind, { key, storage? = localStorage, delay? = 300 })` returns nothing. It saves `delay` ms after the last change and when the page closes, and removes the draft when the prompt is emptied. When `key` changes, the input shows the draft of the new key, or is emptied. A non-empty initial value is not replaced. Chips are stored with their `data`; attached files are not stored.
+`usePromptDraft(bind, { key, storage? = localStorage, delay? = 300 })` returns nothing. It saves `delay` ms after the last change and when the page closes, and removes the draft when the prompt is emptied. After a submit, call `clear()` from `usePromptAreaState` (or on the ref): it also removes the draft when the submit unmounts the composer. When `key` changes, the input shows the draft of the new key, or is emptied. A non-empty initial value is not replaced. Chips are stored with their `data`; attached files are not stored.
 
 ## File Helpers
 

@@ -157,4 +157,36 @@ describe('usePromptDraft', () => {
     render(<DraftHost draftKey="a" />)
     expect(document.body).toHaveFocus()
   })
+
+  it.each([
+    [0, false],
+    [0, true],
+    [1000, false],
+    [1000, true],
+  ])('forgets a prompt cleared while unmounting (after %s ms, strict: %s)', (ms, strict) => {
+    const wrapper = strict ? StrictMode : undefined
+    const { rerender } = render(<DraftHost draftKey="a" />, { wrapper })
+    write(withChip)
+    wait(ms)
+    act(() => {
+      state.clear()
+      rerender(<p>Chat</p>)
+    })
+    expect(stored('a')).toBeNull()
+  })
+
+  it('keeps the draft when the composer unmounts with a prompt in it', () => {
+    const { rerender } = render(<DraftHost draftKey="a" />, { wrapper: StrictMode })
+    write(withChip)
+    rerender(<p>Settings</p>)
+    expect(stored('a')).toEqual(withChip)
+  })
+
+  it('leaves the stored draft alone when the app starts with a prompt', () => {
+    localStorage.setItem('a', JSON.stringify(withChip))
+    render(<DraftHost draftKey="a" initialValue={[text('hi')]} />, {
+      wrapper: StrictMode,
+    }).unmount()
+    expect(stored('a')).toEqual(withChip)
+  })
 })

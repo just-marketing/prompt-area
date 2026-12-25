@@ -163,7 +163,8 @@ const history = usePromptHistory(bind)
       <DocsP>
         Keeps an unsent prompt in the browser&apos;s storage, so that it survives a reload. The
         draft goes away when the prompt is emptied. A prompt that your app starts with is not
-        replaced. Chips are stored with their data, attached files are not.
+        replaced. After a submit, call clear(): it also removes the draft when the submit unmounts
+        the composer. Chips are stored with their data, attached files are not.
       </DocsP>
       <CodeBlock
         code={`const { bind } = usePromptAreaState()
