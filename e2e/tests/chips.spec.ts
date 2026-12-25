@@ -132,3 +132,33 @@ test.describe('a new value from the app', () => {
     await editor.expectTypingLandsAt('X')
   })
 })
+
+test.describe('two editors on a page', () => {
+  test('share chips through the clipboard', async ({ editor, page, browserName, headless }) => {
+    test.skip(browserName === 'firefox' && headless, 'its clipboard only takes standard types')
+    await editor.start({ second: true, value: [text('ask '), chip('anna'), text(' now')] })
+    await editor.press('ControlOrMeta+a', 'ControlOrMeta+c')
+    const second = page.getByRole('textbox', { name: 'Second' })
+    await second.click()
+    await editor.press('ControlOrMeta+v')
+    await expect(second).toHaveText('ask @anna now')
+    await expect(second.locator('[data-chip-value=anna]')).toHaveCount(1)
+    await editor.expectText('ask @anna now')
+  })
+
+  test('have their own lists and undo steps', async ({ editor, page }) => {
+    await editor.start({ second: true })
+    await editor.type('first')
+    const second = page.getByRole('textbox', { name: 'Second' })
+    await second.click()
+    await editor.type('hi @')
+    await expect(editor.list).toHaveCount(1)
+    await editor.press('Enter')
+    await expect(second).toHaveText(/^hi @Anna Petrova/)
+    await editor.expectText('first')
+    await editor.box.click()
+    await editor.press('ControlOrMeta+z')
+    await editor.expectText('')
+    await expect(second).toHaveText(/^hi @Anna Petrova/)
+  })
+})

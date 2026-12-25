@@ -14,7 +14,9 @@ export type HarnessConfig = {
   /** What the assistant around the editor does. Only for `assistant`. */
   assistant?: AssistantConfig
   /** What the component sits in. */
-  around?: 'dialog' | 'clipping-dialog' | 'scroller' | 'page-bottom'
+  around?: 'dialog' | 'clipping-dialog' | 'scroller' | 'page-bottom' | 'scaled'
+  /** Show a second editor below, labelled "Second". */
+  second?: boolean
   /** Initial content. */
   value?: Segment[]
   /** Remember submitted prompts for the arrow keys. */

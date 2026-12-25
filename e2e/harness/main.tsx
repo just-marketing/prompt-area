@@ -134,6 +134,11 @@ function Composer() {
   return <PromptArea {...editorProps} />
 }
 
+function SecondEditor() {
+  const { bind } = usePromptAreaState()
+  return <PromptArea {...bind} triggers={triggers} aria-label="Second" />
+}
+
 const centered: React.CSSProperties = {
   position: 'fixed',
   top: '50%',
@@ -159,6 +164,8 @@ function Surroundings({ children }: { children: React.ReactNode }) {
       )
     case 'page-bottom':
       return <div style={{ position: 'fixed', bottom: 8, left: 8, width: 400 }}>{frame}</div>
+    case 'scaled':
+      return <div style={{ transform: 'scale(0.7)', transformOrigin: '0 0' }}>{frame}</div>
     default:
       return frame
   }
@@ -183,6 +190,7 @@ function App() {
           <Composer />
         )}
       </Surroundings>
+      {config.second && <SecondEditor />}
       <p>Text below</p>
       <label>
         Other field <input />

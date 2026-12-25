@@ -236,8 +236,8 @@ test.describe('where the list opens', () => {
     })
   }
 
-  for (const around of ['dialog', 'clipping-dialog'] as const) {
-    test(`next to the text in a ${around}`, async ({ editor }) => {
+  for (const around of ['dialog', 'clipping-dialog', 'scaled'] as const) {
+    test(`next to the text, ${around}`, async ({ editor }) => {
       await editor.start({ around })
       await editor.type('hi @')
       await expect(editor.options).toHaveCount(4)

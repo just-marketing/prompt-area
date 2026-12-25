@@ -20,7 +20,7 @@ export class Editor {
   readonly options: Locator
 
   constructor(readonly page: Page) {
-    this.box = page.locator('[role=textbox]')
+    this.box = page.locator('[role=textbox]:not([aria-label=Second])')
     this.list = page.getByRole('listbox')
     this.options = this.list.getByRole('option')
   }

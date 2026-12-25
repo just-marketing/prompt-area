@@ -78,6 +78,18 @@ export const copyPasteCode = `import { useState } from 'react'
 import { PromptArea } from '@/components/prompt-area'
 import type { Segment, TriggerConfig } from '@/components/types'
 
+const USERS = [
+  { value: 'copywriter', label: 'Copywriter', description: 'Ad copy & content' },
+  { value: 'strategist', label: 'Strategist', description: 'Campaign planning' },
+  { value: 'analyst', label: 'Analyst', description: 'Performance insights' },
+]
+
+const TAGS = [
+  { value: 'campaign', label: 'campaign' },
+  { value: 'lead-gen', label: 'lead-gen' },
+  { value: 'conversion', label: 'conversion' },
+]
+
 const TRIGGERS: TriggerConfig[] = [
   {
     char: '@',
