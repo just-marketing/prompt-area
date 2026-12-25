@@ -366,7 +366,7 @@ const send = () => {
             name: 'attachments',
             type: '{ name?, type?, loading?, progress?, error? }[]',
             description:
-              'What is attached to the prompt area: your files, images or both. Running and failed uploads hold the answer back.',
+              'What is attached to the prompt area: your files, images or both. Running and failed uploads hold the answer back, so pass uploadStatus to the prompt area to show why.',
           },
           {
             name: 'onFilesAdd',

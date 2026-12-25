@@ -725,7 +725,7 @@ Fields of a request:
 | `required?` | `boolean` | Can't be skipped, and words alone don't answer a request for files or a choice |
 
 - `onAnswer(answer, request)` gets `{ text, segments, values }`; `values` holds the picked options, and the attachments are your own state. For `url`, `text` is the full address. Clear the input and close the request there.
-- Uploads that are running (`loading`, `progress`) or failed (`error`) hold the answer back.
+- Uploads that are running (`loading`, `progress`) or failed (`error`) hold the answer back. Pass `uploadStatus={UploadStatus}` to the prompt area, so that people see why.
 - `validate(answer, request)` returns a message to refuse an answer, e.g. for numbers or dates. `getMessage(problem, request)` replaces the English messages.
 - `<PromptRequest>` takes `addLabel`, `children` (other ways to answer, such as a date picker) and `className`.
 - With `CompactPromptArea`, pass `submitButton={<SendButton onSend={submit} empty={!canSubmit} />}`, so that files can be sent without text.
