@@ -164,7 +164,7 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
       data-expanded={isExpanded || undefined}
       className={cn(
         'compact-prompt-area relative isolate overflow-hidden',
-        'bg-background border',
+        'bg-background border-border border',
         // Only border-radius / colour / shadow tween here — the box's height
         // is driven by the editor region below, so it eases along with it.
         'transition-[border-radius,box-shadow,border-color]',
@@ -225,7 +225,7 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
         disabled={disabled}
         className={cn(
           'prompt-area-button absolute bottom-1.5 left-1.5 z-10 flex size-9 shrink-0 items-center justify-center',
-          'rounded-xl transition-colors',
+          'rounded-full transition-colors',
           'bg-muted text-muted-foreground',
           'hover:bg-accent hover:text-foreground',
           'disabled:pointer-events-none disabled:opacity-50',
@@ -242,7 +242,7 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
           onClick={handleSubmit}
           disabled={disabled || isEmpty}
           className={cn(
-            'prompt-area-button flex size-9 shrink-0 items-center justify-center rounded-xl transition-colors',
+            'prompt-area-button flex size-9 shrink-0 items-center justify-center rounded-full transition-colors',
             'bg-primary text-primary-foreground',
             'hover:bg-primary/90',
             'disabled:pointer-events-none disabled:opacity-50',

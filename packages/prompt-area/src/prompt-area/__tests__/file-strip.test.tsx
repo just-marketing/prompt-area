@@ -91,9 +91,9 @@ describe('FileStrip', () => {
     // 3 file cards + 1 toggle button wrapper
     const items = screen.getAllByRole('listitem')
     expect(items).toHaveLength(4)
-    // First 3 items are compact file cards with w-36 class
+    // First 3 items are compact file cards with w-40 class
     for (const item of items.slice(0, 3)) {
-      expect(item.className).toContain('w-36')
+      expect(item.className).toContain('w-40')
     }
     // "+1 more" button visible
     expect(screen.getByText('+1 more')).toBeInTheDocument()
@@ -131,9 +131,9 @@ describe('FileStrip', () => {
   it('uses normal mode with 3 or fewer files', () => {
     render(<FileStrip files={sampleFiles} />)
     const items = screen.getAllByRole('listitem')
-    // Normal cards should have w-48 class
+    // Normal cards should have w-52 class
     for (const item of items) {
-      expect(item.className).toContain('w-48')
+      expect(item.className).toContain('w-52')
     }
     // Metadata is visible
     expect(screen.getByText('PDF · 2.3 MB')).toBeInTheDocument()
