@@ -143,4 +143,49 @@ describe('PromptQuestion', () => {
     press('2')
     expect(onAnswer).toHaveBeenCalledExactlyOnceWith(yesNo[1])
   })
+
+  it('can be skipped with the X button or Escape when the app allows it', () => {
+    const onSkip = vi.fn()
+    const onEscape = vi.fn()
+    let state!: PromptAreaState
+    function Host({ canSkip }: { canSkip: boolean }) {
+      const current = usePromptAreaState()
+      const { onKeyDown, ...card } = usePromptQuestion(current.bind, {
+        options,
+        onAnswer: vi.fn(),
+        onSkip: canSkip ? onSkip : undefined,
+      })
+      useEffect(() => {
+        state = current
+      })
+      return (
+        <>
+          <PromptQuestion {...card} question="Which database?" />
+          <PromptArea {...current.bind} onKeyDown={onKeyDown} onEscape={onEscape} />
+        </>
+      )
+    }
+    const { rerender } = render(<Host canSkip={false} />)
+    const editor = screen.getByRole('textbox')
+    const escape = (repeat = false) => fireEvent.keyDown(editor, { key: 'Escape', repeat })
+    expect(screen.queryByRole('button', { name: 'Skip question' })).toBeNull()
+    escape()
+    expect(onSkip).not.toHaveBeenCalled()
+    expect(onEscape).toHaveBeenCalledOnce()
+
+    rerender(<Host canSkip />)
+    fireEvent.click(screen.getByRole('button', { name: 'Skip question' }))
+    expect(onSkip).toHaveBeenCalledOnce()
+    expect(editor).toHaveFocus()
+    escape()
+    escape(true)
+    expect(onSkip).toHaveBeenCalledTimes(2)
+    // Skipping must not also stop the answer or close a dialog.
+    expect(onEscape).toHaveBeenCalledOnce()
+
+    act(() => state.bind.ref.current?.setText('Maybe'))
+    escape()
+    expect(onSkip).toHaveBeenCalledTimes(2)
+    expect(onEscape).toHaveBeenCalledTimes(2)
+  })
 })
