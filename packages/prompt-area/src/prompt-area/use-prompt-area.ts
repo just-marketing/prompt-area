@@ -113,6 +113,7 @@ type UsePromptAreaReturn = {
   dismissTrigger: () => void
   handle: PromptAreaHandle
   triggerRect: DOMRect | null
+  placeDropdown: (offset: number) => void
   eventHandlers: {
     onPaste: (e: React.ClipboardEvent<HTMLDivElement>) => void
     onCopy: (e: React.ClipboardEvent<HTMLDivElement>) => void
@@ -611,6 +612,19 @@ export function usePromptAreaCore(
     [readSegmentsFromDOM, insertTriggerChip],
   )
 
+  // Anchors the popover to the clicked chip, or to the trigger character at the
+  // given offset (not the cursor, which may have moved past it).
+  // caretLineRect measures element-boundary positions too (a trigger typed right
+  // after a chip or <br>). It returns null only when no geometry exists at all
+  // (jsdom) — keep the last valid rect rather than anchoring at the origin.
+  const placeDropdown = useCallback((offset: number) => {
+    if (!editorRef.current) return
+    const rect = openChipNode.current
+      ? openChipNode.current.getBoundingClientRect()
+      : caretLineRect(createRangeAtOffset(editorRef.current, offset))
+    if (rect) setTriggerRect(rect)
+  }, [])
+
   const runTriggerDetection = useCallback(
     // The typing hot path passes the segments/plainText/cursor it already
     // computed; zero-arg callers (paste, chip ops, composition end) let the
@@ -626,8 +640,15 @@ export function usePromptAreaCore(
       if (cursorPos === null) return
 
       let detected = detectActiveTrigger(plainText, cursorPos, triggers)
-      // A chip's own text ("@anna") is not a trigger being typed.
-      if (detected && isInsideChip(segments, detected.startOffset)) detected = null
+      // A chip's own text ("@anna") is not a trigger being typed, and "#" in
+      // code is code.
+      if (
+        detected &&
+        (isInsideChip(segments, detected.startOffset) ||
+          markdown?.isInsideCode(plainText, detected.startOffset))
+      ) {
+        detected = null
+      }
 
       // Typing supersedes a chip-click dropdown: whichever branch we take next,
       // the popover no longer edits the clicked chip.
@@ -638,16 +659,7 @@ export function usePromptAreaCore(
         setActiveTrigger(detected)
         setSelectedSuggestionIndex(0)
 
-        // Position the popover at the trigger character, not the cursor.
-        // Build a range at detected.startOffset so the dropdown anchors to
-        // the trigger char even when the cursor has moved past it.
-        // caretLineRect measures element-boundary positions too (a trigger
-        // typed right after a chip or <br>), so the popover anchors at the
-        // real trigger position instead of skipping the update. It returns
-        // null only when no geometry exists at all (jsdom) — keep the last
-        // valid rect rather than anchoring at the origin.
-        const rect = caretLineRect(createRangeAtOffset(editor, detected.startOffset))
-        if (rect) setTriggerRect(rect)
+        placeDropdown(detected.startOffset)
 
         // Fetch suggestions for dropdown mode
         if (detected.config.mode === 'dropdown') {
@@ -667,7 +679,15 @@ export function usePromptAreaCore(
         resetSearch()
       }
     },
-    [triggers, readSegmentsFromDOM, buildInsertChip, resetSearch, runSearch],
+    [
+      triggers,
+      markdown,
+      readSegmentsFromDOM,
+      buildInsertChip,
+      placeDropdown,
+      resetSearch,
+      runSearch,
+    ],
   )
 
   // -----------------------------------------------------------------------
@@ -1083,7 +1103,7 @@ export function usePromptAreaCore(
               openChipNode.current = node
               setActiveTrigger({ config, startOffset: 0, query: '' })
               setSelectedSuggestionIndex(0)
-              setTriggerRect(rect)
+              placeDropdown(0)
               runSearch('', config)
             }
             onChipClick?.(chip)
@@ -1093,7 +1113,7 @@ export function usePromptAreaCore(
         node = node.parentNode
       }
     },
-    [features, onChipClick, onLinkClick, triggers, runSearch, disabled],
+    [features, onChipClick, onLinkClick, triggers, runSearch, disabled, placeDropdown],
   )
 
   // -----------------------------------------------------------------------
@@ -1319,15 +1339,20 @@ export function usePromptAreaCore(
         if (launcher?.onActivate && cursorPos !== null) {
           const segments = readSegmentsFromDOM()
           const plainText = segmentsToPlainText(segments)
-          if (isValidTriggerPosition(plainText, cursorPos, launcher.position)) {
+          const typed = replaceTextRange(segments, cursorPos, cursorPos, launcher.char)
+          if (
+            isValidTriggerPosition(plainText, cursorPos, launcher.position) &&
+            !markdown?.isInsideCode(segmentsToPlainText(typed), cursorPos)
+          ) {
             e.preventDefault()
             launcher.onActivate({
               text: plainText,
               cursorPosition: cursorPos,
-              insertChip: buildInsertChip(
-                replaceTextRange(segments, cursorPos, cursorPos, launcher.char),
-                { config: launcher, startOffset: cursorPos, query: '' },
-              ),
+              insertChip: buildInsertChip(typed, {
+                config: launcher,
+                startOffset: cursorPos,
+                query: '',
+              }),
             })
             return
           }
@@ -1783,6 +1808,7 @@ export function usePromptAreaCore(
     dismissTrigger,
     handle,
     triggerRect,
+    placeDropdown,
     eventHandlers,
   }
 }

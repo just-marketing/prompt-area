@@ -416,7 +416,11 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
       const newSegments = readSegmentsFromDOM()
 
       // Auto-resolve trigger patterns in pasted text (e.g., #readme -> chip)
-      const resolvedSegments = resolveTriggersInSegments(newSegments, triggers)
+      const resolvedSegments = resolveTriggersInSegments(
+        newSegments,
+        triggers,
+        markdown?.findCodeRanges(segmentsToPlainText(newSegments)),
+      )
 
       if (resolvedSegments !== newSegments) {
         onChange(resolvedSegments)

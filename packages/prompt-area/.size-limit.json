@@ -11,7 +11,7 @@
     "path": "dist/prompt-area/index.js",
     "import": "*",
     "ignore": ["react", "react-dom", "react/jsx-runtime", "cn"],
-    "limit": "21 KB"
+    "limit": "21.2 KB"
   },
   {
     "name": "helpers (RSC-safe)",
@@ -25,6 +25,6 @@
     "path": "dist/core/index.js",
     "import": "{ createPromptArea }",
     "ignore": ["react", "react-dom", "react/jsx-runtime", "cn"],
-    "limit": "12 KB"
+    "limit": "12.1 KB"
   }
 ]

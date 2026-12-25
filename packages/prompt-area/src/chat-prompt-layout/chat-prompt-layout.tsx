@@ -1,5 +1,6 @@
 'use client'
 
+import { forwardRef } from 'react'
 import { cn } from '@/lib/utils'
 import type { ChatPromptLayoutProps } from './types'
 import { useScrollObserver } from './use-scroll-observer'
@@ -53,50 +54,48 @@ const ARROW_DOWN = 'M12 5v14M19 12l-7 7-7-7'
  * </ChatPromptLayout>
  * ```
  */
-export function ChatPromptLayout({
-  children,
-  prompt,
-  className,
-  'aria-label': ariaLabel,
-  'data-test-id': dataTestId,
-  ref,
-}: ChatPromptLayoutProps & { ref?: React.Ref<HTMLDivElement> }) {
-  const { scrollRef, showGoToTop, showGoToBottom, scrollToTop, scrollToBottom } =
-    useScrollObserver()
+export const ChatPromptLayout = /* @__PURE__ */ forwardRef<HTMLDivElement, ChatPromptLayoutProps>(
+  function ChatPromptLayout(
+    { children, prompt, className, 'aria-label': ariaLabel, 'data-test-id': dataTestId },
+    ref,
+  ) {
+    const { scrollRef, showGoToTop, showGoToBottom, scrollToTop, scrollToBottom } =
+      useScrollObserver()
 
-  return (
-    <div
-      ref={ref}
-      role="region"
-      aria-label={ariaLabel ?? 'Chat layout'}
-      data-test-id={dataTestId}
-      className={cn('chat-prompt-layout', 'flex h-full flex-col', className)}>
-      <div ref={scrollRef} className="relative flex-1 overflow-y-auto">
-        {children}
+    return (
+      <div
+        ref={ref}
+        role="region"
+        aria-label={ariaLabel ?? 'Chat layout'}
+        data-test-id={dataTestId}
+        className={cn('chat-prompt-layout', 'flex h-full flex-col', className)}>
+        <div ref={scrollRef} className="relative flex-1 overflow-y-auto">
+          {children}
 
-        <div className="pointer-events-none sticky bottom-4 flex justify-end gap-2 px-4 pb-2">
-          {showGoToTop && (
-            <button
-              type="button"
-              onClick={scrollToTop}
-              className={NAV_BUTTON_CLASS}
-              aria-label="Scroll to top">
-              <Icon path={ARROW_UP} />
-            </button>
-          )}
-          {showGoToBottom && (
-            <button
-              type="button"
-              onClick={scrollToBottom}
-              className={NAV_BUTTON_CLASS}
-              aria-label="Scroll to bottom">
-              <Icon path={ARROW_DOWN} />
-            </button>
-          )}
+          <div className="pointer-events-none sticky bottom-4 flex justify-end gap-2 px-4 pb-2">
+            {showGoToTop && (
+              <button
+                type="button"
+                onClick={scrollToTop}
+                className={NAV_BUTTON_CLASS}
+                aria-label="Scroll to top">
+                <Icon path={ARROW_UP} />
+              </button>
+            )}
+            {showGoToBottom && (
+              <button
+                type="button"
+                onClick={scrollToBottom}
+                className={NAV_BUTTON_CLASS}
+                aria-label="Scroll to bottom">
+                <Icon path={ARROW_DOWN} />
+              </button>
+            )}
+          </div>
         </div>
-      </div>
 
-      <div className="shrink-0">{prompt}</div>
-    </div>
-  )
-}
+        <div className="shrink-0">{prompt}</div>
+      </div>
+    )
+  },
+)

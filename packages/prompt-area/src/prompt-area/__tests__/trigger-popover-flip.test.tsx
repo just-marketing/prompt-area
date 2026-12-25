@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { TriggerPopover } from '../trigger-popover'
 import type { TriggerSuggestion } from '../types'
 
@@ -118,5 +118,35 @@ describe('TriggerPopover flip-above positioning', () => {
     const style = screen.getByRole('listbox').style
     expect(style.bottom).toBe('34px') // 500 - 470 + 4
     expect(style.top).toBe('')
+  })
+})
+
+describe('TriggerPopover placement', () => {
+  it('opens in the top layer, so that a dialog cannot shift or clip it', () => {
+    const showPopover = vi.fn()
+    HTMLElement.prototype.showPopover = showPopover
+    try {
+      const { rerender } = render(<TriggerPopover {...defaultProps()} />)
+      rerender(<TriggerPopover {...defaultProps({ selectedIndex: 1 })} />)
+      expect(showPopover).toHaveBeenCalledTimes(1)
+      expect(screen.getByRole('listbox')).toHaveProperty('popover', 'manual')
+    } finally {
+      Reflect.deleteProperty(HTMLElement.prototype, 'showPopover')
+    }
+  })
+
+  it('asks for a new position when the page scrolls, not when its list does', () => {
+    const onScroll = vi.fn()
+    const { unmount } = render(<TriggerPopover {...defaultProps({ onScroll })} />)
+
+    fireEvent.scroll(screen.getByRole('listbox'))
+    expect(onScroll).not.toHaveBeenCalled()
+    fireEvent.scroll(document.body)
+    fireEvent(window, new Event('resize'))
+    expect(onScroll).toHaveBeenCalledTimes(2)
+
+    unmount()
+    fireEvent.scroll(document.body)
+    expect(onScroll).toHaveBeenCalledTimes(2)
   })
 })
