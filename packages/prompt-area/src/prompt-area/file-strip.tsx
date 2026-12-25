@@ -81,7 +81,7 @@ function FileCard({
         <div
           className={cn(
             iconClass,
-            'box-border animate-spin rounded-full border-2 border-t-transparent',
+            'box-border animate-spin rounded-full border-2 border-current border-t-transparent',
           )}
         />
       ) : (

@@ -86,6 +86,23 @@ test.describe('files', () => {
     ).toBe(true)
   })
 
+  test('the spinner of a file is as dark as its icon in an app that sets a border color', async ({
+    editor,
+    page,
+  }) => {
+    await editor.open({ props: { files: [{ id: '1', name: 'report.pdf', loading: true }] } })
+    // As shadcn's global styles do.
+    await page.addStyleTag({ content: '@layer base { * { border-color: rgb(255, 0, 0) } }' })
+    const { border, color } = await page
+      .getByRole('listitem')
+      .locator('.animate-spin')
+      .evaluate((el) => {
+        const style = getComputedStyle(el)
+        return { border: style.borderBottomColor, color: style.color }
+      })
+    expect(border).toBe(color)
+  })
+
   test('shows and removes images', async ({ editor, page }) => {
     await editor.open({ props: { images: [{ id: '1', url: PIXEL, alt: 'A cat' }] } })
     await expect(page.getByRole('img', { name: 'A cat' })).toBeVisible()
