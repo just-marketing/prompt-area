@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest'
 import { render, screen, act, fireEvent } from '@testing-library/react'
 import { useState } from 'react'
 import { PromptArea } from '../prompt-area'
-import { decorateEditor } from '../dom-helpers'
 import { isInsideCodeBlock, parseInlineMarkdown } from '../prompt-area-engine'
 import {
   getListContext,
@@ -12,7 +11,7 @@ import {
 } from '../prompt-area-list-ops'
 import { chip, segmentsToPlainText, text } from '../segment-helpers'
 import type { PromptAreaProps, Segment } from '../types'
-import { placeCursor, press } from './test-helpers'
+import { decorateEditor, placeCursor, press } from './test-helpers'
 
 function setup(initial: Segment[], props: Partial<PromptAreaProps> = {}) {
   let latest = initial

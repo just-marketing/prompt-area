@@ -104,6 +104,20 @@ pnpm dlx shadcn@latest add https://prompt-area.com/r/prompt-area.json
 # or: npx shadcn@latest add https://prompt-area.com/r/prompt-area.json
 ```
 
+### Download Only the Features You Use (npm package only)
+
+`PromptArea` comes with every feature. To download less, build an editor from the features the app needs, once and outside of any component:
+
+```tsx
+'use client'
+import { createPromptArea } from 'prompt-area/core'
+import { markdown, suggestions } from 'prompt-area/features'
+
+const PromptArea = createPromptArea({ markdown, suggestions })
+```
+
+Features: `markdown`, `richPaste` (pasting from web pages, needs `markdown`), `suggestions` (the list for `dropdown` triggers), `attachments`, `links`, `animatedPlaceholder`. Without any of them the editor still has chips, `callback` and `launch` triggers, undo, copy and paste, auto-grow, and submit.
+
 ### Install with AI Coding Agents
 
 Copy this prompt into your AI coding agent (Claude Code, Codex, Cursor, etc.). It reads these docs, installs Prompt Area (the npm package by default, or the shadcn registry if you ask), and wires it into your app — replacing any existing chat input or scaffolding a new one:

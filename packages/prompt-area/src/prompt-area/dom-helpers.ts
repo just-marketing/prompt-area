@@ -5,8 +5,14 @@
  * following the codebase rule: "Never use `any` or `as` assertions."
  */
 
+import type { PromptAreaFeatures } from './features'
 import type { ChipSegment, Segment } from './types'
-import { CODE_SPAN_PATTERN, FENCE_LINE, maskCodeAsterisks } from './prompt-area-engine'
+import {
+  CODE_SPAN_PATTERN,
+  FENCE_LINE,
+  isInsideCodeBlock,
+  maskCodeAsterisks,
+} from './prompt-area-engine'
 
 const COARSE_POINTER_QUERY = '(pointer: coarse)'
 
@@ -801,7 +807,7 @@ const HEADING_PATTERN = /(^|\n)(#{1,6} )(.*)(?=\n|$)/g
  *
  * Must run BEFORE the node-splitting passes ({@link decorateURLsInEditor},
  * {@link decorateMarkdownInEditor}), which need whole-line text nodes. That
- * puts the heading's text out of their reach, so {@link decorateEditor} runs
+ * puts the heading's text out of their reach, so {@link decorateMarkdownText} runs
  * the inline pass over each heading's content span afterwards — otherwise
  * `## Risks and *caveats*` would show its asterisks raw.
  *
@@ -885,49 +891,36 @@ export function decorateListIndentInEditor(editor: HTMLElement, bounds?: Decorat
 }
 
 /**
- * Applies every display-only decoration to the editor in one pass: URL links
- * always, plus code, markdown emphasis, list indentation, and list bullets when
- * markdown mode is on. Each decoration is stripped by {@link normalizeEditorDOM}
- * on the next input cycle and re-applied here, so the segment model is never
- * mutated.
+ * Whole-line markdown decorations: code blocks, headings, list indentation and
+ * bullets. They need each direct-child text node to be a whole line still.
  *
- * List indentation runs FIRST, while each direct-child text node is still a
- * whole line: the URL and markdown passes split text nodes mid-line, and a tail
- * fragment starting with whitespace would let the indent regex's `^` anchor
- * false-match non-line-leading whitespace (e.g. `see http://x   1. y`).
- *
- * @param headingsEnabled - Also render `# ` … `###### ` as sized headings.
- *   Separate from `markdownEnabled` and off by default: a comment box is prose,
- *   and silently turning someone's `## ` into a display heading there would be
- *   a surprise rather than a feature.
  * @param insideCode - Whether the first line in `bounds` starts inside a fenced
  *   code block (see {@link decorateCodeBlocksInEditor}).
  */
-export function decorateEditor(
+export function decorateMarkdownBlocks(
   editor: HTMLElement,
-  markdownEnabled: boolean,
-  headingsEnabled = false,
+  headingsEnabled: boolean,
   bounds?: DecorateBounds,
   insideCode = false,
 ): boolean {
-  // Whole-line passes run FIRST, while each direct-child text node is still a
-  // full line. The URL and markdown passes split text nodes mid-line, so a tail
-  // fragment beginning with "•" would let the bullet regex's `^` anchor
-  // false-match a mid-line separator (e.g. `**bold** • middle`).
-  let changed = false
-  if (markdownEnabled) {
-    changed = decorateCodeBlocksInEditor(editor, bounds, insideCode)
-    if (headingsEnabled) changed = decorateHeadingsInEditor(editor, bounds) || changed
-    changed = decorateListIndentInEditor(editor, bounds) || changed
-    changed = decorateBulletsInEditor(editor, bounds) || changed
-  }
-  changed = decorateURLsInEditor(editor, bounds) || changed
-  if (markdownEnabled) changed = decorateMarkdownInEditor(editor, bounds) || changed
+  let changed = decorateCodeBlocksInEditor(editor, bounds, insideCode)
+  if (headingsEnabled) changed = decorateHeadingsInEditor(editor, bounds) || changed
+  changed = decorateListIndentInEditor(editor, bounds) || changed
+  return decorateBulletsInEditor(editor, bounds) || changed
+}
+
+/** Inline code and emphasis, inside headings too. */
+export function decorateMarkdownText(
+  editor: HTMLElement,
+  headingsEnabled: boolean,
+  bounds?: DecorateBounds,
+): boolean {
+  let changed = decorateMarkdownInEditor(editor, bounds)
 
   // Inline emphasis *inside* a heading. The heading pass consumed the line's
   // text node into its own span, so the editor-level pass above can't reach it
   // — without this, `## Risks and *caveats*` would show its asterisks raw.
-  if (markdownEnabled && headingsEnabled) {
+  if (headingsEnabled) {
     forEachChildInBounds(editor, bounds, (node) => {
       if (!isHTMLElement(node) || node.dataset.mdHeading === undefined) return
       const body = node.querySelector<HTMLElement>('.prompt-area-md-heading-text')
@@ -938,6 +931,61 @@ export function decorateEditor(
   return changed
 }
 
+/** Applies an editor's decorations. Set up by {@link createDecorator}. */
+export type Decorate = (
+  editor: HTMLElement,
+  bounds?: DecorateBounds,
+  insideCode?: boolean,
+) => boolean
+
+/**
+ * Builds the function that applies every display-only decoration in one pass,
+ * from the features the editor has. Each decoration is stripped by
+ * {@link normalizeEditorDOM} on the next input cycle and re-applied here, so the
+ * segment model is never mutated.
+ *
+ * Whole-line passes run FIRST, while each direct-child text node is still a
+ * full line. The URL and markdown passes split text nodes mid-line, so a tail
+ * fragment beginning with "•" or whitespace would let the `^` anchor of the
+ * bullet and indent patterns false-match mid-line text (e.g.
+ * `**bold** • middle`, `see http://x   1. y`).
+ *
+ * @param headingsEnabled - Also render `# ` … `###### ` as sized headings. Off
+ *   by default: a comment box is prose, and silently turning someone's `## `
+ *   into a display heading there would be a surprise rather than a feature.
+ */
+export function createDecorator(
+  { markdown, links }: Pick<PromptAreaFeatures, 'markdown' | 'links'>,
+  headingsEnabled: boolean,
+): Decorate {
+  return (editor, bounds, insideCode) => {
+    let changed = !!markdown?.decorateBlocks(editor, headingsEnabled, bounds, insideCode)
+    changed = !!links?.decorate(editor, bounds) || changed
+    return !!markdown?.decorateText(editor, headingsEnabled, bounds) || changed
+  }
+}
+
+/**
+ * Adding or removing a code fence flips every line below it between code and
+ * prose. Restyles those lines when the edit in `bounds` did that; `offset`
+ * is any position on the last line of `bounds`.
+ */
+export function restyleCodeBelow(
+  editor: HTMLElement,
+  plainText: string,
+  offset: number,
+  bounds: DecorateBounds,
+  decorate: Decorate,
+): void {
+  const lineEnd = plainText.indexOf('\n', offset)
+  if (!bounds.before || lineEnd === -1) return
+  const insideCode = isInsideCodeBlock(plainText, lineEnd + 1)
+  if (isCodeDecorationCurrent(bounds.before, insideCode)) return
+  const below: DecorateBounds = { after: bounds.before, before: null }
+  stripDecorationsInRange(editor, below)
+  decorate(editor, below, insideCode)
+}
+
 /** Whether a direct child is one of our decoration elements. */
 export function isDecorationElement(node: Node): boolean {
   if (!isHTMLElement(node) || node.hasAttribute('data-chip-trigger')) return false
@@ -946,7 +994,7 @@ export function isDecorationElement(node: Node): boolean {
 
 /**
  * Re-decorates one line: the same end state as {@link stripDecorationsInRange}
- * followed by a bounded {@link decorateEditor}, but a line whose decorations
+ * followed by a bounded `decorate`, but a line whose decorations
  * are already right is not touched. Replacing its nodes would drop the caret,
  * and restoring a caret costs O(document) in the browser on every keystroke.
  *
@@ -958,8 +1006,7 @@ export function isDecorationElement(node: Node): boolean {
  */
 export function redecorateLine(
   editor: HTMLElement,
-  markdownEnabled: boolean,
-  headingsEnabled: boolean,
+  decorate: Decorate,
   bounds: DecorateBounds,
   insideCode = false,
 ): { mutated: boolean; decorated: boolean } {
@@ -975,7 +1022,7 @@ export function redecorateLine(
     for (const node of live) expected.appendChild(node.cloneNode(true))
     const wholeCopy: DecorateBounds = { after: null, before: null }
     stripDecorationsInRange(expected, wholeCopy)
-    decorateEditor(expected, markdownEnabled, headingsEnabled, wholeCopy, insideCode)
+    decorate(expected, wholeCopy, insideCode)
     const unchanged =
       expected.childNodes.length === live.length &&
       live.every((node, i) => node.isEqualNode(expected.childNodes[i]))
@@ -983,7 +1030,7 @@ export function redecorateLine(
   }
 
   const stripped = stripDecorationsInRange(editor, bounds)
-  const redecorated = decorateEditor(editor, markdownEnabled, headingsEnabled, bounds, insideCode)
+  const redecorated = decorate(editor, bounds, insideCode)
   return { mutated: stripped || redecorated, decorated }
 }
 

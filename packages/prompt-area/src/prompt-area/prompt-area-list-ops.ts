@@ -220,6 +220,21 @@ export function outdentListItem(segments: Segment[], cursorPos: number): ListEdi
 }
 
 /**
+ * Indents or outdents the list item at the caret, for Tab and Shift+Tab.
+ *
+ * @returns the edit, null when the item can't move further, or false when the
+ *   caret isn't in a list
+ */
+export function shiftListItem(
+  segments: Segment[],
+  cursorPos: number,
+  outdent: boolean,
+): ListEdit | null | false {
+  if (!getListContext(segmentsToPlainText(segments), cursorPos)) return false
+  return outdent ? outdentListItem(segments, cursorPos) : indentListItem(segments, cursorPos)
+}
+
+/**
  * Removes the list prefix from the current line (e.g., on Backspace).
  */
 export function removeListPrefix(segments: Segment[], cursorPos: number): ListEdit | null {
@@ -501,4 +516,32 @@ export function renumberOrderedListSegments(
     result = replaceTextRange(result, e.oldStart, e.oldEnd, e.newText)
   }
   return { segments: result, edits }
+}
+
+/**
+ * Gives the lists in a pasted text the shape of typed ones: `- ` becomes `•`
+ * when `normalizeBullets` is on, and stale numbers become sequential.
+ *
+ * Numbering is gated on `hasOrderedListRun` so incidental numeric-leading prose
+ * (e.g. `1985. Born / 2020. Died`) is left untouched.
+ *
+ * `seedFromFirstNumber` — a paste carries numbering the author chose elsewhere,
+ * so each run keeps its own starting number and only its contiguity is rebuilt.
+ * Without it, pasting a contract's section 7 (or any `<ol start="7">` a word
+ * processor emits) renumbered it to 1.
+ */
+export function normalizePastedLists(text: string, normalizeBullets: boolean): string {
+  if (normalizeBullets) text = normalizeListPrefixText(text, true)
+  return hasOrderedListRun(text)
+    ? renumberOrderedListLines(text, { seedFromFirstNumber: true }).text
+    : text
+}
+
+/** Renumbers the ordered lists after an edit and moves the caret along. */
+export function renumberEdit({ segments, cursorOffset }: ListEdit): ListEdit {
+  const renumbered = renumberOrderedListSegments(segments)
+  return {
+    segments: renumbered.segments,
+    cursorOffset: remapOffset(cursorOffset, renumbered.edits),
+  }
 }

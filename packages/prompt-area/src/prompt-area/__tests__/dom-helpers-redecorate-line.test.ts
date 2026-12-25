@@ -1,8 +1,10 @@
 import { describe, it, expect, beforeEach } from 'vitest'
+import { links, markdown } from '../features'
+import { decorateEditor } from './test-helpers'
 import {
-  decorateEditor,
   normalizeEditorDOM,
   redecorateLine,
+  createDecorator,
   type DecorateBounds,
 } from '../dom-helpers'
 
@@ -11,6 +13,7 @@ import {
 // and must not touch a line that is already there.
 // ---------------------------------------------------------------------------
 
+const decorate = createDecorator({ links, markdown }, true)
 const WHOLE: DecorateBounds = { after: null, before: null }
 
 function makeEditor(line: string): HTMLDivElement {
@@ -59,7 +62,7 @@ describe('redecorateLine', () => {
     const before = Array.from(editor.childNodes)
     const expected = fullPassHTML(editor)
 
-    expect(redecorateLine(editor, true, true, WHOLE)).toEqual({ mutated: false, decorated: true })
+    expect(redecorateLine(editor, decorate, WHOLE)).toEqual({ mutated: false, decorated: true })
     expect(Array.from(editor.childNodes)).toEqual(before)
     before.forEach((node, i) => expect(editor.childNodes[i]).toBe(node))
     expect(editor.innerHTML).toBe(expected)
@@ -83,7 +86,7 @@ describe('redecorateLine', () => {
             // '' deletes the character at `at` instead of typing one.
             node.replaceData(at, typed ? 0 : 1, typed)
             const expected = fullPassHTML(editor)
-            redecorateLine(editor, true, true, WHOLE)
+            redecorateLine(editor, decorate, WHOLE)
             expect(editor.innerHTML, `${line} | node ${n} @${at} "${typed}"`).toBe(expected)
           }
         }
@@ -94,7 +97,7 @@ describe('redecorateLine', () => {
   it('merges split text nodes even when the markup looks right', () => {
     const editor = makeEditor('a **bold** tail')
     editor.append(document.createTextNode('x'))
-    expect(redecorateLine(editor, true, true, WHOLE).mutated).toBe(true)
+    expect(redecorateLine(editor, decorate, WHOLE).mutated).toBe(true)
     expect(editor.childNodes).toHaveLength(3)
   })
 })

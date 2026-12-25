@@ -101,6 +101,14 @@
         {
           "path": "packages/prompt-area/src/prompt-area/drop-overlay.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "packages/prompt-area/src/prompt-area/drop-area.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "packages/prompt-area/src/prompt-area/features.ts",
+          "type": "registry:component"
         }
       ]
     },

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { markdown } from '../features'
 import { renderHook, act } from '@testing-library/react'
 import { usePromptAreaEvents, BLUR_DELAY_MS } from '../use-prompt-area-events'
 import type { Segment, TriggerConfig } from '../types'
@@ -22,7 +23,7 @@ function createDeps(overrides: Partial<Parameters<typeof usePromptAreaEvents>[0]
     runTriggerDetection: vi.fn(),
     dismissTrigger: vi.fn(),
     triggers: [] as TriggerConfig[],
-    markdownEnabled: true,
+    markdown,
     normalizeBullets: true,
     ...overrides,
     _editor: editor, // for cleanup

@@ -102,6 +102,35 @@ import 'prompt-area/styles.css'`}
         .
       </DocsP>
 
+      <DocsH2 id="features">Download only the features you use</DocsH2>
+      <DocsP>
+        <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">PromptArea</code> comes
+        with every feature. To download less, build your own from{' '}
+        <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">prompt-area/core</code>{' '}
+        with the features your app needs, once and outside of any component:
+      </DocsP>
+      <CodeBlock
+        lang="tsx"
+        code={`'use client'
+import { createPromptArea } from 'prompt-area/core'
+import { markdown, suggestions } from 'prompt-area/features'
+
+const PromptArea = createPromptArea({ markdown, suggestions })`}
+      />
+      <DocsP>
+        The features are{' '}
+        <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">markdown</code>,{' '}
+        <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">richPaste</code> (pasting
+        from web pages, needs markdown),{' '}
+        <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">suggestions</code> (the
+        list for dropdown triggers),{' '}
+        <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">attachments</code>,{' '}
+        <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">links</code> and{' '}
+        <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">animatedPlaceholder</code>.
+        Without any of them, the editor still has chips, callback and launch triggers, undo, copy
+        and paste, auto-grow, and submit. This applies to the npm package only.
+      </DocsP>
+
       <DocsH2 id="prerequisites">Prerequisites for the shadcn registry</DocsH2>
       <DocsP>
         The shadcn route expects a React project using Tailwind CSS and shadcn/ui. If you do not

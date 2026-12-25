@@ -1,5 +1,7 @@
 import { act, fireEvent } from '@testing-library/react'
 import { vi } from 'vitest'
+import { createDecorator, type DecorateBounds } from '../dom-helpers'
+import { links, markdown } from '../features'
 
 /**
  * Fake scroll geometry for caret-visibility tests — jsdom has no layout.
@@ -108,3 +110,17 @@ export const press = (editor: HTMLElement, key: string, init: KeyboardEventInit 
 export const pause = () => act(() => void vi.advanceTimersByTime(TYPING_PAUSE_MS))
 
 export const hasChip = (editor: HTMLElement) => editor.querySelector('[data-chip-trigger]') !== null
+
+/** Every decoration an editor with all features applies, as one call. */
+export function decorateEditor(
+  editor: HTMLElement,
+  markdownEnabled: boolean,
+  headingsEnabled = false,
+  bounds?: DecorateBounds,
+  insideCode?: boolean,
+): boolean {
+  return createDecorator(
+    { links, markdown: markdownEnabled ? markdown : undefined },
+    headingsEnabled,
+  )(editor, bounds, insideCode)
+}

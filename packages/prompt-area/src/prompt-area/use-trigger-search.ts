@@ -7,7 +7,7 @@ import type { TriggerConfig, TriggerSuggestion } from './types'
 // Types
 // ---------------------------------------------------------------------------
 
-type UseTriggerSearchReturn = {
+export type UseTriggerSearchReturn = {
   suggestions: TriggerSuggestion[]
   suggestionsLoading: boolean
   suggestionsError: string | null

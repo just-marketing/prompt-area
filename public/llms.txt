@@ -103,6 +103,7 @@ A: Yes. Prompt Area is designed for Next.js and React projects and is a drop-in 
 ## Installation
 
 - [Install as an npm package](https://prompt-area.com/docs/installation): Run `pnpm add prompt-area` (npm and yarn also supported), then import the component and `prompt-area/styles.css` — works with zero Tailwind config
+- [Download only the features you use](https://prompt-area.com/docs/installation#features): Build a smaller editor with `createPromptArea` from `prompt-area/core` and the features from `prompt-area/features`
 - [Install prompt-area](https://prompt-area.com/docs/installation): Run `npx shadcn@latest add https://prompt-area.com/r/prompt-area.json` to add the main component with types, helpers, and engine
 - [Install action-bar](https://prompt-area.com/docs/components/action-bar): Run `npx shadcn@latest add https://prompt-area.com/r/action-bar.json` to add the horizontal toolbar companion
 - [Install status-bar](https://prompt-area.com/docs/components/status-bar): Run `npx shadcn@latest add https://prompt-area.com/r/status-bar.json` to add the contextual info bar companion

@@ -99,19 +99,46 @@ In a shadcn project the token names already exist, so the component automaticall
 
 ## Exports
 
-| Import                            | Description                                               |
-| --------------------------------- | --------------------------------------------------------- |
-| `prompt-area`                     | Everything: components, hooks, helpers, and types         |
-| `prompt-area/prompt-area`         | `PromptArea` + its types/hooks                            |
-| `prompt-area/action-bar`          | `ActionBar`                                               |
-| `prompt-area/status-bar`          | `StatusBar`                                               |
-| `prompt-area/compact-prompt-area` | `CompactPromptArea`                                       |
-| `prompt-area/chat-prompt-layout`  | `ChatPromptLayout`                                        |
-| `prompt-area/helpers`             | Framework-agnostic helpers, **safe in Server Components** |
-| `prompt-area/styles.css`          | Prebuilt stylesheet                                       |
-| `prompt-area/tailwind.css`        | Tailwind v4 preset                                        |
+| Import                            | Description                                                   |
+| --------------------------------- | ------------------------------------------------------------- |
+| `prompt-area`                     | Everything: components, hooks, helpers, and types             |
+| `prompt-area/prompt-area`         | `PromptArea` + its types/hooks                                |
+| `prompt-area/action-bar`          | `ActionBar`                                                   |
+| `prompt-area/status-bar`          | `StatusBar`                                                   |
+| `prompt-area/compact-prompt-area` | `CompactPromptArea`                                           |
+| `prompt-area/chat-prompt-layout`  | `ChatPromptLayout`                                            |
+| `prompt-area/core`                | `createPromptArea`, an editor with only the features you pass |
+| `prompt-area/features`            | The features for `createPromptArea`                           |
+| `prompt-area/helpers`             | Framework-agnostic helpers, **safe in Server Components**     |
+| `prompt-area/styles.css`          | Prebuilt stylesheet                                           |
+| `prompt-area/tailwind.css`        | Tailwind v4 preset                                            |
 
 All blocks are tree-shakeable, so deep-importing a single block keeps your bundle small.
+
+### Only the features you use
+
+`prompt-area` comes with every feature. To download less, build the editor from `prompt-area/core` with the features your app uses. Do it once, outside of any component:
+
+```tsx
+'use client'
+import { createPromptArea } from 'prompt-area/core'
+import { markdown, suggestions } from 'prompt-area/features'
+
+const PromptArea = createPromptArea({ markdown, suggestions })
+```
+
+Use it like the `PromptArea` of `prompt-area`. Without any feature it still has chips, `callback` and `launch` triggers, undo, copy and paste, auto-grow, and submit.
+
+| Feature               | Adds                                                                |
+| --------------------- | ------------------------------------------------------------------- |
+| `markdown`            | Styling while typing, lists, and the bold and italic shortcuts      |
+| `richPaste`           | Turns content copied from web pages into markdown. Needs `markdown` |
+| `suggestions`         | The list that opens for triggers in `dropdown` mode                 |
+| `attachments`         | File and image strips, dropping files, and `onFilesAdd`             |
+| `links`               | Styles URLs, which open with Cmd/Ctrl+Click                         |
+| `animatedPlaceholder` | Rotates through the texts when `placeholder` is an array            |
+
+Props that need a missing feature are left out of the types. `CompactPromptArea` always comes with every feature.
 
 ### React Server Components
 

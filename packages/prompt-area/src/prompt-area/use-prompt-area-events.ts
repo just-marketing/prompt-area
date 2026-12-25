@@ -2,12 +2,7 @@
 
 import { useMemo, useRef } from 'react'
 import type { Segment, ChipSegment, TriggerConfig } from './types'
-import {
-  isInsideCodeBlock,
-  resolveTriggersInSegments,
-  segmentsEqual,
-  segmentsToPlainText,
-} from './prompt-area-engine'
+import { resolveTriggersInSegments, segmentsEqual, segmentsToPlainText } from './prompt-area-engine'
 import {
   appendLines,
   normalizeEditorDOM,
@@ -26,13 +21,9 @@ import {
   parseSegmentsFromClipboard,
   insertSegmentsAtCursor,
 } from './clipboard-helpers'
-import { getTransferFiles, type OnFilesAdd } from './use-file-drop'
-import { htmlToMarkdown, isOfficeHtml } from './html-to-markdown'
-import {
-  normalizeListPrefixText,
-  renumberOrderedListLines,
-  hasOrderedListRun,
-} from './prompt-area-list-ops'
+import type { OnFilesAdd } from './use-file-drop'
+import type { PromptAreaFeatures } from './features'
+import { isOfficeHtml } from './html-to-markdown'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -46,8 +37,12 @@ type EventHandlerDeps = {
   runTriggerDetection: () => void
   dismissTrigger: () => void
   triggers: TriggerConfig[]
-  /** When true, rich `text/html` on the clipboard is converted to markdown. */
-  markdownEnabled: boolean
+  /** Set while markdown is on. */
+  markdown: PromptAreaFeatures['markdown']
+  /** Converts rich `text/html` on the clipboard while markdown is on. */
+  htmlToMarkdown?: (html: string) => string
+  /** Reads the files of a paste for `onFilesAdd`. */
+  getTransferFiles?: (data: DataTransfer) => File[]
   /** When true, pasted list markers ("- ") are normalized to the "•" glyph. */
   normalizeBullets: boolean
   onPaste?: (data: { segments: Segment[]; source: 'internal' | 'external' }) => void
@@ -175,7 +170,9 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
     runTriggerDetection,
     dismissTrigger,
     triggers,
-    markdownEnabled,
+    markdown,
+    htmlToMarkdown,
+    getTransferFiles,
     normalizeBullets,
     onPaste: onPasteCallback,
     onUndo,
@@ -242,7 +239,7 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
         Array.from(e.clipboardData.items)
           .find((i) => i.type.startsWith('image/'))
           ?.getAsFile()
-      const files = onFilesAdd ? getTransferFiles(e.clipboardData) : []
+      const files = (onFilesAdd && getTransferFiles?.(e.clipboardData)) || []
       const attachFiles = () => {
         if (files.length > 0) onFilesAdd?.(files, 'paste')
         else if (imageFile && !onFilesAdd) onImagePaste?.(imageFile)
@@ -294,14 +291,14 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
       //   2. text/html     — convert web/Notion/Docs/GitHub/Word HTML to markdown.
       // Otherwise (markdown off, or neither present) fall back to plain text.
       let text = ''
-      if (markdownEnabled) {
+      if (markdown) {
         text = e.clipboardData.getData('text/markdown')
         if (text) {
           // Slack over-escapes inert punctuation (e.g. `\(` `\)`); unescape
           // parentheses so the source reads cleanly. They carry no markdown
           // meaning, unlike `\*` / `\.` / `\-` which are left intact.
           text = text.replace(/\\([()])/g, '$1')
-        } else if (html) {
+        } else if (html && htmlToMarkdown) {
           // A converter failure (e.g. stack overflow on pathologically deep
           // nesting) must not drop the paste — leave text empty so the
           // text/plain fallback below still runs.
@@ -323,28 +320,14 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
       }
 
       // Text pasted into a code block is code: its markers and numbers stay.
-      const isProse =
-        markdownEnabled &&
-        !isInsideCodeBlock(segmentsToPlainText(currentSegments), getCursorOffset(editor) ?? 0)
-
-      // Normalize pasted list markers ("- " → "•") so pasted bullets match
-      // typed input. Applies to both the HTML→markdown and plain-text paths.
-      if (isProse && normalizeBullets) {
-        text = normalizeListPrefixText(text, true)
-      }
-
-      // Rebuild ordered-list numbering in the pasted block so a copied list with
-      // stale numbers lands sequential. Gated on `hasOrderedListRun` so incidental
-      // numeric-leading prose (e.g. `1985. Born / 2020. Died`) is left untouched.
-      // Done at the raw-string level (the caret collapses to end-of-content after
-      // insertion, so no offset remap needed).
-      //
-      // `seedFromFirstNumber` — a paste carries numbering the author chose
-      // elsewhere, so each run keeps its own starting number and only its
-      // contiguity is rebuilt. Without it, pasting a contract's section 7 (or
-      // any `<ol start="7">` a word processor emits) renumbered it to 1.
-      if (isProse && hasOrderedListRun(text)) {
-        text = renumberOrderedListLines(text, { seedFromFirstNumber: true }).text
+      if (
+        markdown &&
+        !markdown.isInsideCodeBlock(
+          segmentsToPlainText(currentSegments),
+          getCursorOffset(editor) ?? 0,
+        )
+      ) {
+        text = markdown.normalizePastedLists(text, normalizeBullets)
       }
 
       // Insert plain text at cursor position using Selection API
@@ -546,7 +529,9 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
     runTriggerDetection,
     dismissTrigger,
     triggers,
-    markdownEnabled,
+    markdown,
+    htmlToMarkdown,
+    getTransferFiles,
     normalizeBullets,
     onPasteCallback,
     onUndo,

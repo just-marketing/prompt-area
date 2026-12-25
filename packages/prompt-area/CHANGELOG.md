@@ -20,6 +20,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
   fenced code blocks are shown in a monospace font. Text in code stays as
   typed: no emphasis, links, headings, bullets or list renumbering. Lists after
   a code block that isn't closed yet are renumbered once it is.
+- **Download only the features you use.** `createPromptArea` from the new
+  `prompt-area/core` builds an editor with the features you pass from
+  `prompt-area/features`, and is up to 39% smaller than the full one. Code that
+  uses `import { PromptArea } from 'prompt-area'` keeps working as it is.
 
 ### Changed
 
@@ -50,6 +54,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - Deleting a chip keeps the caret where the chip was. Before, it could jump
   ahead into the text after it.
 - Suggestions no longer open for a chip when the caret is right after it.
+- Space no longer turns a `#tag` into a chip after a click elsewhere in the text.
 - After pasting chips, undo or redo, the caret is after the text that changed.
 - In a prompt that scrolls, an edit that redraws the text, such as pressing Enter
   over a selection, no longer scrolls when the caret is already in view, and

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { decorateEditor } from './test-helpers'
 import {
   isHTMLElement,
   isChipElement,
@@ -25,7 +26,6 @@ import {
   decorateBulletsInEditor,
   decorateHeadingsInEditor,
   decorateListIndentInEditor,
-  decorateEditor,
 } from '../dom-helpers'
 
 // ===========================================================================
