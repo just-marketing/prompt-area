@@ -69,6 +69,7 @@ export function PromptRequestInput<Request extends InputRequest = InputRequest>(
   const caret = useRef<Range | null>(null)
   const holdUntil = useRef(0)
   const swappedAt = useRef(-Infinity)
+  const lastKey = useRef('')
   const id = request?.id
   const shownId = useRef(id)
 
@@ -100,13 +101,19 @@ export function PromptRequestInput<Request extends InputRequest = InputRequest>(
         hasFocus.current = true
       }}
       onBlur={(e) => {
-        const next = e.relatedTarget
-        if (next instanceof Node && !e.currentTarget.contains(next)) hasFocus.current = false
+        // Not when the window loses the focus, or when a request just hid the input.
+        const { target, relatedTarget: next } = e
+        const input = inputRef.current
+        if (target === document.activeElement || (input?.hidden && input.contains(target))) return
+        if (!e.currentTarget.contains(next)) hasFocus.current = false
       }}
       onPointerDownCapture={() => {
         holdUntil.current = 0
+        lastKey.current = ''
       }}
       onClickCapture={(e) => {
+        // Safari doesn't focus a button that is clicked.
+        hasFocus.current = true
         // The second click of a double click on Send or Skip.
         if (e.detail < 2 || performance.now() - swappedAt.current > HOLD_MS) return
         e.preventDefault()
@@ -114,13 +121,16 @@ export function PromptRequestInput<Request extends InputRequest = InputRequest>(
       }}
       onKeyDownCapture={(e) => {
         const now = performance.now()
-        if (id !== undefined) {
-          if (now > holdUntil.current) return
-        } else {
-          // Enter answered the request. Pressed again or held down, it would send the draft.
-          if (e.key !== 'Enter' || now - swappedAt.current > (e.repeat ? 2 : 1) * HOLD_MS) return
-          if (e.repeat) swappedAt.current = now
+        // The key that answered a request, pressed again or held down. It would answer
+        // the next request too, or type into the draft. Enter would send the draft.
+        const isAgain =
+          (e.key === lastKey.current || (id === undefined && e.key === 'Enter')) &&
+          now - swappedAt.current <= (e.repeat ? 2 : 1) * HOLD_MS
+        if (!isAgain && (id === undefined || now > holdUntil.current)) {
+          lastKey.current = e.key
+          return
         }
+        if (isAgain && e.repeat) swappedAt.current = now
         e.preventDefault()
         e.stopPropagation()
       }}>
