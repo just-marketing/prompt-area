@@ -33,11 +33,11 @@ export default function StylesPage() {
   return (
     <div className="mx-auto flex w-full max-w-6xl gap-12 px-4 py-16 lg:gap-16 lg:px-6">
       {/* Left — sticky style nav */}
-      <aside className="hidden w-44 shrink-0 lg:block">
+      <div className="hidden w-44 shrink-0 lg:block">
         <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto">
           <StylesSidebar />
         </div>
-      </aside>
+      </div>
 
       {/* Center — style showcase */}
       <div className="mx-auto flex w-full max-w-3xl min-w-0 flex-1 flex-col gap-16 lg:mx-0">

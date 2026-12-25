@@ -1,0 +1,85 @@
+import { expect, test } from './editor'
+
+test.describe('CompactPromptArea', () => {
+  test('opens on focus, closes when left empty', async ({ editor, page }) => {
+    await editor.open({ component: 'compact' })
+    const box = page.locator('.compact-prompt-area')
+    const height = () => box.evaluate((el) => el.getBoundingClientRect().height)
+    const closed = await height()
+    await editor.box.click()
+    await expect.poll(height).toBeGreaterThan(closed + 30)
+    await page.getByLabel('Other field').focus()
+    await expect.poll(height).toBeCloseTo(closed, 0)
+  })
+
+  test('stays open with text, and its button sends', async ({ editor, page }) => {
+    await editor.open({ component: 'compact' })
+    const send = page.getByRole('button', { name: 'Send message' })
+    await expect(send).toBeDisabled()
+    await editor.box.click()
+    await editor.type('hello')
+    await page.getByLabel('Other field').focus()
+    await expect(page.locator('.compact-prompt-area')).toHaveAttribute('data-expanded', 'true')
+    await send.click()
+    await editor.expectCalls('submit', ['hello'])
+    await expect(send).toBeDisabled()
+  })
+
+  test('has a plus button, and takes files anywhere on it', async ({ editor, page }) => {
+    await editor.open({ component: 'compact', takesFiles: true })
+    const plus = page.getByRole('button', { name: 'Add attachment' })
+    await plus.click()
+    await editor.expectCalls('plus', [undefined])
+    await editor.dragFiles([{ name: 'a.txt', type: 'text/plain' }], 'drop', plus)
+    await editor.expectCalls('files', [{ source: 'drop', names: ['a.txt'] }])
+  })
+})
+
+test.describe('an editor without optional features', () => {
+  test('types, breaks lines, undoes and sends', async ({ editor }) => {
+    await editor.start({ component: 'core' })
+    await editor.typeLines('**a** @an', '- b')
+    await editor.expectText('**a** @an\n- b')
+    await expect(editor.list).toBeHidden()
+    await editor.press('ControlOrMeta+z')
+    await editor.expectText('**a** @an\n')
+    await editor.press('Enter')
+    await editor.expectCalls('submit', ['**a** @an\n'])
+  })
+
+  test('pastes plain text', async ({ editor }) => {
+    await editor.start({ component: 'core' })
+    await editor.paste({ 'text/plain': 'a\nb', 'text/html': '<b>a</b>' })
+    await editor.expectText('a\nb')
+  })
+})
+
+test.describe('ChatPromptLayout', () => {
+  test('its buttons scroll to both ends', async ({ editor, page }) => {
+    await editor.open({ component: 'layout' })
+    const down = page.getByRole('button', { name: 'Scroll to bottom' })
+    const up = page.getByRole('button', { name: 'Scroll to top' })
+    await expect(up).toBeHidden()
+    await down.click()
+    await expect(page.getByText('Message 60')).toBeInViewport()
+    await expect(down).toBeHidden()
+    await up.click()
+    await expect(page.getByText('Message 1', { exact: true })).toBeInViewport()
+  })
+
+  test('the status bar, editor and action bar work together', async ({ editor, page }) => {
+    await editor.start({ component: 'layout' })
+    await expect(page.getByRole('group', { name: 'Status bar' })).toContainText('Draft')
+    await editor.type('hello')
+    await page.getByRole('toolbar').getByRole('button', { name: 'Send' }).click()
+    await editor.expectCalls('submit', ['hello'])
+  })
+})
+
+test.describe('placeholder', () => {
+  test('rotates through several texts', async ({ editor, page }) => {
+    await editor.open({ props: { placeholder: ['First idea', 'Second idea'] } })
+    await expect(page.getByText('First idea')).toBeVisible()
+    await expect(page.getByText('Second idea')).toBeVisible({ timeout: 6_000 })
+  })
+})

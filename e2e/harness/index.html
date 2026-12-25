@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Prompt Area test page</title>
+    <style>
+      html {
+        color-scheme: light dark;
+      }
+      body {
+        margin: 16px;
+        font: 16px/1.5 sans-serif;
+        color: var(--foreground);
+        background: var(--background);
+      }
+      #frame {
+        box-sizing: border-box;
+        max-width: 480px;
+        padding: 12px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="root"></main>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>

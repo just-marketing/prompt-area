@@ -23,6 +23,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
   suggestions. Pasted `` `inline code` `` is left alone too.
 - An `onSearch` that throws now shows its error and calls `onSearchError`, like one
   that rejects. Before, the list kept saying "Loading suggestions...".
+- Deleting the only character on the last line no longer adds a second line break to
+  the value.
 
 ## 0.8.0
 
