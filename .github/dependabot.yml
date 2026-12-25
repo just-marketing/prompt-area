@@ -54,6 +54,9 @@ updates:
           - "jest-axe"
           - "@types/jest-axe"
           - "jsdom"
+          - "playwright-core"
+          - "@playwright/*"
+          - "@axe-core/playwright"
       tailwind:
         patterns:
           - "tailwindcss"
@@ -67,6 +70,11 @@ updates:
         patterns:
           - "*"
     ignore:
+      # The oldest React the package supports. The browser tests run on it.
+      - dependency-name: "react-18"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "react-dom-18"
+        update-types: ["version-update:semver-major"]
       # eslint 10: eslint-config-next 16.5.3 still pulls eslint-plugin-react
       # 7.37.5, eslint-plugin-jsx-a11y 6.10.2 and eslint-plugin-import 2.32.0,
       # all peering eslint ^9. Lift when all three accept 10.

@@ -26,6 +26,7 @@ Before submitting a pull request, make sure all checks pass:
 pnpm lint             # Lint with ESLint (warnings fail too)
 pnpm typecheck        # Type-check with TypeScript
 pnpm test             # Run tests with Vitest
+pnpm test:e2e         # Run the browser tests (see below)
 pnpm build            # Verify production build (docs site)
 pnpm package:build    # Verify the npm package builds
 pnpm package:check    # Validate package exports & types
@@ -47,6 +48,39 @@ pnpm package:compare ../prompt-area-main/packages/prompt-area/dist
 This prints both sizes and typing speeds, and fails if an editing session in Chromium
 behaves or looks different. Set `BENCH_CHROME` to the path of your Chromium.
 
+### Browser tests
+
+Playwright tests the built package in Chromium, Firefox and WebKit, with React 18, and
+on an emulated Android phone and iPhone. CI runs them on every pull request.
+
+```bash
+pnpm exec playwright install        # Download the browsers, once per Playwright version
+pnpm test:e2e                       # Build the package and run everything
+pnpm test:e2e --project=chromium    # One browser
+pnpm test:e2e lists --headed        # One file, with a visible browser
+pnpm exec playwright test --ui      # Pick and debug tests, without building again
+```
+
+The cases are in `e2e/tests/`, one file per area. They drive a small page in
+`e2e/harness/`, which takes its setup as JSON:
+
+```ts
+test('Backspace removes a whole chip', async ({ editor }) => {
+  await editor.start({ value: [text('hi '), chip('anna')] })
+  await editor.press('Backspace')
+  await editor.expectTypingLandsAt('hi X')
+})
+```
+
+When you fix a bug that a user can see, add the steps that led to it. Edit with real
+keys and the real mouse, as the helpers in `e2e/tests/editor.ts` do: browsers treat
+events made up by a script differently. Every test also fails when the page logs an error.
+
+`random-editing.spec.ts` presses random keys and compares the result with a simple
+model. A failure prints the keys and repeats with the same seed.
+
+To check every page of the website, run `pnpm build && pnpm test:site`.
+
 A pre-commit hook (via Lefthook) will automatically lint and format staged files.
 
 ## Releasing
@@ -62,7 +96,11 @@ creates tags by hand.
    [`.size-limit.json`](packages/prompt-area/.size-limit.json) to match.
 3. On a branch, run `pnpm release 0.8.0`. It bumps the version and turns that
    heading into `## 0.8.0`.
-4. Commit as `chore(release): prompt-area@0.8.0`, open a pull request and merge it.
+4. Revise the "Install with an AI agent" prompt for the new version: update
+   `INSTALL_PROMPT` in [`lib/install-prompt.ts`](lib/install-prompt.ts) with what the
+   changelog adds, copy it to `README.md` and `public/llms-full.txt`, and set
+   `INSTALL_PROMPT_VERSION`. The tests fail until the version and the copies match.
+5. Commit as `chore(release): prompt-area@0.8.0`, open a pull request and merge it.
 
 [`release.yml`](.github/workflows/release.yml) then publishes to npm and creates
 the `v0.8.0` tag and GitHub release with the changelog section as its notes. If a
@@ -105,6 +143,11 @@ packages/prompt-area/src/  # The distributed source (npm package + shadcn regist
 app/
 ├── page.tsx                 # Landing page
 └── examples/                # Interactive demos
+
+e2e/
+├── tests/                   # Browser tests of the package
+├── harness/                 # The page they run on
+└── site/                    # Checks for every page of the website
 ```
 
 ## License

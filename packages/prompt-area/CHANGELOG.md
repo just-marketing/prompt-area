@@ -56,6 +56,8 @@ If you installed with shadcn, add the three `::highlight` rules from the README 
   suggestions. Pasted `` `inline code` `` is left alone too.
 - An `onSearch` that throws now shows its error and calls `onSearchError`, like one
   that rejects. Before, the list kept saying "Loading suggestions...".
+- Deleting the only character on the last line no longer adds a second line break to
+  the value.
 - Suggestions stay at the edge of the editor when their trigger is scrolled out of view.
   Before, the list moved on over the rest of the page.
 

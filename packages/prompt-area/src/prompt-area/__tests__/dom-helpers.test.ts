@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { decorateEditor } from './test-helpers'
 import {
+  adoptFillerAsSentinel,
   isHTMLElement,
   isChipElement,
   isBRElement,
@@ -1625,5 +1626,34 @@ describe('chipNodeToSegment', () => {
   it('returns null when the value attribute is absent', () => {
     const node = makeChip({ chipTrigger: '@', chipDisplay: 'Alice' })
     expect(chipNodeToSegment(node)).toBeNull()
+  })
+})
+
+// ===========================================================================
+// adoptFillerAsSentinel
+// ===========================================================================
+
+describe('adoptFillerAsSentinel', () => {
+  const adopt = (...nodes: (string | HTMLElement)[]) => {
+    const editor = document.createElement('div')
+    editor.append(...nodes)
+    adoptFillerAsSentinel(editor)
+    return editor.innerHTML
+  }
+  const br = () => document.createElement('br')
+
+  it('marks the <br> that keeps an emptied last line visible', () => {
+    expect(adopt('a', br(), br())).toBe('a<br><br data-sentinel="true">')
+  })
+
+  it('replaces the line break character Firefox leaves', () => {
+    expect(adopt('a', br(), '\n')).toBe('a<br><br data-sentinel="true">')
+  })
+
+  it('leaves other content alone', () => {
+    expect(adopt('a', br(), 'b')).toBe('a<br>b')
+    expect(adopt('a', br())).toBe('a<br>')
+    expect(adopt(br())).toBe('<br>')
+    expect(adopt()).toBe('')
   })
 })

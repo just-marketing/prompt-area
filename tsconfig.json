@@ -21,6 +21,7 @@
     "paths": {
       "@/registry/new-york/blocks/*": ["./packages/prompt-area/src/*"],
       "prompt-area": ["./packages/prompt-area/src/index.ts"],
+      "prompt-area/core": ["./packages/prompt-area/src/core/index.ts"],
       "@/*": ["./*"]
     }
   },
