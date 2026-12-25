@@ -49,7 +49,7 @@ export default function AiChatExamplesPage() {
       <DocsExample
         id="question"
         title="A question from the AI"
-        description="Answer with a number key, with the arrow keys and Enter, with a click, or in your own words."
+        description="Answer with a number key, with the arrow keys and Enter, with a click, or in your own words. Skip it with the X or Escape, if the app allows it."
         code={promptQuestionCode}>
         <PromptQuestionExample />
       </DocsExample>

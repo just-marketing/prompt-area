@@ -171,8 +171,8 @@ The npm package ships these styles in `prompt-area/styles.css`, so if you instal
     font-weight: 700;
   }
   ::highlight(prompt-area-blank) {
-    background-color: var(--secondary);
-    color: var(--muted-foreground);
+    background-color: color-mix(in srgb, var(--foreground) 14%, transparent);
+    color: var(--foreground);
   }
   ::highlight(prompt-area-blank-braces) {
     color: transparent;
@@ -609,7 +609,7 @@ usePromptDraft(bind, { key: `draft-${chatId}` })
 
 ## usePromptQueue Hook
 
-`usePromptQueue()` lines up messages sent while the AI is still answering. `<PromptQueue>` shows them, and `<SendButton>` turns into a stop button:
+`usePromptQueue()` lines up messages sent while the AI is still answering. `<PromptQueue>` shows how many wait and keeps the next one in view, and `<SendButton>` turns into a stop button:
 
 ```tsx
 import { PromptQueue } from '@/components/prompt-queue'
@@ -666,13 +666,14 @@ import { PromptQuestion, usePromptQuestion } from '@/components/prompt-question'
 const { onKeyDown, ...card } = usePromptQuestion(bind, {
   options: question?.options, // { value, label, description? }[]
   onAnswer: (option) => answer(option.value),
+  onSkip: () => skip(), // optional: adds an X button, and Escape skips too
 })
 
 {question && <PromptQuestion {...card} question={question.text} />}
 <PromptArea {...bind} onKeyDown={onKeyDown} aria-describedby={question ? card.id : undefined} />
 ```
 
-The keys answer only while the input is empty, and nothing is selected at first, so Enter alone doesn't answer. Other text goes to `onSubmit`.
+The keys answer only while the input is empty, and nothing is selected at first, so Enter alone doesn't answer. Other text goes to `onSubmit`. With `onSkip`, the card has an X button, and Escape in an empty input skips the question too; remove the question when it is called. Leave `onSkip` out when the question needs an answer.
 
 To combine hooks that return an `onKeyDown` (`usePromptHistory`, `usePromptBlanks`, `usePromptQuestion`), call them one after another: each skips a key that another has handled.
 

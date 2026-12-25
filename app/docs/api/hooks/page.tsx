@@ -321,6 +321,7 @@ const send = () => {
         code={`const { onKeyDown, ...card } = usePromptQuestion(bind, {
   options: question?.options, // { value, label, description? }[]
   onAnswer: (option) => answer(option.value),
+  onSkip: () => skip(), // optional: adds an X button, and Escape skips too
 })
 
 {question && <PromptQuestion {...card} question={question.text} />}

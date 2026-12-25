@@ -99,8 +99,8 @@ Install Prompt Area — a production-grade React chat/prompt input (@mentions, /
     font-weight: 700;
   }
   ::highlight(prompt-area-blank) {
-    background-color: var(--secondary);
-    color: var(--muted-foreground);
+    background-color: color-mix(in srgb, var(--foreground) 14%, transparent);
+    color: var(--foreground);
   }
   ::highlight(prompt-area-blank-braces) {
     color: transparent;
@@ -400,7 +400,7 @@ const addFiles = (added: File[]) => {
 />
 ```
 
-`usePromptQueue()` lines up messages sent while the AI is still answering. `<PromptQueue>` shows them, and `<SendButton>` turns into a stop button:
+`usePromptQueue()` lines up messages sent while the AI is still answering. `<PromptQueue>` shows how many wait and keeps the next one in view, and `<SendButton>` turns into a stop button:
 
 ```tsx
 import { PromptQueue } from '@/components/prompt-queue'
@@ -448,6 +448,7 @@ import { PromptQuestion, usePromptQuestion } from '@/components/prompt-question'
 const { onKeyDown, ...card } = usePromptQuestion(bind, {
   options: question?.options, // { value, label, description? }[]
   onAnswer: (option) => answer(option.value),
+  onSkip: () => skip(), // optional: adds an X button, and Escape skips too
 })
 
 return (
@@ -500,21 +501,22 @@ const triggers: TriggerConfig[] = [
 
 ## Keyboard Shortcuts
 
-| Shortcut              | Action                                              |
-| --------------------- | --------------------------------------------------- |
-| `Enter`               | Submit, or newline on touch (or continue list)      |
-| `Shift+Enter`         | Insert newline                                      |
-| `Escape`              | Dismiss dropdown / fire onEscape                    |
-| `Cmd/Ctrl+B`          | Toggle **bold**                                     |
-| `Cmd/Ctrl+I`          | Toggle _italic_                                     |
-| `Cmd/Ctrl+Z`          | Undo                                                |
-| `Cmd/Ctrl+Shift+Z`    | Redo (also `Ctrl+Y`)                                |
-| `Tab` / `Shift+Tab`   | Indent / outdent list item                          |
-| `ArrowUp/Down`        | Navigate dropdown suggestions                       |
-| `ArrowUp` when empty  | Recall earlier prompts (with `usePromptHistory`)    |
-| `Tab` / `Shift+Tab`   | Next / previous blank (with `usePromptBlanks`)      |
-| `1` to `9` when empty | Answer the AI's question (with `usePromptQuestion`) |
-| `Backspace` on chip   | Delete chip (or revert if auto-resolved)            |
+| Shortcut              | Action                                                                  |
+| --------------------- | ----------------------------------------------------------------------- |
+| `Enter`               | Submit, or newline on touch (or continue list)                          |
+| `Shift+Enter`         | Insert newline                                                          |
+| `Escape`              | Dismiss dropdown / fire onEscape                                        |
+| `Cmd/Ctrl+B`          | Toggle **bold**                                                         |
+| `Cmd/Ctrl+I`          | Toggle _italic_                                                         |
+| `Cmd/Ctrl+Z`          | Undo                                                                    |
+| `Cmd/Ctrl+Shift+Z`    | Redo (also `Ctrl+Y`)                                                    |
+| `Tab` / `Shift+Tab`   | Indent / outdent list item                                              |
+| `ArrowUp/Down`        | Navigate dropdown suggestions                                           |
+| `ArrowUp` when empty  | Recall earlier prompts (with `usePromptHistory`)                        |
+| `Tab` / `Shift+Tab`   | Next / previous blank (with `usePromptBlanks`)                          |
+| `Escape` when empty   | Skip the AI's question, if the app allows it (with `usePromptQuestion`) |
+| `1` to `9` when empty | Answer the AI's question (with `usePromptQuestion`)                     |
+| `Backspace` on chip   | Delete chip (or revert if auto-resolved)                                |
 
 ## Development
 

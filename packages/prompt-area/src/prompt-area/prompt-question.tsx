@@ -1,7 +1,8 @@
 /**
  * A question from the AI, shown above the prompt area. While the input is
  * empty, the number keys answer it, and the arrow keys and Enter pick an option.
- * Any other text is the person's own answer, sent with Enter as usual.
+ * Any other text is the person's own answer, sent with Enter as usual. With
+ * `onSkip`, an X button and Escape close the question without an answer.
  *
  * @example
  * ```tsx
@@ -27,6 +28,7 @@
 import { useCallback, useId, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { segmentsToPlainText } from './prompt-area-engine'
+import { Icon } from './prompt-icon'
 import type { PromptAreaBind } from './use-prompt-area-state'
 
 export type QuestionOption = {
@@ -40,6 +42,11 @@ export type UsePromptQuestionOptions<Option extends QuestionOption = QuestionOpt
   /** The answers to choose from. Leave out while there is no question. */
   options?: Option[]
   onAnswer: (option: Option) => void
+  /**
+   * Lets the person close the question without an answer, with the X button or
+   * Escape. Remove the question then. Leave out when it needs an answer.
+   */
+  onSkip?: () => void
 }
 
 export type PromptQuestionState<Option extends QuestionOption = QuestionOption> = {
@@ -49,6 +56,8 @@ export type PromptQuestionState<Option extends QuestionOption = QuestionOption> 
   /** Index of the option Enter answers with, or -1. */
   selectedIndex: number
   onAnswer: (option: Option) => void
+  /** Set when the question can be skipped. */
+  onSkip?: () => void
   /** Pass to `<PromptArea onKeyDown={...} />`. */
   onKeyDown: (e: React.KeyboardEvent<HTMLDivElement>) => void
 }
@@ -57,7 +66,7 @@ const NO_OPTIONS: never[] = []
 
 export function usePromptQuestion<Option extends QuestionOption = QuestionOption>(
   { ref, value }: PromptAreaBind,
-  { options = NO_OPTIONS, onAnswer }: UsePromptQuestionOptions<Option>,
+  { options = NO_OPTIONS, onAnswer, onSkip }: UsePromptQuestionOptions<Option>,
 ): PromptQuestionState<Option> {
   const id = useId()
   // By value, so that a new question starts with nothing selected.
@@ -78,6 +87,12 @@ export function usePromptQuestion<Option extends QuestionOption = QuestionOption
     [onAnswer, ref],
   )
 
+  const skip = useCallback(() => {
+    setSelected(null)
+    onSkip?.()
+    ref.current?.focus()
+  }, [onSkip, ref])
+
   const onKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
       if (options.length === 0 || e.defaultPrevented || e.nativeEvent.isComposing) return
@@ -95,16 +110,28 @@ export function usePromptQuestion<Option extends QuestionOption = QuestionOption
         setSelected(options[next < 0 ? 0 : next].value)
         return
       }
+      if (e.key === 'Escape' && onSkip) {
+        e.preventDefault()
+        if (!e.repeat) skip()
+        return
+      }
       const option = e.key === 'Enter' ? options[selectedIndex] : options[Number(e.key) - 1]
       // Holding a key down must not answer the next question as well.
       if (!option) return
       e.preventDefault()
       if (!e.repeat) answer(option)
     },
-    [options, value, selectedIndex, answer],
+    [options, value, selectedIndex, answer, onSkip, skip],
   )
 
-  return { id, options, selectedIndex, onAnswer: answer, onKeyDown }
+  return {
+    id,
+    options,
+    selectedIndex,
+    onAnswer: answer,
+    onSkip: onSkip && skip,
+    onKeyDown,
+  }
 }
 
 export type PromptQuestionProps<Option extends QuestionOption = QuestionOption> = Omit<
@@ -121,6 +148,7 @@ export function PromptQuestion<Option extends QuestionOption = QuestionOption>({
   options,
   selectedIndex,
   onAnswer,
+  onSkip,
   className,
 }: PromptQuestionProps<Option>) {
   return (
@@ -131,8 +159,20 @@ export function PromptQuestion<Option extends QuestionOption = QuestionOption>({
         'prompt-question border-border bg-background text-foreground mb-2 rounded-xl border p-2 text-sm shadow-xs',
         className,
       )}>
-      <div id={id} className="px-2 pt-1 pb-1.5 font-medium">
-        {question}
+      <div className="flex items-start gap-2 px-2 pt-1 pb-1.5">
+        <div id={id} className="min-w-0 flex-1 font-medium">
+          {question}
+        </div>
+        {onSkip && (
+          <button
+            type="button"
+            onClick={onSkip}
+            aria-label="Skip question"
+            title="Skip question (Esc)"
+            className="prompt-area-button text-muted-foreground hover:bg-accent hover:text-foreground -my-0.5 -mr-1 grid size-6 shrink-0 cursor-pointer place-items-center rounded-md transition-colors">
+            <Icon path="M18 6 6 18M6 6l12 12" />
+          </button>
+        )}
       </div>
       {options.map((option, index) => (
         <button
@@ -147,14 +187,14 @@ export function PromptQuestion<Option extends QuestionOption = QuestionOption>({
           {index < 9 && (
             <kbd
               aria-hidden="true"
-              className="border-border bg-muted text-muted-foreground grid size-5 shrink-0 place-items-center rounded border font-mono text-xs">
+              className="border-border bg-muted text-foreground/70 grid size-5 shrink-0 place-items-center rounded border font-mono text-xs">
               {index + 1}
             </kbd>
           )}
           <span className="min-w-0">
             {option.label}
             {option.description && (
-              <span className="text-muted-foreground"> {option.description}</span>
+              <span className="text-foreground/70"> {option.description}</span>
             )}
           </span>
         </button>

@@ -123,6 +123,20 @@ describe('PromptQueue and SendButton', () => {
     )
   }
 
+  it('scrolls to a message that was just added, but not after a removal', () => {
+    const items = [1, 2, 3].map((id) => ({ id, segments: [text(`m${id}`)] }))
+    const queue = (shown: typeof items) =>
+      ({ items: shown, isWaiting: false, remove: vi.fn(), sendNext: vi.fn() }) as never
+    const { rerender } = render(<PromptQueue queue={queue(items.slice(0, 2))} />)
+    const list = screen.getByRole('list')
+    Object.defineProperty(list, 'scrollHeight', { value: 300 })
+    rerender(<PromptQueue queue={queue(items)} />)
+    expect(list.scrollTop).toBe(300)
+    list.scrollTop = 40
+    rerender(<PromptQueue queue={queue(items.slice(1))} />)
+    expect(list.scrollTop).toBe(40)
+  })
+
   it('lists, removes and sends messages by hand', () => {
     render(<Host />)
     const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
@@ -133,8 +147,12 @@ describe('PromptQueue and SendButton', () => {
     expect(screen.queryByRole('button', { name: 'Queue message' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Send now' })).toBeNull()
     expect(screen.getAllByRole('listitem')).toHaveLength(2)
+    expect(screen.getByText('2 queued')).toBeTruthy()
+    expect(screen.getAllByRole('listitem')[0].textContent).toContain('Next')
+    expect(screen.queryByText('Paused')).toBeNull()
 
     press('Stop answering')
+    expect(screen.getByText('Paused')).toBeTruthy()
     press('Send now')
     expect(screen.getAllByRole('listitem')).toHaveLength(1)
     press('Remove from queue: message 1')

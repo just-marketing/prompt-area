@@ -192,8 +192,8 @@
   }
   /* Painted over the text by text-highlight.ts. */
   ::highlight(prompt-area-blank) {
-    background-color: var(--secondary);
-    color: var(--muted-foreground);
+    background-color: color-mix(in srgb, var(--foreground) 14%, transparent);
+    color: var(--foreground);
   }
   ::highlight(prompt-area-blank-braces) {
     color: transparent;

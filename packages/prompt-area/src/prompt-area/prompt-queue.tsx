@@ -1,7 +1,10 @@
 'use client'
 
+import { useRef } from 'react'
 import { cn } from '@/lib/utils'
 import { segmentsToPlainText } from './prompt-area-engine'
+import { Icon } from './prompt-icon'
+import { useIsomorphicLayoutEffect } from './use-isomorphic-layout-effect'
 import type { PromptQueueState } from './use-prompt-queue'
 
 export type PromptQueueProps = {
@@ -12,57 +15,93 @@ export type PromptQueueProps = {
   'aria-label'?: string
 }
 
-/** The messages that wait for their turn, made to sit on top of the prompt area's box. */
+const ARROW_UP = 'm5 12 7-7 7 7M12 19V5'
+const X = 'M18 6 6 18M6 6l12 12'
+
+/**
+ * The messages that wait for their turn, made to sit on top of the prompt
+ * area's box. The next one stays in view while the others scroll.
+ */
 export function PromptQueue({
   queue,
   className,
   'aria-label': ariaLabel = 'Queued messages',
 }: PromptQueueProps) {
   const { items, isWaiting, remove, sendNext } = queue
+  const listRef = useRef<HTMLOListElement>(null)
+  const lastId = items[items.length - 1]?.id ?? 0
+  const shownId = useRef(lastId)
+
+  // Shows a message that was just added at the end.
+  useIsomorphicLayoutEffect(() => {
+    const list = listRef.current
+    if (list && lastId > shownId.current) list.scrollTop = list.scrollHeight
+    shownId.current = lastId
+  }, [lastId])
+
   if (items.length === 0) return null
   return (
-    <ol
-      aria-label={ariaLabel}
+    <div
       className={cn(
-        'prompt-queue border-border bg-muted mx-3 my-0 max-h-40 list-none overflow-y-auto rounded-t-xl border border-b-0 px-3 py-1.5 text-sm',
+        'prompt-queue border-border bg-muted text-foreground mx-3 rounded-t-xl border border-b-0 p-1.5 text-sm',
         className,
       )}>
-      {items.map(({ id, segments }, index) => {
-        const text = segmentsToPlainText(segments)
-        return (
-          <li key={id} className="flex items-center gap-2 py-1">
-            <span aria-hidden="true" className="text-muted-foreground w-4 shrink-0 text-xs">
-              {index + 1}
-            </span>
-            <span className="min-w-0 flex-1 truncate">{text}</span>
-            {isWaiting && index === 0 && (
+      <div className="text-foreground/70 flex items-center justify-between px-2 pb-1.5 text-xs">
+        <span>{items.length} queued</span>
+        {isWaiting && <span>Paused</span>}
+      </div>
+      <ol
+        ref={listRef}
+        aria-label={ariaLabel}
+        // Five whole rows, and scrolling never stops halfway through one.
+        className="m-0 max-h-40 snap-y snap-mandatory scroll-pt-8 [scrollbar-width:thin] list-none overflow-y-auto overscroll-contain p-0">
+        {items.map(({ id, segments }, index) => {
+          const text = segmentsToPlainText(segments)
+          const isNext = index === 0
+          return (
+            <li
+              key={id}
+              className={cn(
+                'flex h-8 snap-start items-center gap-2 rounded-lg border px-2',
+                isNext
+                  ? 'border-border bg-background sticky top-0 shadow-xs'
+                  : 'border-transparent',
+              )}>
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'grid size-5 shrink-0 place-items-center rounded-full text-xs',
+                  isNext
+                    ? 'bg-primary text-primary-foreground [&_svg]:size-3'
+                    : 'text-foreground/70',
+                )}>
+                {isNext ? <Icon path={ARROW_UP} /> : index + 1}
+              </span>
+              <span className={cn('min-w-0 flex-1 truncate', !isNext && 'text-foreground/80')}>
+                {text}
+              </span>
+              {isNext &&
+                (isWaiting ? (
+                  <button
+                    type="button"
+                    onClick={sendNext}
+                    className="prompt-area-button bg-primary text-primary-foreground hover:bg-primary/90 shrink-0 cursor-pointer rounded-md px-2 py-0.5 text-xs font-medium transition-colors">
+                    Send now
+                  </button>
+                ) : (
+                  <span className="text-foreground/70 shrink-0 text-xs">Next</span>
+                ))}
               <button
                 type="button"
-                onClick={sendNext}
-                className="prompt-area-button text-foreground cursor-pointer rounded-md px-1.5 text-xs font-medium hover:underline">
-                Send now
+                onClick={() => remove(id)}
+                aria-label={`Remove from queue: ${text}`}
+                className="prompt-area-button text-foreground/70 hover:bg-foreground/10 hover:text-foreground grid size-6 shrink-0 cursor-pointer place-items-center rounded-md transition-colors [&_svg]:size-3.5">
+                <Icon path={X} />
               </button>
-            )}
-            <button
-              type="button"
-              onClick={() => remove(id)}
-              aria-label={`Remove from queue: ${text}`}
-              className="prompt-area-button text-muted-foreground hover:text-foreground grid size-6 shrink-0 cursor-pointer place-items-center rounded-md transition-colors">
-              <svg
-                width="12"
-                height="12"
-                viewBox="0 0 10 10"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.25"
-                strokeLinecap="round"
-                aria-hidden="true">
-                <path d="m2 2 6 6M8 2 2 8" />
-              </svg>
-            </button>
-          </li>
-        )
-      })}
-    </ol>
+            </li>
+          )
+        })}
+      </ol>
+    </div>
   )
 }
