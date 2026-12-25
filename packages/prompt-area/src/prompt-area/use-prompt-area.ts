@@ -447,11 +447,10 @@ export function usePromptAreaCore(
   const imeDirty = useRef(false)
 
   // Debounced undo: groups consecutive keystrokes into a single undo snapshot
-  const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const undoTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const undoBaseState = useRef<Segment[] | null>(null)
   const takePendingUndoBase = useCallback((): Segment[] | null => {
-    if (undoTimer.current) clearTimeout(undoTimer.current)
-    undoTimer.current = null
+    clearTimeout(undoTimer.current)
     const base = undoBaseState.current
     undoBaseState.current = null
     return base
@@ -570,6 +569,10 @@ export function usePromptAreaCore(
   // events.pushUndo, for callbacks defined before usePromptAreaEvents runs
   // (it needs runTriggerDetection, which needs buildInsertChip).
   const pushUndoRef = useRef<(segments: Segment[]) => void>(() => {})
+  const flushPendingUndo = useCallback(() => {
+    const base = takePendingUndoBase()
+    if (base) pushUndoRef.current(base)
+  }, [takePendingUndoBase])
 
   /** Emits and draws `segments`, recording `undoBase` first when there is one. */
   const applySegments = useCallback(
@@ -798,7 +801,7 @@ export function usePromptAreaCore(
   // Clean up undo debounce timer on unmount
   useEffect(() => {
     return () => {
-      if (undoTimer.current) clearTimeout(undoTimer.current)
+      clearTimeout(undoTimer.current)
     }
   }, [])
 
@@ -905,35 +908,22 @@ export function usePromptAreaCore(
 
     // Native structural edits (e.g. a Backspace that deleted or merged a list
     // row) bypass applyEdit, so rebuild ordered-list numbering here too.
-    // handleInput fires on every keystroke, so gate on a genuine ordered-list
-    // run — this renumbers a real list (1,2,4 → 1,2,3) but leaves incidental
-    // numeric prose ("1985. Born / 2020. Died") untouched.
-    let nextSegments = segments
-    let nextPlainText = plainText
-    let renumberedCursor: number | null = null
-    if (markdown && savedCursorOffset !== null) {
-      // A keystroke on a plain line of an already-settled model cannot have
-      // changed the list structure, so the per-line scan of the whole
-      // document is skipped: a settled model with no run stays run-free, and
-      // a settled model with a run is already numbered.
-      const settled = settledListRun.current
-      const structureUnchanged =
-        settled !== null &&
-        settled.segments === lastRenderedValue.current &&
-        markdown.isPlainLineEdit(settled.plainText, plainText, savedCursorOffset)
-      if (!structureUnchanged && markdown.hasOrderedListRun(plainText)) {
-        const renumbered = markdown.renumberOrderedListSegments(segments, plainText)
-        if (renumbered.edits.length > 0) {
-          nextSegments = renumbered.segments
-          nextPlainText = segmentsToPlainText(renumbered.segments)
-          renumberedCursor = markdown.remapOffset(savedCursorOffset, renumbered.edits)
-        }
-      }
+    const settled = settledListRun.current
+    const renumbered =
+      savedCursorOffset !== null &&
+      markdown?.renumberInput(
+        { segments, cursorOffset: savedCursorOffset },
+        plainText,
+        settled?.segments === lastRenderedValue.current ? settled.plainText : undefined,
+      )
+    if (renumbered) {
+      segments = renumbered.segments
+      plainText = segmentsToPlainText(segments)
     }
 
     // Debounced undo: capture the pre-edit state at the start of a typing
     // session and push it to the undo stack after UNDO_DEBOUNCE_MS of idle.
-    const contentChanged = !segmentsEqual(nextSegments, lastRenderedValue.current)
+    const contentChanged = !segmentsEqual(segments, lastRenderedValue.current)
 
     // The mutation a claimed event carries is part of the composition that
     // just ended, so it must not open a new undo group seeded with the
@@ -945,22 +935,13 @@ export function usePromptAreaCore(
       }
     } else if (contentChanged) {
       if (!undoBaseState.current) undoBaseState.current = lastRenderedValue.current
-      if (undoTimer.current) clearTimeout(undoTimer.current)
-      undoTimer.current = setTimeout(() => {
-        if (undoBaseState.current) {
-          events.pushUndo(undoBaseState.current)
-          undoBaseState.current = null
-        }
-        undoTimer.current = null
-      }, UNDO_DEBOUNCE_MS)
+      clearTimeout(undoTimer.current)
+      undoTimer.current = setTimeout(flushPendingUndo, UNDO_DEBOUNCE_MS)
     }
 
-    lastRenderedValue.current = nextSegments
-    settledListRun.current =
-      markdown && savedCursorOffset !== null
-        ? { segments: nextSegments, plainText: nextPlainText }
-        : null
-    if (contentChanged) onChange(nextSegments)
+    lastRenderedValue.current = segments
+    settledListRun.current = markdown && savedCursorOffset !== null ? { segments, plainText } : null
+    if (contentChanged) onChange(segments)
 
     // Apply the recomputed model to the DOM. A renumber rewrites text nodes,
     // so it needs a full re-render (which also re-decorates). Otherwise the
@@ -972,8 +953,8 @@ export function usePromptAreaCore(
     // normalize + decorate: foreign elements, a literal "\n" inside a text node
     // (it puts line content out of the caret line's node range), or no collapsed
     // in-editor selection.
-    if (renumberedCursor !== null) {
-      renderSegmentsToDOM(nextSegments, renumberedCursor)
+    if (renumbered) {
+      renderSegmentsToDOM(segments, renumbered.cursorOffset)
     } else {
       // Whether the caret still has to be re-established. The browser
       // already left it at savedCursorOffset when it applied the native
@@ -1001,9 +982,9 @@ export function usePromptAreaCore(
           editor,
           decorate,
           bounds,
-          markdown?.isInsideCodeBlock(nextPlainText, savedCursorOffset ?? 0),
+          markdown?.isInsideCodeBlock(plainText, savedCursorOffset ?? 0),
         )
-        markdown?.restyleCodeBelow(editor, nextPlainText, savedCursorOffset ?? 0, bounds, decorate)
+        markdown?.restyleCodeBelow(editor, plainText, savedCursorOffset ?? 0, bounds, decorate)
         needsCaretRestore =
           mutated || !isTextNode(startContainer) || (decorated && startOffset === 0)
       } else {
@@ -1020,9 +1001,9 @@ export function usePromptAreaCore(
     }
 
     runTriggerDetection({
-      segments: nextSegments,
-      plainText: nextPlainText,
-      cursorPos: renumberedCursor ?? savedCursorOffset,
+      segments,
+      plainText,
+      cursorPos: renumbered ? renumbered.cursorOffset : savedCursorOffset,
     })
   }, [
     onChange,
@@ -1034,6 +1015,7 @@ export function usePromptAreaCore(
     decorate,
     normalizeBullets,
     maxLength,
+    flushPendingUndo,
     events,
   ])
 
@@ -1304,10 +1286,7 @@ export function usePromptAreaCore(
       }
 
       // 1. Flush pending undo debounce so Cmd+Z has the latest checkpoint
-      if (undoBaseState.current && getHistoryShortcut(e)) {
-        const base = takePendingUndoBase()
-        if (base) events.pushUndo(base)
-      }
+      if (getHistoryShortcut(e)) flushPendingUndo()
 
       // 1a. Undo/redo intercept
       if (events.handleKeyDownForUndoRedo(e)) return
@@ -1442,6 +1421,7 @@ export function usePromptAreaCore(
         const cleanScan = !scan.sawForeignElement && !scan.sawNewlineInText
         const currentSegments = cleanScan ? scan.segments : readSegmentsFromDOM()
         const newSegments = replaceTextRange(currentSegments, start, end, '\n')
+        const edit = { segments: newSegments, cursorOffset: start + 1 }
 
         // Surgical fast path: a full renderSegmentsToDOM tears down and
         // rebuilds (and re-decorates) the entire document, which makes every
@@ -1456,9 +1436,8 @@ export function usePromptAreaCore(
           // fast path is only taken when that renumber provably does nothing
           // (renumberOrderedListLines has its own cheap no-list pre-gate, so
           // this is string work only).
-          const renumbers = markdown?.renumberOrderedListSegments(newSegments, plainAfter).edits
-            .length
-          if (!renumbers && insertNewlineSurgically(start, plainAfter)) {
+          const { segments } = markdown?.renumberEdit(edit, plainAfter) ?? edit
+          if (segments === newSegments && insertNewlineSurgically(start, plainAfter)) {
             events.pushUndo(currentSegments)
             lastRenderedValue.current = newSegments
             onChange(newSegments)
@@ -1467,7 +1446,7 @@ export function usePromptAreaCore(
           }
         }
 
-        applyEdit(currentSegments, { segments: newSegments, cursorOffset: start + 1 })
+        applyEdit(currentSegments, edit)
       }
 
       // The DOM half of the fast path above. Strips the caret line's
@@ -1627,7 +1606,7 @@ export function usePromptAreaCore(
       events,
       triggers,
       buildInsertChip,
-      takePendingUndoBase,
+      flushPendingUndo,
     ],
   )
 
@@ -1665,10 +1644,7 @@ export function usePromptAreaCore(
             : [...segments, { type: 'text', text }]
         applySegments(next, segmentsToPlainText(next).length, segments)
       },
-      getCursorPosition: () => {
-        const editor = editorRef.current
-        return editor ? getCursorOffset(editor) : null
-      },
+      getCursorPosition: () => editorRef.current && getCursorOffset(editorRef.current),
       setCursorPosition: (offset) => {
         const editor = editorRef.current
         if (editor) setCursorAtOffset(editor, offset)
@@ -1677,10 +1653,7 @@ export function usePromptAreaCore(
         const editor = editorRef.current
         if (editor) setCursorAtOffset(editor, segmentsToPlainText(readSegmentsFromDOM()).length)
       },
-      getSelection: () => {
-        const editor = editorRef.current
-        return editor ? getSelectionOffsets(editor) : null
-      },
+      getSelection: () => editorRef.current && getSelectionOffsets(editorRef.current),
       setSelection: (start, end) => {
         const editor = editorRef.current
         if (editor) setSelectionAtOffsets(editor, start, end)
@@ -1744,8 +1717,7 @@ export function usePromptAreaCore(
       onDrop: events.handleDrop,
       onDragOver: events.handleDragOver,
       onCompositionStart: () => {
-        const base = takePendingUndoBase()
-        if (base) events.pushUndo(base)
+        flushPendingUndo()
         // A new composition supersedes any unconsumed trailing-input claim from
         // the previous one.
         postCompositionUndo.current = null
@@ -1787,6 +1759,7 @@ export function usePromptAreaCore(
     }
   }, [
     readSegmentsFromDOM,
+    flushPendingUndo,
     takePendingUndoBase,
     handleInput,
     markdown,

@@ -33,85 +33,82 @@ export function useTriggerSearch(): UseTriggerSearchReturn {
   const [suggestionsLoading, setSuggestionsLoading] = useState(false)
   const [suggestionsError, setSuggestionsError] = useState<string | null>(null)
 
-  // Version counter – belt-and-suspenders alongside AbortController
-  const searchVersion = useRef(0)
   // AbortController for cancelling in-flight async searches
   const abortController = useRef<AbortController | null>(null)
   // Debounce timer for search queries
-  const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const debounceTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+
+  const cancel = useCallback(() => {
+    abortController.current?.abort()
+    clearTimeout(debounceTimer.current)
+  }, [])
 
   const reset = useCallback(() => {
-    abortController.current?.abort()
-    if (debounceTimer.current) clearTimeout(debounceTimer.current)
+    cancel()
     // Keep the previous array when already empty: reset runs on every
     // trigger-less keystroke, and a fresh [] would defeat React's setState
     // bailout and force a render of the whole PromptArea per keystroke.
     setSuggestions((prev) => (prev.length === 0 ? prev : []))
     setSuggestionsLoading(false)
     setSuggestionsError(null)
-  }, [])
+  }, [cancel])
 
-  const search = useCallback((query: string, config: TriggerConfig) => {
-    if (!config.onSearch) return
+  const search = useCallback(
+    (query: string, config: TriggerConfig) => {
+      if (!config.onSearch) return
 
-    // Cancel any previous in-flight request and pending debounce
-    abortController.current?.abort()
-    if (debounceTimer.current) clearTimeout(debounceTimer.current)
+      cancel()
 
-    setSuggestionsLoading(true)
-    setSuggestionsError(null)
-    searchVersion.current++
-    const version = searchVersion.current
+      setSuggestionsLoading(true)
+      setSuggestionsError(null)
 
-    const controller = new AbortController()
-    abortController.current = controller
-    const { onSearch, onSearchError, searchDebounceMs } = config
+      const controller = new AbortController()
+      abortController.current = controller
+      const { signal } = controller
+      const { onSearch, onSearchError, searchDebounceMs } = config
 
-    const executeSearch = () => {
+      const succeed = (items: TriggerSuggestion[]) => {
+        setSuggestions(items)
+        setSuggestionsLoading(false)
+      }
       const fail = (error: unknown) => {
-        if (controller.signal.aborted || searchVersion.current !== version) return
-        // Silently ignore AbortError (expected when superseded)
-        if (error instanceof DOMException && error.name === 'AbortError') return
+        // An AbortError is expected when a newer search has replaced this one
+        if (signal.aborted || (error instanceof DOMException && error.name === 'AbortError')) return
         setSuggestionsError(error instanceof Error ? error.message : 'Search failed')
         setSuggestionsLoading(false)
         onSearchError?.(error)
       }
 
-      let result: ReturnType<typeof onSearch>
-      try {
-        result = onSearch(query, { signal: controller.signal })
-      } catch (error) {
-        fail(error)
-        return
+      const executeSearch = () => {
+        let result: ReturnType<typeof onSearch>
+        try {
+          result = onSearch(query, { signal })
+        } catch (error) {
+          fail(error)
+          return
+        }
+
+        if (result instanceof Promise) {
+          void result.then((items) => {
+            if (!signal.aborted) succeed(items)
+          }, fail)
+        } else {
+          succeed(result)
+        }
       }
 
-      if (result instanceof Promise) {
-        void result.then((items) => {
-          if (controller.signal.aborted || searchVersion.current !== version) return
-          setSuggestions(items)
-          setSuggestionsLoading(false)
-        }, fail)
+      // Debounce subsequent searches but fire immediately for the initial empty query
+      if (searchDebounceMs && searchDebounceMs > 0 && query) {
+        debounceTimer.current = setTimeout(executeSearch, searchDebounceMs)
       } else {
-        setSuggestions(result)
-        setSuggestionsLoading(false)
+        executeSearch()
       }
-    }
-
-    // Debounce subsequent searches but fire immediately for the initial empty query
-    if (searchDebounceMs && searchDebounceMs > 0 && query.length > 0) {
-      debounceTimer.current = setTimeout(executeSearch, searchDebounceMs)
-    } else {
-      executeSearch()
-    }
-  }, [])
+    },
+    [cancel],
+  )
 
   // Clean up on unmount
-  useEffect(() => {
-    return () => {
-      abortController.current?.abort()
-      if (debounceTimer.current) clearTimeout(debounceTimer.current)
-    }
-  }, [])
+  useEffect(() => cancel, [cancel])
 
   return {
     suggestions,
