@@ -137,7 +137,7 @@ function ModelMenu({
                       </span>
                     )}
                   </div>
-                  <div className="text-[13px] text-[#706e67] dark:text-[#9a9892]">{m.desc}</div>
+                  <div className="text-[13px] text-[#706e67] dark:text-[#aaa8a2]">{m.desc}</div>
                 </div>
                 {active && <Check className="size-4 shrink-0" style={{ color: ACCENT }} />}
               </button>
@@ -151,7 +151,7 @@ function ModelMenu({
             className={cn(ROW, 'justify-between text-[14px] text-[#1f1e1d] dark:text-[#f5f4ee]')}
             onClick={cycleEffort}>
             Effort
-            <span className="flex items-center gap-1 text-[#706e67] dark:text-[#9a9892]">
+            <span className="flex items-center gap-1 text-[#706e67] dark:text-[#aaa8a2]">
               {effort}
               <ChevronRight className="size-3.5" />
             </span>
@@ -457,7 +457,7 @@ function ClaudeInputExample() {
                                 </span>
                               )}
                             </div>
-                            <div className="text-[13px] text-[#706e67] dark:text-[#9a9892]">{m.desc}</div>
+                            <div className="text-[13px] text-[#706e67] dark:text-[#aaa8a2]">{m.desc}</div>
                           </div>
                           {active && <Check className="size-4 shrink-0" style={{ color: ACCENT }} />}
                         </button>
@@ -466,7 +466,7 @@ function ClaudeInputExample() {
                     <div className="mx-2 my-1 h-px bg-black/[0.08] dark:bg-white/10" />
                     <button className={cn(ROW, 'justify-between text-[14px]')} onClick={() => setEffort((p) => EFFORTS[(EFFORTS.indexOf(p) + 1) % EFFORTS.length])}>
                       Effort
-                      <span className="flex items-center gap-1 text-[#706e67] dark:text-[#9a9892]">{effort}<ChevronRight className="size-3.5" /></span>
+                      <span className="flex items-center gap-1 text-[#706e67] dark:text-[#aaa8a2]">{effort}<ChevronRight className="size-3.5" /></span>
                     </button>
                     <div className="mx-2 my-1 h-px bg-black/[0.08] dark:bg-white/10" />
                     <button className={cn(ROW, 'justify-between text-[14px]')} onClick={() => setMenuOpen(false)}>

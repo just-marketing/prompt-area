@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test as base } from '@playwright/test'
+import { expect, test as base, type Page } from '@playwright/test'
 import sitemap from '../../app/sitemap'
 
 /** Rules that some pages still break. Remove one from the list once it is fixed. */
@@ -63,6 +63,19 @@ test.describe('every page', () => {
   }
 })
 
+/** Some examples keep changing their placeholder. Don't catch one while it fades in. */
+const stopMotion = (page: Page) =>
+  page.addStyleTag({ content: '* { animation: none !important; transition: none !important }' })
+
+/** Text with too little contrast, on the whole page or inside `within`. */
+async function findFaintText(page: Page, within?: string) {
+  const axe = new AxeBuilder({ page }).withRules(['color-contrast']).exclude('.sp-wrapper')
+  const { violations } = await (within ? axe.include(within) : axe).analyze()
+  return violations.flatMap(({ nodes }) =>
+    nodes.map(({ target, any }) => `${target.join(' ')}: ${any[0]?.message}`),
+  )
+}
+
 for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(`text is easy to read in ${colorScheme} mode`, () => {
     test.use({ colorScheme, contextOptions: { reducedMotion: 'reduce' } })
@@ -70,24 +83,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
     for (const path of paths) {
       test(path, async ({ page }) => {
-        const check = async () => {
-          const { violations } = await new AxeBuilder({ page })
-            .withRules(['color-contrast'])
-            .exclude('.sp-wrapper')
-            .analyze()
-          return violations.flatMap(({ nodes }) =>
-            nodes.map(({ target, any }) => `${target.join(' ')}: ${any[0]?.message}`),
-          )
-        }
         await page.goto(path)
-        // Some examples keep changing their placeholder. Don't catch one while it fades in.
-        await page.addStyleTag({
-          content: '* { animation: none !important; transition: none !important }',
-        })
+        await stopMotion(page)
         await expect(page.locator('html')).toHaveClass(
           colorScheme === 'dark' ? /dark/ : /^(?!.*dark)/,
         )
-        expect(await check()).toEqual([])
+        expect(await findFaintText(page)).toEqual([])
 
         // Not every button named "Code" is one: some examples have their own.
         const codeTabs = page
@@ -97,9 +98,30 @@ for (const colorScheme of ['light', 'dark'] as const) {
         if (count === 0) return
         for (let i = 0; i < count; i++) await codeTabs.nth(i).click()
         await expect(page.locator('.bg-muted > .shiki')).toHaveCount(count)
-        expect(await check()).toEqual([])
+        expect(await findFaintText(page)).toEqual([])
       })
     }
+
+    test('in the menus of the styles, also under the mouse', async ({ page }) => {
+      test.setTimeout(120_000)
+      await page.goto('/styles')
+      await stopMotion(page)
+      const triggers = page.locator('section [aria-haspopup=menu]:visible')
+      const count = await triggers.count()
+      expect(count).toBeGreaterThan(10)
+      for (let i = 0; i < count; i++) {
+        await triggers.nth(i).click()
+        const menu = page.getByRole('menu').first()
+        await expect(menu).toBeVisible()
+        expect(await findFaintText(page, '[role=menu]')).toEqual([])
+        for (const row of await menu.locator('button:enabled').all()) {
+          await row.hover()
+          expect(await findFaintText(page, '[role=menu]')).toEqual([])
+        }
+        await page.keyboard.press('Escape')
+        await expect(menu).toBeHidden()
+      }
+    })
   })
 }
 

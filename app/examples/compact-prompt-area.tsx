@@ -67,9 +67,24 @@ import { CompactPromptArea } from '@/components/compact-prompt-area'
 import { segmentsToPlainText } from '@/components/prompt-area-engine'
 import type { Segment, TriggerConfig, PromptAreaHandle } from '@/components/types'
 
+const USERS = [
+  { value: 'copywriter', label: 'Copywriter', description: 'Ad copy & content' },
+  { value: 'strategist', label: 'Strategist', description: 'Campaign planning' },
+  { value: 'analyst', label: 'Analyst', description: 'Performance insights' },
+]
+
+const COMMANDS = [
+  { value: 'deep-research', label: 'deep-research', description: 'Research a topic in depth' },
+  { value: 'summarize', label: 'summarize', description: 'Summarize the conversation' },
+]
+
+// Suggestions whose label contains the typed text.
+const matching = <T extends { label: string }>(items: T[], query: string) =>
+  items.filter(({ label }) => label.toLowerCase().includes(query.toLowerCase()))
+
 const triggers: TriggerConfig[] = [
-  { char: '@', position: 'any', mode: 'dropdown', onSearch: (q) => USERS.filter(...) },
-  { char: '/', position: 'start', mode: 'dropdown', chipStyle: 'inline', onSearch: (q) => COMMANDS.filter(...) },
+  { char: '@', position: 'any', mode: 'dropdown', onSearch: (q) => matching(USERS, q) },
+  { char: '/', position: 'start', mode: 'dropdown', chipStyle: 'inline', onSearch: (q) => matching(COMMANDS, q) },
 ]
 
 function CompactPromptAreaExample() {

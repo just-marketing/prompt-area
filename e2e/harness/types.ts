@@ -5,7 +5,9 @@ export type HarnessConfig = {
   /** Which component to show. Defaults to `PromptArea`. */
   component?: 'full' | 'core' | 'compact' | 'layout'
   /** What the component sits in. */
-  around?: 'dialog' | 'clipping-dialog' | 'scroller' | 'page-bottom'
+  around?: 'dialog' | 'clipping-dialog' | 'scroller' | 'page-bottom' | 'scaled'
+  /** Show a second editor below, labelled "Second". */
+  second?: boolean
   /** Initial content. */
   value?: Segment[]
   /** Remember submitted prompts for the arrow keys. */
