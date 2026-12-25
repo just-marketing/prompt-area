@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { Plus, Check, ChevronDown, Mic, AudioLines, ArrowUp } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
@@ -13,6 +13,7 @@ import {
 import { useStackedInput } from './use-stacked-input'
 import { useSubmittablePrompt } from './use-submittable-prompt'
 import { SubmittedPreview } from './submitted-preview'
+import { useDismissableMenu } from './use-dismissable-menu'
 
 // ---------------------------------------------------------------------------
 // Option data (representative placeholders)
@@ -109,27 +110,12 @@ export function ChatGptInputExample({
 
   const [model, setModel] = useState<Model>(MODELS[0])
   const [menuOpen, setMenuOpen] = useState(false)
-  const rootRef = useRef<HTMLDivElement>(null)
 
   const isEmpty = isSegmentsEmpty(segments)
   const { inputRef, stacked } = useStackedInput(isEmpty, 24)
 
   // Close the model menu on outside click or Escape.
-  useEffect(() => {
-    if (!menuOpen) return
-    const onDown = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setMenuOpen(false)
-    }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenuOpen(false)
-    }
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [menuOpen])
+  const rootRef = useDismissableMenu(menuOpen, () => setMenuOpen(false))
 
   const plusButton = (
     <button type="button" className={ICON_BTN} aria-label="Add files and more">

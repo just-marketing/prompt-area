@@ -4,8 +4,7 @@ import { DocsLead, DocsP, DocsH2, DocsUl, Callout } from '@/components/docs/docs
 import { DocsExample } from '@/components/docs/docs-example'
 import { CodeBlock } from '@/components/code-block'
 import { VercelAiSdkExample, vercelAiSdkCode } from '@/app/examples'
-
-const SITE_URL = 'https://prompt-area.com'
+import { SITE_URL } from '@/lib/site'
 
 export const metadata: Metadata = {
   title: 'Vercel AI SDK',

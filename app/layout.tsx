@@ -5,6 +5,7 @@ import { AppShell } from '@/components/app-shell'
 import { SiteFooter } from '@/components/site-footer'
 import { Analytics } from '@/components/analytics'
 import { PostHogProvider } from '@/components/posthog-provider'
+import { SITE_URL } from '@/lib/site'
 
 const geistSans = localFont({
   src: './fonts/GeistVF.woff2',
@@ -17,8 +18,6 @@ const geistMono = localFont({
   variable: '--font-geist-mono',
   weight: '100 900',
 })
-
-const SITE_URL = 'https://prompt-area.com'
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

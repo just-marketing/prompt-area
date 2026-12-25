@@ -6,7 +6,6 @@
 // JSON-LD all read from a single source of truth.
 // ---------------------------------------------------------------------------
 
-export const SITE_URL = 'https://prompt-area.com'
 export const INSTALL_CMD = 'npx shadcn@latest add https://prompt-area.com/r/prompt-area.json'
 
 export type Support = 'full' | 'partial' | 'none'

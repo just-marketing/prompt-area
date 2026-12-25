@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   Plus,
   Search,
@@ -42,6 +42,7 @@ import {
 } from 'prompt-area'
 import { useSubmittablePrompt } from './use-submittable-prompt'
 import { SubmittedPreview } from './submitted-preview'
+import { useDismissableMenu } from './use-dismissable-menu'
 
 // ---------------------------------------------------------------------------
 // Option data (representative placeholders)
@@ -324,7 +325,6 @@ export function PerplexityInputExample({
   const [connectors, setConnectors] = useState<Set<string>>(new Set(['web']))
   const [starters, setStarters] = useState(STARTERS)
   const [shuffleKey, setShuffleKey] = useState(0)
-  const rootRef = useRef<HTMLDivElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const isEmpty = isSegmentsEmpty(segments)
@@ -343,21 +343,7 @@ export function PerplexityInputExample({
   }
 
   // Close any open menu on outside click or Escape — one root ref covers them all.
-  useEffect(() => {
-    if (!openMenu) return
-    const onDown = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpenMenu(null)
-    }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpenMenu(null)
-    }
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [openMenu])
+  const rootRef = useDismissableMenu(openMenu !== null, () => setOpenMenu(null))
 
   return (
     <div className="flex flex-col gap-4" ref={rootRef}>

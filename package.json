@@ -29,10 +29,8 @@
   "dependencies": {
     "@codesandbox/sandpack-react": "^2.20.0",
     "@posthog/types": "^1.430.2",
-    "@radix-ui/react-slot": "^1.5.4",
     "@vercel/analytics": "^2.0.1",
     "@vercel/functions": "^4.0.7",
-    "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "geist": "^1.10.0",
     "lucide-react": "^1.95.0",
