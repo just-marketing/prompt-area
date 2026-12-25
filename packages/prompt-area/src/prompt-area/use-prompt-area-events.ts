@@ -553,6 +553,8 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
       const current = readSegmentsFromDOM()
       ;(isUndo ? redoStack : undoStack).push(current)
 
+      // The trigger may be gone, or be somewhere else now.
+      dismissTrigger()
       onChange(segments)
       renderSegmentsToDOM(segments)
       const prev = segmentsToPlainText(current)

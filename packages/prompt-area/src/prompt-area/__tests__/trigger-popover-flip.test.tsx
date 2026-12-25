@@ -135,12 +135,10 @@ describe('TriggerPopover placement', () => {
     }
   })
 
-  it('asks for a new position when the page scrolls, not when its list does', () => {
+  it('asks for a new position on scroll and resize until it closes', () => {
     const onScroll = vi.fn()
     const { unmount } = render(<TriggerPopover {...defaultProps({ onScroll })} />)
 
-    fireEvent.scroll(screen.getByRole('listbox'))
-    expect(onScroll).not.toHaveBeenCalled()
     fireEvent.scroll(document.body)
     fireEvent(window, new Event('resize'))
     expect(onScroll).toHaveBeenCalledTimes(2)

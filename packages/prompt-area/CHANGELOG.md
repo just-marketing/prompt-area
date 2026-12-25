@@ -16,6 +16,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - Without Tailwind, the suggestion list has the theme's `--border` color, not a black
   or white outline.
 - Suggestions stay at the trigger while the page or the editor scrolls.
+- Undo and redo close the suggestions. Before, they could stay open for a trigger that
+  was no longer there.
 - **`#`, `@` and other triggers are plain text in code.** With `markdown` on, typing
   or pasting `#include` in a fenced code block no longer makes a chip or opens
   suggestions. Pasted `` `inline code` `` is left alone too.

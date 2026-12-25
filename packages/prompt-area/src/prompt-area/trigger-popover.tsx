@@ -13,8 +13,8 @@ type TriggerPopoverProps = {
   onSelect: (suggestion: TriggerSuggestion) => void
   onDismiss: () => void
   triggerRect: DOMRect | null
-  /** Called when the page around the list scrolls or resizes, to update `triggerRect`. */
-  onScroll?: () => void
+  /** Called when anything on the page scrolls or the window resizes, to update `triggerRect`. */
+  onScroll?: (e: Event) => void
   triggerChar: string
 }
 
@@ -79,15 +79,11 @@ export function TriggerPopover({
   // Stay at the trigger
   useEffect(() => {
     if (!onScroll) return
-    const handleScroll = (e: Event) => {
-      // Scrolling the list itself moves nothing.
-      if (e.target !== popoverRef.current) onScroll()
-    }
-    window.addEventListener('scroll', handleScroll, true)
-    window.addEventListener('resize', handleScroll)
+    window.addEventListener('scroll', onScroll, true)
+    window.addEventListener('resize', onScroll)
     return () => {
-      window.removeEventListener('scroll', handleScroll, true)
-      window.removeEventListener('resize', handleScroll)
+      window.removeEventListener('scroll', onScroll, true)
+      window.removeEventListener('resize', onScroll)
     }
   }, [onScroll])
 

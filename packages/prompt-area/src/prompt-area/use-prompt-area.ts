@@ -616,11 +616,13 @@ export function usePromptAreaCore(
   // given offset (not the cursor, which may have moved past it).
   // caretLineRect measures element-boundary positions too (a trigger typed right
   // after a chip or <br>). It returns null only when no geometry exists at all
-  // (jsdom) — keep the last valid rect rather than anchoring at the origin.
+  // (jsdom) — keep the last valid rect rather than anchoring at the origin, also
+  // when a render has replaced the clicked chip's node.
   const placeDropdown = useCallback((offset: number) => {
     if (!editorRef.current) return
-    const rect = openChipNode.current
-      ? openChipNode.current.getBoundingClientRect()
+    const chip = openChipNode.current
+    const rect = chip
+      ? chip.isConnected && chip.getBoundingClientRect()
       : caretLineRect(createRangeAtOffset(editorRef.current, offset))
     if (rect) setTriggerRect(rect)
   }, [])

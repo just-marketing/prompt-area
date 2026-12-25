@@ -44,7 +44,8 @@ export type UsePromptAreaStateOptions = {
 
 export type PromptAreaBind = {
   /** Ref to attach to PromptArea — gives access to imperative methods. */
-  ref: React.RefObject<PromptAreaHandle | null>
+  // Not `RefObject<PromptAreaHandle | null>`: the `ref` prop rejects that in React 18's types.
+  ref: { readonly current: PromptAreaHandle | null }
   /** Current segment array — pass as `value` prop. */
   value: Segment[]
   /** Setter — pass as `onChange` prop. */

@@ -389,7 +389,11 @@ export function PromptAreaCore({
           onSelect={selectSuggestion}
           onDismiss={dismissTrigger}
           triggerRect={triggerRect}
-          onScroll={() => placeDropdown(activeTrigger.startOffset)}
+          onScroll={({ target }) => {
+            // Scrolling something else, like the list or a chat log, moves nothing.
+            if (target instanceof Element && !target.contains(editorRef.current)) return
+            placeDropdown(activeTrigger.startOffset)
+          }}
           triggerChar={activeTrigger.config.char}
         />
       )}
