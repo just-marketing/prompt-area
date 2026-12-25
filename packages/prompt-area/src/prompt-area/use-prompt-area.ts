@@ -621,13 +621,20 @@ export function usePromptAreaCore(
   // after a chip or <br>). It returns null only when no geometry exists at all
   // (jsdom) — keep the last valid rect rather than anchoring at the origin, also
   // when a render has replaced the clicked chip's node.
+  // A trigger that is scrolled out of the editor counts as being at its edge, so
+  // that the list doesn't wander over the rest of the page.
   const placeDropdown = useCallback((offset: number) => {
-    if (!editorRef.current) return
+    const editor = editorRef.current
+    if (!editor) return
     const chip = openChipNode.current
     const rect = chip
       ? chip.isConnected && chip.getBoundingClientRect()
-      : caretLineRect(createRangeAtOffset(editorRef.current, offset))
-    if (rect) setTriggerRect(rect)
+      : caretLineRect(createRangeAtOffset(editor, offset))
+    if (!rect) return
+    const { x, y, width, height } = rect
+    const { top, bottom } = editor.getBoundingClientRect()
+    const visibleY = bottom > top ? Math.max(top, Math.min(y, bottom - height)) : y
+    setTriggerRect(new DOMRect(x, visibleY, width, height))
   }, [])
 
   const runTriggerDetection = useCallback(

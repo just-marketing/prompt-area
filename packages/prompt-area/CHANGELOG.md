@@ -35,6 +35,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
   suggestions. Pasted `` `inline code` `` is left alone too.
 - An `onSearch` that throws now shows its error and calls `onSearchError`, like one
   that rejects. Before, the list kept saying "Loading suggestions...".
+- Suggestions stay at the edge of the editor when their trigger is scrolled out of view.
+  Before, the list moved on over the rest of the page.
 
 ## 0.8.0
 
