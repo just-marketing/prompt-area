@@ -6,11 +6,11 @@ import Link from 'next/link'
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { track } from '@/lib/analytics'
-import { StyleLogo, type StyleLogoId } from '@/components/style-logo'
+import { SkinLogo, type SkinLogoId } from '@/components/skin-logo'
 
-// The style examples are heavy, interactive composers, so load each on demand.
-// The home carousel shows the six well-known agent styles; the full set —
-// including Juma — lives on the /styles page.
+// The skin examples are heavy, interactive composers, so load each on demand.
+// The home carousel shows the six well-known agent skins; the full set —
+// including Juma — lives on the /skins page.
 const ChatGptInputExample = dynamic(() =>
   import('@/app/examples/chatgpt-input').then((m) => ({ default: m.ChatGptInputExample })),
 )
@@ -31,7 +31,7 @@ const PerplexityInputExample = dynamic(() =>
 )
 
 type Slide = {
-  id: StyleLogoId
+  id: SkinLogoId
   label: string
   vendor: string
   render: () => ReactNode
@@ -39,7 +39,7 @@ type Slide = {
 
 // Carousel order mirrors the vendor grouping in the picker: OpenAI, then
 // Anthropic, then Google, then Perplexity. Juma is intentionally omitted here
-// and showcased on the /styles page instead, so the home picker stays six-up.
+// and showcased on the /skins page instead, so the home picker stays six-up.
 const SLIDES: Slide[] = [
   { id: 'chatgpt', label: 'ChatGPT', vendor: 'OpenAI', render: () => <ChatGptInputExample /> },
   { id: 'codex', label: 'Codex', vendor: 'OpenAI', render: () => <CodexInputExample /> },
@@ -76,7 +76,7 @@ const GROUPS = SLIDES.reduce<{ vendor: string; items: { slide: Slide; index: num
 const ARROW_BASE =
   'bg-background hover:bg-accent text-foreground size-10 items-center justify-center rounded-full border shadow-sm transition-colors'
 
-export function StylesCarousel() {
+export function SkinsCarousel() {
   const [active, setActive] = useState(0)
   // Track travel direction so the entering slide animates in from the right when
   // moving forward and from the left when moving back.
@@ -109,7 +109,7 @@ export function StylesCarousel() {
     return () => io.disconnect()
   }, [])
 
-  // Record which style the visitor chose to preview (skipping no-op re-selects),
+  // Record which skin the visitor chose to preview (skipping no-op re-selects),
   // tagged by how they got there — a provider logo tile or the prev/next arrows.
   const trackSelect = (index: number, method: 'logo' | 'arrow') => {
     if (index === active) return
@@ -143,11 +143,11 @@ export function StylesCarousel() {
         className="relative"
         role="group"
         aria-roledescription="carousel"
-        aria-label="Built-in agent styles">
+        aria-label="Built-in agent skins">
         <button
           type="button"
           onClick={() => step(-1)}
-          aria-label="Previous style"
+          aria-label="Previous skin"
           className={cn(
             ARROW_BASE,
             'absolute top-1/2 left-4 z-10 hidden -translate-y-1/2 lg:flex',
@@ -182,7 +182,7 @@ export function StylesCarousel() {
         <button
           type="button"
           onClick={() => step(1)}
-          aria-label="Next style"
+          aria-label="Next skin"
           className={cn(
             ARROW_BASE,
             'absolute top-1/2 right-4 z-10 hidden -translate-y-1/2 lg:flex',
@@ -197,20 +197,20 @@ export function StylesCarousel() {
         <button
           type="button"
           onClick={() => step(-1)}
-          aria-label="Previous style"
+          aria-label="Previous skin"
           className={cn(ARROW_BASE, 'flex')}>
           <ChevronLeft className="size-5" />
         </button>
         <button
           type="button"
           onClick={() => step(1)}
-          aria-label="Next style"
+          aria-label="Next skin"
           className={cn(ARROW_BASE, 'flex')}>
           <ChevronRight className="size-5" />
         </button>
       </div>
 
-      {/* Vendor picker — grouped tiles that jump the carousel to a style */}
+      {/* Vendor picker — grouped tiles that jump the carousel to a skin */}
       <div className="flex flex-wrap items-start justify-center gap-x-8 gap-y-6">
         {GROUPS.map((group) => (
           <div key={group.vendor} className="flex flex-col items-center gap-3">
@@ -226,14 +226,14 @@ export function StylesCarousel() {
                     type="button"
                     onClick={() => goTo(index)}
                     aria-pressed={isActive}
-                    aria-label={`Show the ${slide.label} style`}
+                    aria-label={`Show the ${slide.label} skin`}
                     className={cn(
                       'group flex w-32 flex-col items-center justify-center gap-3 rounded-xl border p-6 text-center transition-colors sm:w-36',
                       isActive
                         ? 'border-foreground/30 bg-accent ring-foreground/15 ring-1'
                         : 'hover:bg-accent',
                     )}>
-                    <StyleLogo
+                    <SkinLogo
                       id={slide.id}
                       className={cn(
                         'size-12 transition-transform duration-200',
@@ -249,12 +249,12 @@ export function StylesCarousel() {
         ))}
       </div>
 
-      {/* Deep link to the active style on the full styles page */}
+      {/* Deep link to the active skin on the full skins page */}
       <div className="flex justify-center">
         <Link
-          href={`/styles#${activeSlide.id}`}
+          href={`/skins#${activeSlide.id}`}
           className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm font-medium transition-colors">
-          See the {activeSlide.label} style in full
+          See the {activeSlide.label} skin in full
           <ArrowRight className="size-3.5" />
         </Link>
       </div>

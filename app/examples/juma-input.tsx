@@ -241,7 +241,7 @@ const BRAND = '#0f8bab'
 const BRAND_SOFT = '#40c4d3'
 
 // Shared class fragments, following the per-example ICON_BTN / MENU_ITEM naming
-// convention used by the other style examples. Colors are pinned to Juma's
+// convention used by the other skin examples. Colors are pinned to Juma's
 // teal-tinted palette (light + dark) rather than the docs theme so the composer
 // reads as Juma on any page.
 const ICON_BTN =
@@ -729,7 +729,7 @@ function ModelGlyph({ id, className }: { id: string; className?: string }) {
 // OpenAI's knot, Anthropic's wordmark "A" (from the product's own model button)
 // and Gemini's gradient spark — used as the Advanced models' vendor marks. Each
 // carries its brand color; OpenAI's mark is monochrome, so it takes black on
-// light and white on dark, the way style-logo.tsx renders it.
+// light and white on dark, the way skin-logo.tsx renders it.
 function OpenAiMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden>
@@ -1102,7 +1102,7 @@ function JumaInputExample() {
   // AddMenu (uploads, searches, and "Use a project / brand profile / integrations" fly-outs),
   // ToolsCluster (the connected-integrations pill), BrandControl (the palette button that turns
   // into a teal brand-voice chip with a hover-revealed remove), and ModelMenu (the "Models" list
-  // with an "Advanced" disclosure) are wired the same way as the Gemini & Claude styles — each
+  // with an "Advanced" disclosure) are wired the same way as the Gemini & Claude skins — each
   // opens above the control row and closes on outside click. See the live source for the menus.
 
   return (

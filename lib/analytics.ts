@@ -123,9 +123,12 @@ export type AnalyticsEventMap = {
     /** The chip's resolved value, e.g. 'strategist', 'summarize', 'campaign'. */
     value: string
   }
-  /** A built-in agent style was selected to preview in the styles carousel. */
+  /**
+   * A skin was selected in the home page carousel. The names say "style" because the
+   * skins were called that, and renaming them would split the statistics in two.
+   */
   style_selected: {
-    /** Style id, e.g. 'chatgpt', 'claude-code'. */
+    /** Skin id, e.g. 'chatgpt', 'claude-code'. */
     style: string
     /** Vendor group, e.g. 'OpenAI', 'Anthropic'. */
     vendor: string
