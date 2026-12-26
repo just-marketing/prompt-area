@@ -46,4 +46,4 @@ export const INSTALL_PROMPT = `Install Prompt Area — a production-grade React 
  * the changelog, update the prompt, then set this to the new version by hand. The
  * tests fail while it differs from packages/prompt-area/package.json.
  */
-export const INSTALL_PROMPT_VERSION = '0.8.0'
+export const INSTALL_PROMPT_VERSION = '0.8.1'
