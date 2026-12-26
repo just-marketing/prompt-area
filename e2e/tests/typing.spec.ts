@@ -113,6 +113,12 @@ test.describe('deleting', () => {
     })
   }
 
+  test('Control+Delete deletes the word behind a new line break', async ({ editor }) => {
+    await editor.start({ value: [text('one\ntwo\nsix')] })
+    await editor.press('ArrowUp', 'Home', 'Shift+Enter', 'Control+Delete')
+    await editor.expectText('one\n\n\nsix')
+  })
+
   test('selecting all and deleting brings the placeholder back', async ({ editor, page }) => {
     await editor.start({ value: [text('one\n**two** '), chip('anna')] })
     await expect(page.getByText('Ask anything')).toBeHidden()

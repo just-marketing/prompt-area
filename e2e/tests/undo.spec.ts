@@ -33,6 +33,32 @@ test.describe('undo and redo', () => {
     await editor.expectText('one!')
   })
 
+  test("the browser's own undo command takes back chips and lists too", async ({
+    editor,
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'Only Chromium lets a test run the menu command')
+    const session = await page.context().newCDPSession(page)
+    const undo = () =>
+      session.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'F20', commands: ['undo'] })
+
+    await editor.start({ value: [text('hi '), chip('anna')] })
+    await editor.press('Backspace')
+    await editor.type('you')
+    await page.waitForTimeout(PAUSE)
+    await undo()
+    await editor.expectText('hi ')
+    await undo()
+    await editor.expectText('hi @anna')
+
+    await editor.press('Control+Shift+z')
+    await editor.expectText('hi ')
+    await editor.setProps({ disabled: true })
+    await undo()
+    await editor.expectText('hi ')
+  })
+
   test('puts the caret where the text changed', async ({ editor }) => {
     await editor.start({ value: [text('one two three')] })
     await editor.press('Home')

@@ -68,7 +68,7 @@ import {
   moveSelectionOutOfChips,
   moveCaretByKey,
 } from './cursor-helpers'
-import { usePromptAreaEvents, getHistoryShortcut } from './use-prompt-area-events'
+import { usePromptAreaEvents } from './use-prompt-area-events'
 import type { UseTriggerSearchReturn } from './use-trigger-search'
 import { useIsomorphicLayoutEffect } from './use-isomorphic-layout-effect'
 
@@ -1313,10 +1313,7 @@ export function usePromptAreaCore(
         return !!result
       }
 
-      // 1. Flush pending undo debounce so Cmd+Z has the latest checkpoint
-      if (getHistoryShortcut(e)) flushPendingUndo()
-
-      // 1a. Undo/redo intercept
+      // 1. Undo/redo intercept
       if (events.handleKeyDownForUndoRedo(e)) return
 
       // 1.5 Markdown formatting shortcuts (Cmd+B bold, Cmd+I italic)
@@ -1634,7 +1631,6 @@ export function usePromptAreaCore(
       events,
       triggers,
       buildInsertChip,
-      flushPendingUndo,
     ],
   )
 
