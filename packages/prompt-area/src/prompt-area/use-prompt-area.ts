@@ -1,7 +1,7 @@
 'use client'
 
 import { cn } from '@/lib/utils'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type {
   Segment,
   TriggerConfig,
@@ -68,8 +68,9 @@ import {
   moveSelectionOutOfChips,
   moveCaretByKey,
 } from './cursor-helpers'
-import { usePromptAreaEvents, getHistoryShortcut } from './use-prompt-area-events'
+import { usePromptAreaEvents } from './use-prompt-area-events'
 import type { UseTriggerSearchReturn } from './use-trigger-search'
+import { useIsomorphicLayoutEffect } from './use-isomorphic-layout-effect'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -144,8 +145,17 @@ const NO_SEARCH: UseTriggerSearchReturn = {
 /** Stands in for the search of the `suggestions` feature. */
 const useNoSearch = () => NO_SEARCH
 
-/** `useLayoutEffect`, minus the warning React 18 logs for it during SSR. */
-export const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
+/**
+ * Cuts `segments` back to `maxLength`. A chip can be past it, because picking one
+ * is not capped. Typing must not take it away, so then the new text is refused by
+ * returning `previous`. An edit that made the text shorter is kept as it is.
+ */
+function capSegments(segments: Segment[], maxLength: number, previous: Segment[]): Segment[] {
+  const capped = truncateSegmentsToLength(segments, maxLength)
+  if (!segments.slice(capped.length).some(({ type }) => type === 'chip')) return capped
+  const lengthOf = (all: Segment[]) => segmentsToPlainText(all).length
+  return lengthOf(segments) > lengthOf(previous) ? previous : segments
+}
 
 // ---------------------------------------------------------------------------
 // Single-pass editor scan (typing hot path)
@@ -622,13 +632,20 @@ export function usePromptAreaCore(
   // after a chip or <br>). It returns null only when no geometry exists at all
   // (jsdom) — keep the last valid rect rather than anchoring at the origin, also
   // when a render has replaced the clicked chip's node.
+  // A trigger that is scrolled out of the editor counts as being at its edge, so
+  // that the list doesn't wander over the rest of the page.
   const placeDropdown = useCallback((offset: number) => {
-    if (!editorRef.current) return
+    const editor = editorRef.current
+    if (!editor) return
     const chip = openChipNode.current
     const rect = chip
       ? chip.isConnected && chip.getBoundingClientRect()
-      : caretLineRect(createRangeAtOffset(editorRef.current, offset))
-    if (rect) setTriggerRect(rect)
+      : caretLineRect(createRangeAtOffset(editor, offset))
+    if (!rect) return
+    const { x, y, width, height } = rect
+    const { top, bottom } = editor.getBoundingClientRect()
+    const visibleY = bottom > top ? Math.max(top, Math.min(y, bottom - height)) : y
+    setTriggerRect(new DOMRect(x, visibleY, width, height))
   }, [])
 
   const runTriggerDetection = useCallback(
@@ -818,7 +835,8 @@ export function usePromptAreaCore(
       imeDirty.current = true
       // Also stored as lastRenderedValue so a controlled consumer echoing it back does not re-render and kill the composition.
       const segments = readSegmentsFromDOM()
-      const emitted = maxLength != null ? truncateSegmentsToLength(segments, maxLength) : segments
+      const previous = compositionBaseState.current ?? lastRenderedValue.current
+      const emitted = maxLength != null ? capSegments(segments, maxLength, previous) : segments
       lastRenderedValue.current = emitted
       onChange(emitted)
       return
@@ -893,11 +911,18 @@ export function usePromptAreaCore(
     // implementation did.
     if (maxLength != null && plainText.length > maxLength) {
       const caret = domNormalized ? getCursorOffset(editor) : savedCursorOffset
-      replaceContent(
-        truncateSegmentsToLength(segments, maxLength),
-        Math.min(caret ?? maxLength, maxLength),
-      )
-      return
+      const previous =
+        compositionBaseState.current ?? afterComposition?.base ?? lastRenderedValue.current
+      const capped = capSegments(segments, maxLength, previous)
+      if (capped !== segments) {
+        const added = plainText.length - segmentsToPlainText(previous).length
+        const cursor =
+          capped === previous
+            ? Math.max(0, (caret ?? 0) - added)
+            : Math.min(caret ?? maxLength, maxLength)
+        replaceContent(capped, cursor)
+        return
+      }
     }
 
     // Check for list auto-formatting (e.g., "- " -> "bullet ")
@@ -1288,10 +1313,7 @@ export function usePromptAreaCore(
         return !!result
       }
 
-      // 1. Flush pending undo debounce so Cmd+Z has the latest checkpoint
-      if (getHistoryShortcut(e)) flushPendingUndo()
-
-      // 1a. Undo/redo intercept
+      // 1. Undo/redo intercept
       if (events.handleKeyDownForUndoRedo(e)) return
 
       // 1.5 Markdown formatting shortcuts (Cmd+B bold, Cmd+I italic)
@@ -1609,7 +1631,6 @@ export function usePromptAreaCore(
       events,
       triggers,
       buildInsertChip,
-      flushPendingUndo,
     ],
   )
 
@@ -1617,10 +1638,32 @@ export function usePromptAreaCore(
   // Imperative handle (memoized to avoid identity changes)
   // -----------------------------------------------------------------------
 
+  // Browsers put the caret at the start when focus() brings it back, unless the
+  // selection never left the editor.
+  const leftSelection = useRef<{ start: number; end: number; text: string | null } | null>(null)
+  const rememberSelection = useCallback(() => {
+    const editor = editorRef.current
+    const offsets = editor && getSelectionOffsets(editor)
+    if (offsets) leftSelection.current = { ...offsets, text: editor.textContent }
+  }, [])
+
   const handle: PromptAreaHandle = useMemo(
     () => ({
-      focus: () => editorRef.current?.focus(),
-      blur: () => editorRef.current?.blur(),
+      focus: () => {
+        const editor = editorRef.current
+        if (!editor || editor === document.activeElement) return
+        rememberSelection()
+        editor.focus()
+        const left = leftSelection.current
+        // A text set in the meantime has its own caret.
+        if (left?.text === editor.textContent) setSelectionAtOffsets(editor, left.start, left.end)
+      },
+      blur: () => {
+        // Safari drops the selection before it reports the blur.
+        rememberSelection()
+        editorRef.current?.blur()
+      },
+      getElement: () => editorRef.current,
       insertChip: (chip) => {
         const segments = readSegmentsFromDOM()
         const newChip: ChipSegment = { type: 'chip', ...chip }
@@ -1647,6 +1690,15 @@ export function usePromptAreaCore(
             : [...segments, { type: 'text', text }]
         applySegments(next, segmentsToPlainText(next).length, segments)
       },
+      replaceText: (start, end, text) => {
+        const segments = readSegmentsFromDOM()
+        const hasCaret = editorRef.current && getCursorOffset(editorRef.current) !== null
+        applySegments(
+          replaceTextRange(segments, start, end, text),
+          hasCaret ? start + text.length : undefined,
+          segments,
+        )
+      },
       getCursorPosition: () => editorRef.current && getCursorOffset(editorRef.current),
       setCursorPosition: (offset) => {
         const editor = editorRef.current
@@ -1662,7 +1714,15 @@ export function usePromptAreaCore(
         if (editor) setSelectionAtOffsets(editor, start, end)
       },
     }),
-    [readSegmentsFromDOM, onChange, applySegments, onChipAdd, events, takePendingUndoBase],
+    [
+      readSegmentsFromDOM,
+      onChange,
+      applySegments,
+      onChipAdd,
+      events,
+      takePendingUndoBase,
+      rememberSelection,
+    ],
   )
 
   // -----------------------------------------------------------------------
@@ -1757,10 +1817,12 @@ export function usePromptAreaCore(
         // composition undo state must not survive into a future session.
         compositionBaseState.current = null
         postCompositionUndo.current = null
+        rememberSelection()
         events.handleBlur()
       },
     }
   }, [
+    rememberSelection,
     readSegmentsFromDOM,
     flushPendingUndo,
     takePendingUndoBase,

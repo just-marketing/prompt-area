@@ -29,6 +29,12 @@ const EXAMPLES = [
     description: 'Files and images by drop or paste, plus copy & paste with chips.',
   },
   {
+    href: '/docs/examples/ai-chat',
+    title: 'AI Chat',
+    description:
+      'A whole conversation to try: prompts with blanks, dictation, a queue with stop, and requests from the AI for choices, images and files.',
+  },
+  {
     href: '/docs/examples/dx-helpers',
     title: 'DX Helpers',
     description:

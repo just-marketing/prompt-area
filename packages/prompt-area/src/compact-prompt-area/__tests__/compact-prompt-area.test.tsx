@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, act, cleanup, createEvent, fireEvent } from '@testing-library/react'
 import { createRef, type DragEvent } from 'react'
 import { createPortal } from 'react-dom'
+import { SendButton } from '../../prompt-area/send-button'
 import { CompactPromptArea } from '../compact-prompt-area'
 import type { PromptAreaHandle, Segment } from '@/registry/new-york/blocks/prompt-area/types'
 
@@ -156,5 +157,25 @@ describe('CompactPromptArea', () => {
     const ref = createRef<PromptAreaHandle>()
     render(<CompactPromptArea ref={ref} value={empty} onChange={vi.fn()} />)
     expect(ref.current?.getPlainText()).toBe('')
+  })
+})
+
+describe('CompactPromptArea with a submitButton', () => {
+  it('shows it in place of its own, and still submits with Enter', () => {
+    const onSubmit = vi.fn()
+    const onStop = vi.fn()
+    render(
+      <CompactPromptArea
+        value={[{ type: 'text', text: 'next' }]}
+        onChange={() => {}}
+        onSubmit={onSubmit}
+        submitButton={<SendButton busy onStop={onStop} onSend={() => {}} />}
+      />,
+    )
+    expect(screen.queryByRole('button', { name: 'Send message' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Stop answering' }))
+    expect(onStop).toHaveBeenCalledOnce()
+    fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter' })
+    expect(onSubmit).toHaveBeenCalledOnce()
   })
 })

@@ -9,6 +9,11 @@ test.describe('CompactPromptArea', () => {
     expect(await colorOf('.compact-prompt-area')).toBe(await colorOf('#frame'))
   })
 
+  test('names its text field', async ({ editor, page }) => {
+    await editor.open({ component: 'compact', props: { 'aria-label': 'Your question' } })
+    await expect(page.getByRole('textbox', { name: 'Your question' })).toBeVisible()
+  })
+
   test('opens on focus, closes when left empty', async ({ editor, page }) => {
     await editor.open({ component: 'compact' })
     const box = page.locator('.compact-prompt-area')

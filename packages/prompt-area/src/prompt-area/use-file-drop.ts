@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 
 export type FilesAddSource = 'drop' | 'paste'
 
@@ -49,42 +49,36 @@ type UseFileDropOptions = {
 export function useFileDrop({ onFilesAdd, disabled, onDropped, wrapper }: UseFileDropOptions) {
   const [isDragging, setIsDragging] = useState(false)
 
-  const handleDragOver = useCallback(
-    (e: React.DragEvent<HTMLDivElement>) => {
-      if (!hasFiles(e) || (!wrapper && claimed.has(e.nativeEvent))) return
-      // Also when disabled: otherwise the browser navigates to the dropped file.
-      e.preventDefault()
-      e.dataTransfer.dropEffect = disabled ? 'none' : 'copy'
-      setIsDragging(!disabled)
-    },
-    [disabled, wrapper],
-  )
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    if (!hasFiles(e) || (!wrapper && claimed.has(e.nativeEvent))) return
+    // Also when disabled: otherwise the browser navigates to the dropped file.
+    e.preventDefault()
+    e.dataTransfer.dropEffect = disabled ? 'none' : 'copy'
+    setIsDragging(!disabled)
+  }
 
-  const handleDragLeave = useCallback((e: React.DragEvent<HTMLDivElement>) => {
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
     // Moving between children fires dragleave too.
     if (e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget)) return
     setIsDragging(false)
-  }, [])
+  }
 
-  const handleDrop = useCallback(
-    (e: React.DragEvent<HTMLDivElement>) => {
-      setIsDragging(false)
-      if (!hasFiles(e) || (!wrapper && claimed.has(e.nativeEvent))) return
-      e.preventDefault()
-      if (disabled) return
-      const files = getTransferFiles(e.dataTransfer)
-      if (files.length === 0) return
-      onFilesAdd?.(files, 'drop')
-      onDropped()
-    },
-    [disabled, wrapper, onFilesAdd, onDropped],
-  )
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    setIsDragging(false)
+    if (!hasFiles(e) || (!wrapper && claimed.has(e.nativeEvent))) return
+    e.preventDefault()
+    if (disabled) return
+    const files = getTransferFiles(e.dataTransfer)
+    if (files.length === 0) return
+    onFilesAdd?.(files, 'drop')
+    onDropped()
+  }
 
-  const claim = useCallback((e: React.DragEvent<HTMLDivElement>) => {
+  const claim = (e: React.DragEvent<HTMLDivElement>) => {
     // A nested target may stop the drop from bubbling up to handleDrop.
     if (e.type === 'drop') setIsDragging(false)
     if (hasFiles(e)) claimed.add(e.nativeEvent)
-  }, [])
+  }
 
   const dropProps = {
     onDragOver: handleDragOver,

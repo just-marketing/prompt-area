@@ -50,6 +50,68 @@ const chip = (trigger: string, value: string, displayText: string): Segment => (
 })
 
 describe('PromptArea imperative handle', () => {
+  it('getElement returns the editable element', () => {
+    const { handle, editor } = renderHarness()
+    expect(handle.getElement()).toBe(editor)
+  })
+
+  describe('focus', () => {
+    const leave = () => {
+      const other = document.body.appendChild(document.createElement('input'))
+      other.focus()
+      window.getSelection()?.removeAllRanges()
+      other.remove()
+    }
+
+    it('brings back the selection', () => {
+      const { handle } = renderHarness([{ type: 'text', text: 'hello' }])
+      act(() => handle.focus())
+      handle.setSelection(1, 3)
+      act(leave)
+      act(() => handle.focus())
+      expect(handle.getSelection()).toEqual({ start: 1, end: 3 })
+    })
+
+    it('leaves the caret to the browser when the text has changed', () => {
+      const { handle, editor } = renderHarness([{ type: 'text', text: 'hello' }])
+      act(() => handle.focus())
+      handle.setSelection(1, 3)
+      act(leave)
+      editor.textContent = 'other'
+      act(() => handle.focus())
+      expect(handle.getSelection()).not.toEqual({ start: 1, end: 3 })
+    })
+  })
+
+  describe('replaceText', () => {
+    const initial = [chip('@', 'alice', 'Alice'), { type: 'text', text: ' says no' } as const]
+
+    it('keeps chips and moves a caret that is in the editor', () => {
+      const { handle, onChangeSpy } = renderHarness(initial)
+      act(() => handle.setCursorPosition(0))
+      act(() => handle.replaceText(12, 14, 'maybe'))
+      expect(onChangeSpy).toHaveBeenLastCalledWith([
+        initial[0],
+        { type: 'text', text: ' says maybe' },
+      ])
+      expect(handle.getCursorPosition()).toBe(17)
+    })
+
+    it('does not take the caret from elsewhere', () => {
+      window.getSelection()?.removeAllRanges()
+      const { handle } = renderHarness(initial)
+      act(() => handle.replaceText(0, 6, 'Bob'))
+      expect(handle.getPlainText()).toBe('Bob says no')
+      expect(handle.getCursorPosition()).toBeNull()
+    })
+
+    it('replaces a chip together with a part of the text after it', () => {
+      const { handle } = renderHarness(initial)
+      act(() => handle.replaceText(0, 11, 'Bob thinks'))
+      expect(handle.getPlainText()).toBe('Bob thinks no')
+    })
+  })
+
   describe('setText', () => {
     it('replaces existing content with plain text', () => {
       const { handle, onChangeSpy } = renderHarness([{ type: 'text', text: 'old content' }])

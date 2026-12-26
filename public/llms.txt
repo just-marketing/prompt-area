@@ -22,7 +22,7 @@
 - One component replaces five libraries: mentions + commands + tags + markdown + file attachments
 - Zero extra dependencies — just React and the DOM, no ProseMirror, Slate, or Lexical
 - Two ways to install from the same source — a versioned npm package, or the shadcn registry to copy the source into your project
-- Small download: the full editor is 19.8 kB of JavaScript (brotli, without React), and `createPromptArea` builds one from only the features you use, starting at 12.1 kB (npm package only)
+- Small download: the full editor is 20.5 kB of JavaScript (brotli, without React), and `createPromptArea` builds one from only the features you use, starting at 12.6 kB (npm package only)
 - Purpose-built for AI chat: includes Action Bar, Status Bar, Compact variant, and Chat Prompt Layout
 - Production-tested at Juma.ai, an AI workspace serving marketing teams
 - Structured data output — every chip is a typed segment, call getChipsByTrigger() instead of parsing HTML
@@ -75,10 +75,13 @@ Q: How do I add slash commands to a React input?
 A: Prompt Area supports `/` slash commands out of the box via a trigger with `char: "/"`. Use the `commandTrigger()` preset: it opens the menu after any space, or only at the start of a line with `position: "start"`. Selected commands become structured, immutable chip segments you can read with `getChipsByTrigger("/")`.
 
 Q: How do I let users drop or paste files into a React chat input?
-A: Set the `onFilesAdd` prop of Prompt Area. It receives every dropped or pasted file, images included, and shows "Drop files to attach" while files are dragged over the input (change the text with `dropLabel`). Check type, size and count in the callback, then pass the files back through the `files` prop to display them.
+A: Set the `onFilesAdd` prop of Prompt Area. It receives every dropped or pasted file, images included, and shows "Drop files to attach" while files are dragged over the input (change the text with `dropLabel`). Check type, size and count in the callback with `checkFiles()`, then pass the files back through the `files` prop to display them.
 
 Q: How do I recall earlier prompts with the up arrow, as in a terminal?
 A: Use the `usePromptHistory()` hook with `usePromptAreaState()`. Pass its `onKeyDown` to `PromptArea` and call `add(segments)` on submit. ArrowUp in an empty input then brings back earlier prompts, chips included.
+
+Q: How do I let users send messages while the AI is still answering?
+A: Use the `usePromptQueue()` hook with `PromptQueue` and `SendButton`. Messages sent during an answer line up and go out one at a time. The stop button and Escape stop the answer and hold the queue.
 
 Q: What is the best react-mentions alternative?
 A: Prompt Area is the modern alternative to react-mentions (last major update 2022). It keeps the @mentions you rely on and adds /slash commands, #hashtag tags, inline markdown, file and image attachments, undo/redo, IME/CJK support, and companion layout components — with zero extra dependencies.
@@ -99,6 +102,7 @@ A: Yes. Prompt Area is designed for Next.js and React projects and is a drop-in 
 - [Skins](https://prompt-area.com/skins): Ready-made agent-input skins built with Prompt Area: ChatGPT, Claude, Claude Code, Codex, Gemini, Perplexity, and Juma
 - [For AI Apps](https://prompt-area.com/for-ai-apps): Why Prompt Area fits LLM and AI chat apps — structured output, provider-agnostic integration, and FAQs
 - [Blog](https://prompt-area.com/blog): Guides and articles on building AI chat inputs in React with Prompt Area
+- [What's new in 0.9](https://prompt-area.com/blog/prompt-area-0-9): Saved drafts, a message queue, prompts with blanks, requests from the AI, dictation, upload progress, and file limits
 - [What's new in 0.8](https://prompt-area.com/blog/prompt-area-0-8): File drop and paste, grouped suggestions, prompt recall, code styling, and smaller custom builds
 - [Changelog](https://github.com/just-marketing/prompt-area/blob/main/packages/prompt-area/CHANGELOG.md): Every change by version
 - [About](https://prompt-area.com/about): Project information, team, and open source details
@@ -138,12 +142,21 @@ A: Yes. Prompt Area is designed for Next.js and React projects and is a drop-in 
 - [usePromptAreaState Hook](https://prompt-area.com/docs/examples/dx-helpers): Convenience hook that manages segments, ref, and derived state (plainText, isEmpty, hasChips, chips) with a single `bind` spread
 - [useMarkdownMode Hook](https://prompt-area.com/docs/examples/formatting): Toggles PromptArea between its markdown and plain-text variants (non-destructive); returns `markdown`, `mode`, `toggle` — pair with the `a-large-small` (ALargeSmall) icon
 - [usePromptHistory Hook](https://prompt-area.com/docs/examples/dx-helpers): Recalls earlier prompts with ArrowUp in an empty input; returns `entries`, `add`, `clear`, `onKeyDown`
+- [usePromptDraft Hook](https://prompt-area.com/docs/api/hooks): Keeps an unsent prompt in localStorage, one draft per key
+- [usePromptQueue Hook](https://prompt-area.com/docs/examples/ai-chat): Queues messages sent while the AI answers; `PromptQueue` lists them with the next one kept in view, and `SendButton` turns into a stop button
+- [usePromptBlanks Hook](https://prompt-area.com/docs/examples/ai-chat): Prompts with `{{name}}` blanks to fill in, with Tab to the next blank
+- [usePromptQuestion Hook](https://prompt-area.com/docs/examples/ai-chat): A question from the AI above the input, answered with number keys, arrow keys, a click or free text, and optionally skippable with an X button or Escape
+- [usePromptRequest Hook](https://prompt-area.com/docs/examples/ai-chat): Lets the AI ask for text, a link, a choice, images, videos, audio or other files, with limits; the person answers in the input
+- [PromptRequestInput](https://prompt-area.com/docs/examples/ai-chat): The recommended way to show a request from the AI: in place of the input, which comes back with the person's text
+- [usePromptDictation Hook](https://prompt-area.com/docs/examples/ai-chat): Types speech at the caret, with the browser's speech recognition or your own engine
+- [File Helpers](https://prompt-area.com/docs/api/hooks): `checkFiles()` for type, size and count limits; `pasteLongTextAsFile()` attaches long pasted texts as a file
 - [Trigger Presets](https://prompt-area.com/docs/examples/dx-helpers): Pre-built factories — mentionTrigger(), commandTrigger(), hashtagTrigger(), callbackTrigger() — for common trigger patterns
 - [Segment Helpers](https://prompt-area.com/docs/examples/dx-helpers): Utility functions — text(), chip(), isSegmentsEmpty(), hasChips(), getChips(), getChipsByTrigger(), segmentsToPlainText()
 - [Imperative API](https://prompt-area.com/docs/components/prompt-area): Ref methods — focus(), blur(), insertChip(), getPlainText(), clear() — for programmatic control
 
 ## Examples
 
+- [AI Chat](https://prompt-area.com/docs/examples/ai-chat): A complete chat input with all the parts working together, then each on its own: message queue with stop, prompts with blanks, questions from the AI, requests for files and other input, and dictation
 - [DX Helpers](https://prompt-area.com/docs/examples/dx-helpers): usePromptAreaState, mentionTrigger, commandTrigger, getChipsByTrigger
 - [Basic](https://prompt-area.com/docs/components/prompt-area): Plain text input with no triggers
 - [Rotating Placeholders](https://prompt-area.com/docs/examples/formatting): Animated cycling through placeholder texts

@@ -14,6 +14,11 @@ import {
   maskCodeAsterisks,
 } from './prompt-area-engine'
 
+/** Whether the suggestion list is open. It owns Tab and the arrow keys then. */
+export function hasOpenSuggestions(editor: Element): boolean {
+  return !!editor.closest('.prompt-area-container')?.querySelector('[role="listbox"]')
+}
+
 /**
  * True when the primary input is a touch screen. Safe where `matchMedia` is
  * missing (SSR, jsdom).

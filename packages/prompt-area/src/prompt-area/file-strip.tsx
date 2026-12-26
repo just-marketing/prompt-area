@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
+import { OpenButton } from './open-button'
+import { Icon } from './prompt-icon'
 import { RemoveButton } from './remove-button'
-import type { PromptAreaFile } from './types'
+import type { PromptAreaFile, UploadStatusProps } from './types'
 
 /** Outline of the document that every file icon except the image one starts from. */
 const FILE_OUTLINE =
@@ -27,6 +29,7 @@ type FileStripProps = {
   files: PromptAreaFile[]
   onRemove?: (file: PromptAreaFile) => void
   onClick?: (file: PromptAreaFile) => void
+  uploadStatus?: React.ComponentType<UploadStatusProps>
   className?: string
 }
 
@@ -55,16 +58,21 @@ function FileCard({
   compact,
   onRemove,
   onClick,
+  uploadStatus: UploadStatus,
 }: {
   file: PromptAreaFile
   compact: boolean
   onRemove?: (file: PromptAreaFile) => void
   onClick?: (file: PromptAreaFile) => void
+  uploadStatus?: React.ComponentType<UploadStatusProps>
 }) {
   const ext = getExtensionLabel(file.name)
   const sizeStr = file.size != null ? formatFileSize(file.size) : null
   const meta = [ext, sizeStr].filter(Boolean).join(' · ')
   const iconClass = cn('text-muted-foreground flex-shrink-0', compact ? 'h-4 w-4' : 'h-5 w-5')
+  const details = !compact && meta && (
+    <div className="text-muted-foreground truncate text-xs">{meta}</div>
+  )
 
   return (
     <div
@@ -77,7 +85,7 @@ function FileCard({
         onClick && 'cursor-pointer',
       )}
       onClick={() => onClick?.(file)}>
-      {file.loading ? (
+      {file.loading && !file.error ? (
         <div
           className={cn(
             iconClass,
@@ -85,20 +93,7 @@ function FileCard({
           )}
         />
       ) : (
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-          className={iconClass}>
-          <path d={getFileIconPath(file.type)} />
-        </svg>
+        <Icon path={getFileIconPath(file.type)} className={iconClass} />
       )}
       <div className="min-w-0 flex-1">
         <div
@@ -106,15 +101,22 @@ function FileCard({
           title={file.name}>
           {file.name}
         </div>
-        {!compact && meta && <div className="text-muted-foreground truncate text-xs">{meta}</div>}
+        {UploadStatus ? (
+          <UploadStatus kind="file" name={file.name} progress={file.progress} error={file.error}>
+            {details}
+          </UploadStatus>
+        ) : (
+          details
+        )}
       </div>
 
+      {onClick && <OpenButton name={file.name} title={file.error || file.name} />}
       {onRemove && <RemoveButton onClick={() => onRemove(file)} label={`Remove ${file.name}`} />}
     </div>
   )
 }
 
-export function FileStrip({ files, onRemove, onClick, className }: FileStripProps) {
+export function FileStrip({ files, onRemove, onClick, uploadStatus, className }: FileStripProps) {
   const [expanded, setExpanded] = useState(false)
   const popoverRef = useRef<HTMLDivElement>(null)
   const toggleRef = useRef<HTMLButtonElement>(null)
@@ -147,6 +149,7 @@ export function FileStrip({ files, onRemove, onClick, className }: FileStripProp
         compact={collapsible}
         onRemove={onRemove}
         onClick={onClick}
+        uploadStatus={uploadStatus}
       />
     ))
 

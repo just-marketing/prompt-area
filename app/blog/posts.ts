@@ -43,6 +43,117 @@ const INSTALL = 'npx shadcn@latest add https://prompt-area.com/r/prompt-area.jso
 
 export const POSTS: Post[] = [
   {
+    slug: 'prompt-area-0-9',
+    title: 'Prompt Area 0.9: Drafts, Message Queue, and Requests From the AI',
+    description:
+      'What is new in Prompt Area 0.9 for React chat inputs: saved drafts, a message queue with a stop button, prompts with blanks, requests from the AI, dictation, and upload progress.',
+    date: '2026-12-26',
+    readingMinutes: 5,
+    keywords: [
+      'prompt area 0.9',
+      'react chat input draft',
+      'react chat message queue',
+      'human in the loop chat input',
+      'react chat voice input',
+    ],
+    excerpt:
+      'Version 0.9 adds saved drafts, a message queue, prompts with blanks, requests from the AI, dictation, and upload progress. Each one is off until your app uses it.',
+    blocks: [
+      { type: 'code', code: 'npm install prompt-area@latest', lang: 'bash' },
+      {
+        type: 'p',
+        text: 'Every new feature is off until you add it. An app that only upgrades keeps working as before and does not download the code of the new parts. The examples below use the npm package. With the shadcn registry, run the add command again to get the new source.',
+      },
+      { type: 'h2', text: 'Keep unsent prompts' },
+      {
+        type: 'p',
+        text: 'The usePromptDraft hook saves what people type, chips included, and brings it back after a reload. Use one key per chat. Attached files are not saved.',
+      },
+      {
+        type: 'code',
+        code: `const { bind } = usePromptAreaState()
+usePromptDraft(bind, { key: \`draft-\${chatId}\` })
+
+<PromptArea {...bind} />`,
+      },
+      { type: 'h2', text: 'Send the next message while the AI answers' },
+      {
+        type: 'p',
+        text: 'The usePromptQueue hook lines up messages and sends them one at a time. PromptQueue shows how many wait, and SendButton turns into a stop button while the AI answers.',
+      },
+      {
+        type: 'code',
+        code: `const queue = usePromptQueue({ busy, onSend: sendMessage, onStop: stop })
+const send = () => {
+  queue.submit(bind.value)
+  clear()
+}
+
+<PromptQueue queue={queue} />
+<PromptArea {...bind} onSubmit={send} onEscape={queue.stop} />
+<SendButton busy={busy} empty={isEmpty} onSend={send} onStop={queue.stop} />`,
+      },
+      { type: 'h2', text: 'Let the AI ask for what it needs' },
+      {
+        type: 'p',
+        text: 'PromptRequestInput shows a request from the AI in place of the input. It can ask for text, a link, a choice, images, videos, audio, or other files, and accepts only what fits. Afterwards the input comes back with the text the person had typed. A request is plain JSON, so it can be the arguments of a tool call.',
+      },
+      {
+        type: 'code',
+        code: `<PromptRequestInput
+  request={request}
+  files={answerFiles}
+  onFilesAdd={addAnswerFiles}
+  onAnswer={({ text, values }) => reply(request.id, { text, values })}>
+  <PromptArea {...bind} onSubmit={send} />
+</PromptRequestInput>`,
+      },
+      { type: 'h2', text: 'Offer prompts with blanks' },
+      {
+        type: 'p',
+        text: 'With usePromptBlanks, a template such as "Write a {{tone}} email to {{name}}." becomes a prompt with blanks to fill in, and Tab goes to the next one.',
+      },
+      { type: 'h2', text: 'Type by voice' },
+      {
+        type: 'p',
+        text: 'usePromptDictation and DictationControls type what people say at the caret. They use the speech recognition of the browser, which some browsers do not have and which may send the audio to the browser vendor. You can pass your own engine instead.',
+      },
+      { type: 'h2', text: 'Show uploads, set limits, and catch long pastes' },
+      {
+        type: 'p',
+        text: 'Files can now have a progress and an error, shown when you pass UploadStatus. checkFiles splits added files by type, size, and count. pasteLongTextAsFile turns a paste of more than 10,000 characters into a text file instead of filling the input.',
+      },
+      {
+        type: 'code',
+        code: `<PromptArea
+  {...bind}
+  files={files}
+  onFilesAdd={addFiles}
+  onRawPaste={pasteLongTextAsFile({ onFilesAdd: addFiles })}
+  uploadStatus={UploadStatus}
+/>`,
+      },
+      { type: 'h2', text: 'Before you upgrade' },
+      {
+        type: 'ul',
+        items: [
+          'The full editor is 20.5 kB of JavaScript (brotli, without React), 0.7 kB more than in 0.8.1. Most of that is fixes. The stylesheet grows from 4.0 to 4.4 kB.',
+          'If you installed with shadcn, add the three ::highlight rules from the README to your globals.css.',
+          'With maxLength, text typed past the limit is refused. Before, it could remove a chip.',
+        ],
+      },
+      {
+        type: 'p',
+        text: 'Version 0.9 also fixes caret, undo, and suggestion list problems in Chrome, Firefox, and Safari. The changelog on GitHub lists every change.',
+      },
+    ],
+    related: [
+      { href: '/docs/examples/ai-chat', label: 'Try the whole conversation' },
+      { href: '/docs/api/hooks#use-prompt-draft', label: 'usePromptDraft() reference' },
+      { href: '/docs/api/hooks#use-prompt-queue', label: 'usePromptQueue() reference' },
+    ],
+  },
+  {
     slug: 'prompt-area-0-8',
     title: 'Prompt Area 0.8: File Drop, Prompt Recall, and Code Styling',
     description:

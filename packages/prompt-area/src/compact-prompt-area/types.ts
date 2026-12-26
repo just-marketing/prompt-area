@@ -4,6 +4,7 @@ import type {
   ChipSegment,
   PromptAreaImage,
   PromptAreaFile,
+  UploadStatusProps,
 } from '../prompt-area/types'
 
 export type CompactPromptAreaProps = {
@@ -37,6 +38,10 @@ export type CompactPromptAreaProps = {
   onImagePaste?: (file: File) => void
   /** Called with every dropped or pasted file; replaces `onImagePaste` when set */
   onFilesAdd?: (files: File[], source: 'drop' | 'paste') => void
+  /** Called before a paste is handled; `preventDefault()` takes it over */
+  onRawPaste?: (e: React.ClipboardEvent<HTMLDivElement>) => void
+  /** Called on keydown before the built-in handling; `preventDefault()` skips that */
+  onKeyDown?: (e: React.KeyboardEvent<HTMLDivElement>) => void
   /** Shown over the box while files are dragged over it. Defaults to 'Drop files to attach'. */
   dropLabel?: string
   /** Called when the user removes an image */
@@ -56,6 +61,13 @@ export type CompactPromptAreaProps = {
   submitButtonIcon?: React.ReactNode
   /** Slot rendered immediately before the submit button (e.g., mic button) */
   beforeSubmitSlot?: React.ReactNode
+  /**
+   * Replaces the submit button, for example with a `SendButton` that can stop the
+   * answer. Enter still calls `onSubmit`.
+   */
+  submitButton?: React.ReactNode
+  /** Pass `UploadStatus` to show the `progress` and the `error` of files and images */
+  uploadStatus?: React.ComponentType<UploadStatusProps>
   /** Maximum height the expanded area can reach in pixels. Defaults to 320. */
   maxHeight?: number
   /** Additional CSS class for the outer container */

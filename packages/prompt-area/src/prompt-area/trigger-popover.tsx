@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, useCallback, useEffect, useRef } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import type { TriggerSuggestion } from './types'
 
@@ -38,6 +38,13 @@ function groupSuggestions(suggestions: TriggerSuggestion[]): SuggestionGroup[] {
     else groups.push({ label: suggestion.group, start, items: [suggestion] })
   })
   return groups
+}
+
+/** The CSS `zoom` of an element, with that of its ancestors. (Safari has no `currentCSSZoom`.) */
+function getZoom(el: Element | null): number {
+  let zoom = 1
+  for (; el; el = el.parentElement) zoom *= Number(getComputedStyle(el).zoom) || 1
+  return zoom
 }
 
 /**
@@ -91,8 +98,10 @@ export function TriggerPopover({
   // transform would otherwise shift it, and `overflow: hidden` would clip it.
   // Browsers without popovers show it in place. Its DOM parent stays the same,
   // so a modal dialog still counts a click on it as a click inside.
+  const [zoom, setZoom] = useState(1)
   const attach = useCallback((el: HTMLDivElement | null) => {
     popoverRef.current = el
+    setZoom(getZoom(el))
     if (el?.showPopover && !el.popover) {
       el.popover = 'manual'
       el.showPopover()
@@ -109,19 +118,23 @@ export function TriggerPopover({
   // Position the popover relative to the trigger character, clamped to the
   // viewport. Flip above the trigger when there isn't enough room below, so the
   // suggestion list stays on-screen near the bottom edge.
-  const popoverMaxWidth = Math.min(320, window.innerWidth - 16)
-  const left = Math.min(triggerRect.left, window.innerWidth - popoverMaxWidth - 8)
-  const spaceBelow = window.innerHeight - triggerRect.bottom
-  const positionAbove = spaceBelow < POPOVER_MAX_HEIGHT && triggerRect.top > spaceBelow
+  // Styles are multiplied by the page's CSS `zoom`, but what the browser measured
+  // already includes it.
+  const viewWidth = window.innerWidth / zoom
+  const viewHeight = window.innerHeight / zoom
+  const triggerTop = triggerRect.top / zoom
+  const triggerBottom = triggerRect.bottom / zoom
+  const popoverMaxWidth = Math.min(320, viewWidth - 16)
+  const left = Math.min(triggerRect.left / zoom, viewWidth - popoverMaxWidth - 8)
+  const spaceBelow = viewHeight - triggerBottom
+  const positionAbove = spaceBelow < POPOVER_MAX_HEIGHT && triggerTop > spaceBelow
   const style: React.CSSProperties = {
     position: 'fixed',
     left: Math.max(8, left),
     zIndex: 50,
     maxWidth: popoverMaxWidth,
     maxHeight: POPOVER_MAX_HEIGHT,
-    ...(positionAbove
-      ? { bottom: window.innerHeight - triggerRect.top + 4 }
-      : { top: triggerRect.bottom + 4 }),
+    ...(positionAbove ? { bottom: viewHeight - triggerTop + 4 } : { top: triggerBottom + 4 }),
   }
 
   const renderOption = (suggestion: TriggerSuggestion, index: number) => (
@@ -132,7 +145,7 @@ export function TriggerPopover({
       role="option"
       aria-selected={index === selectedIndex}
       className={cn(
-        'prompt-area-button text-foreground flex w-full items-start gap-2 rounded-lg px-3 py-2 text-left text-sm',
+        'group/option prompt-area-button text-foreground flex w-full items-start gap-2 rounded-lg px-3 py-2 text-left text-sm',
         // Leaves room for the group heading when scrolled to with the arrow keys.
         suggestion.group && 'scroll-mt-9',
         'hover:bg-accent cursor-pointer transition-colors',
@@ -146,7 +159,14 @@ export function TriggerPopover({
       <div className="min-w-0 flex-1">
         <div className="truncate font-medium">{suggestion.label}</div>
         {suggestion.description && (
-          <div className="text-muted-foreground truncate text-xs">{suggestion.description}</div>
+          <div
+            className={cn(
+              'group-hover/option:text-foreground/60 truncate text-xs',
+              // The usual gray is too faint on the gray of the selected row.
+              index === selectedIndex ? 'text-foreground/60' : 'text-muted-foreground',
+            )}>
+            {suggestion.description}
+          </div>
         )}
       </div>
     </button>

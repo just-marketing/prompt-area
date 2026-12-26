@@ -29,6 +29,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { hasOpenSuggestions } from './dom-helpers'
 import type { Segment } from './types'
 import type { PromptAreaBind } from './use-prompt-area-state'
 import { mergeAdjacentTextSegments, segmentsEqual, segmentsToPlainText } from './prompt-area-engine'
@@ -107,8 +108,7 @@ export function usePromptHistory(
       if (e.defaultPrevented || e.shiftKey || e.altKey || e.metaKey || e.ctrlKey) return
       if (e.nativeEvent.isComposing) return
       // An open suggestion list owns the arrows.
-      const root = e.currentTarget.closest('.prompt-area-container')
-      if (root?.querySelector('[role="listbox"]')) return
+      if (hasOpenSuggestions(e.currentTarget)) return
 
       const plainText = segmentsToPlainText(value)
       const current = recalled.current === null ? undefined : entries[recalled.current]

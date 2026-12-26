@@ -45,14 +45,14 @@ export default function DocsIntroPage() {
         copies the source into your project, so you own and can customize every line.
       </DocsP>
       <DocsP>
-        On npm, the full editor is 19.8 kB of JavaScript (brotli, without React). If you don’t need
+        On npm, the full editor is 20.5 kB of JavaScript (brotli, without React). If you don’t need
         every feature, you can{' '}
         <Link
           href="/docs/installation#features"
           className="text-foreground font-medium underline underline-offset-4">
           build a smaller one
         </Link>
-        , starting at 12.1 kB.
+        , starting at 12.6 kB.
       </DocsP>
       <Callout>
         New here? Start with{' '}

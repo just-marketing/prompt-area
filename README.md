@@ -2,7 +2,7 @@
 
 A production-grade `contentEditable` rich text input. Install it **two ways from the same source**: an [npm package](https://www.npmjs.com/package/prompt-area) (`pnpm add prompt-area` or `npm install prompt-area`) or a [shadcn registry](https://ui.shadcn.com/docs/registry) component you copy into your repo. Dependency-light either way.
 
-**New in 0.8:** file drop and paste, grouped suggestions, prompt recall, and code styling. [Read what's new](https://prompt-area.com/blog/prompt-area-0-8) or the [changelog](packages/prompt-area/CHANGELOG.md).
+**New in 0.9:** saved drafts, a message queue, prompts with blanks, requests from the AI, dictation, and upload progress. Each is off until you use it. [Read what's new](https://prompt-area.com/blog/prompt-area-0-9) or the [changelog](packages/prompt-area/CHANGELOG.md).
 
 **Try it live:** [run the example in your browser](https://prompt-area.com/docs/try-it-live) — a full Vite + React app, no setup ([source](examples/basic)).
 
@@ -37,7 +37,7 @@ import 'prompt-area/styles.css'
 
 The package ships a prebuilt, self-contained `styles.css` (no Tailwind required) plus an optional `prompt-area/tailwind.css` preset for token-level theming. The [`cn`](https://www.npmjs.com/package/cn) class-merging package is a peer dependency (zero bundled runtime deps) — npm/pnpm/bun install it automatically; on yarn run `yarn add prompt-area cn`. See [`packages/prompt-area/README.md`](packages/prompt-area/README.md) for the full guide.
 
-The full editor is 19.8 kB of JavaScript (brotli, without React). To download less, build one from only the features you use with `createPromptArea` from `prompt-area/core`, starting at 12.1 kB. See [Only the features you use](packages/prompt-area/README.md#only-the-features-you-use).
+The full editor is 20.5 kB of JavaScript (brotli, without React). To download less, build one from only the features you use with `createPromptArea` from `prompt-area/core`, starting at 12.6 kB. See [Only the features you use](packages/prompt-area/README.md#only-the-features-you-use).
 
 ### shadcn registry
 
@@ -53,7 +53,7 @@ pnpm dlx shadcn@latest add https://prompt-area.com/r/prompt-area.json
 Copy this prompt and give it to your AI coding agent (Claude Code, Codex, Cursor, etc.). It reads the [machine-readable docs](https://prompt-area.com/llms-full.txt), installs Prompt Area (npm by default, or the shadcn registry if you ask for it), and wires it into your app — replacing any existing chat input or scaffolding a new one:
 
 ```text
-Install Prompt Area — a production-grade React chat/prompt input (@mentions, /commands, #tags, inline markdown and code, file drop and paste, prompt history) — into this project. Do the full integration yourself; don't just print instructions.
+Install Prompt Area — a production-grade React chat/prompt input (@mentions, /commands, #tags, inline markdown and code, file drop and paste, prompt history, drafts, message queue, dictation) — into this project. Do the full integration yourself; don't just print instructions.
 
 1. Read the docs first. Fetch https://prompt-area.com/llms-full.txt and read it in full. It is the source of truth for the API, props, triggers, helpers, and required CSS — use it, don't guess.
 
@@ -66,16 +66,26 @@ Install Prompt Area — a production-grade React chat/prompt input (@mentions, /
 
 4. Ask me which features I want before you write any code. Look at the app first, then send me one short message: the features you suggest and why each fits this app, then the others in one line each. Wait for my answer, and add only what I pick. If nobody can answer, add none of them and list your suggestions at the end instead. Features the current input already has don't need a question: keep them.
    - Suggestions: @mentions, /commands, or #tags with a list to pick from.
-   - Files: drop, paste, or attach files and images.
+   - Files: drop, paste, or attach files and images, with limits and upload progress. Long pastes can become a file.
    - Prompt history: the up arrow in an empty input brings back earlier prompts.
+   - Drafts: an unsent prompt survives a reload.
+   - Stop button and message queue: people can stop an answer, or send the next message while the AI is still answering.
+   - Blanks: prompt templates with {{blanks}} to fill in.
+   - Requests from the AI: the AI asks for text, a choice, or files in place of the input.
+   - Dictation: voice input.
    - Markdown: formatting and code are styled while typing.
 
 5. Wire it into the app. If a chat/prompt composer (or a <textarea> used as one) already exists, replace it with PromptArea, keeping the existing submit, placeholder, and send/attach controls. If there is no composer yet, scaffold a minimal working one from the Quick Start — controlled state via usePromptAreaState and an onSubmit that sends the plain text.
 
 6. Add the features I picked and the ones the input already had, and leave out the rest:
    - Suggestions: connect the triggers to real project data (if there is none yet, leave a clearly marked stub). When one trigger lists several kinds of things, such as people and files, give each suggestion a group.
-   - Files: connect onFilesAdd to the app's uploads, and show the attached files with the files, images, onFileRemove, and onImageRemove props. Check file types and sizes in your onFilesAdd handler.
+   - Files: connect onFilesAdd to the app's uploads, and show the attached files with the files, images, onFileRemove, and onImageRemove props. Apply the app's type, size, and count limits with checkFiles, show each upload's progress and error with uploadStatus={UploadStatus}, and turn long pastes into a file with pasteLongTextAsFile.
    - Prompt history: add usePromptHistory.
+   - Drafts: add usePromptDraft with a key per chat.
+   - Stop button and message queue: use SendButton (in CompactPromptArea, pass it as submitButton), and usePromptQueue with PromptQueue.
+   - Blanks: add usePromptBlanks.
+   - Requests from the AI: add PromptRequestInput.
+   - Dictation: add usePromptDictation with DictationControls.
    - Markdown: it is on by default, so pass markdown={false} if it isn't one of them.
 
 7. Verify your work. Make sure the project typechecks and builds, fix any import or CSS wiring, then show me the final component, the features you added, and how to run it.
@@ -109,6 +119,16 @@ Install Prompt Area — a production-grade React chat/prompt input (@mentions, /
     border-radius: 0;
     margin: 0;
     font-weight: 700;
+  }
+  ::highlight(prompt-area-blank) {
+    background-color: color-mix(in srgb, var(--foreground) 14%, transparent);
+    color: var(--foreground);
+  }
+  ::highlight(prompt-area-blank-braces) {
+    color: transparent;
+  }
+  ::highlight(prompt-area-interim) {
+    color: var(--muted-foreground);
   }
 }
 ```
@@ -187,11 +207,18 @@ How Prompt Area stacks up against popular alternatives:
 - **List auto-formatting** — Type `- ` or `* ` to start bullet lists with Tab/Shift+Tab indentation
 - **Grouped suggestions** — List suggestions under headings, such as People and Files under one `@`
 - **Prompt recall** — `usePromptHistory()` brings back earlier prompts with the up arrow
+- **Saved drafts** — `usePromptDraft()` keeps an unsent prompt across reloads
+- **Long pastes as files** — `pasteLongTextAsFile()` attaches a long pasted text instead of filling the input
+- **Message queue** — `usePromptQueue()` lines up messages sent while the AI answers, with a stop button
+- **Prompts with blanks** — `usePromptBlanks()` turns `{{name}}` into blanks to fill in, with Tab to the next
+- **Questions from the AI** — `<PromptQuestion>` offers answers above the input, picked with a number key
+- **Requests for input** — `<PromptRequestInput>` lets the AI ask for text, links, choices, images, videos and other files
+- **Dictation** — `usePromptDictation()` types what the person says at the caret
 - **Undo/redo** — Full history with debounced snapshots
 - **Copy/paste** — Keeps chips and their data between Prompt Areas on the same page, pastes as plain text elsewhere, and auto-resolves triggers in pasted text
 - **IME support** — Proper composition handling for CJK input
 - **Auto-grow** — Expands on focus, shrinks on blur
-- **File & image attachments** — Drop, paste or attach files and screenshots, with thumbnails, loading states, and remove buttons
+- **File & image attachments** — Drop, paste or attach files and screenshots, with thumbnails, upload progress, errors, size and type limits, and remove buttons
 - **Rotating placeholders** — Pass a `string[]` placeholder to animate between texts
 - **Keyboard shortcuts** — Bold, italic, submit, dismiss, and more
 - **Imperative API** — `focus()`, `insertChip()`, `setText()`, `getSelection()`, `clear()`, and more
@@ -228,7 +255,7 @@ How Prompt Area stacks up against popular alternatives:
 | `maxHeight`        | `number`                                             | —                        | Maximum height in pixels                                                                                                                                                                  |
 | `autoFocus`        | `boolean`                                            | `false`                  | Auto-focus on mount                                                                                                                                                                       |
 | `autoGrow`         | `boolean`                                            | `false`                  | Expand on focus, shrink on blur                                                                                                                                                           |
-| `maxLength`        | `number`                                             | —                        | Maximum number of characters when typing. Longer text is cut back to this length. Chips count as their trigger plus display text. Pasted text, setText() and appendText() are not capped. |
+| `maxLength`        | `number`                                             | —                        | Maximum number of characters when typing. Longer text is cut back, except chips, which count as trigger plus display text. Suggestions, paste, setText() and appendText() are not capped. |
 | `submitOnEnter`    | `boolean`                                            | —                        | Whether Enter (without Shift) submits. When unset, Enter submits, except on touch devices, where it adds a line. Set true to submit everywhere, or false to always add a line.            |
 | `spellCheck`       | `boolean`                                            | —                        | Turn the browser spell check on or off.                                                                                                                                                   |
 | `aria-label`       | `string`                                             | `'Text input'`           | Accessible label                                                                                                                                                                          |
@@ -238,13 +265,14 @@ How Prompt Area stacks up against popular alternatives:
 | `imagePosition`    | `'above' \| 'below'`                                 | `'above'`                | Image strip placement relative to the text                                                                                                                                                |
 | `onImagePaste`     | `(file: File) => void`                               | —                        | Called when an image is pasted                                                                                                                                                            |
 | `onFilesAdd`       | `(files: File[], source: 'drop' \| 'paste') => void` | —                        | Called with every dropped or pasted file, images included (replaces `onImagePaste`)                                                                                                       |
+| `uploadStatus`     | `ComponentType<UploadStatusProps>`                   | —                        | Pass `UploadStatus` to show the `progress` and `error` of files and images                                                                                                                |
 | `dropLabel`        | `string`                                             | `'Drop files to attach'` | Text shown while files are dragged over the prompt area                                                                                                                                   |
 | `onImageRemove`    | `(image: PromptAreaImage) => void`                   | —                        | Called when an image's remove button is clicked                                                                                                                                           |
-| `onImageClick`     | `(image: PromptAreaImage) => void`                   | —                        | Called when an image thumbnail is clicked                                                                                                                                                 |
+| `onImageClick`     | `(image: PromptAreaImage) => void`                   | —                        | Called when an image is clicked, also with the keyboard                                                                                                                                   |
 | `files`            | `PromptAreaFile[]`                                   | —                        | File attachments to display                                                                                                                                                               |
 | `filePosition`     | `'above' \| 'below'`                                 | `'above'`                | File strip placement relative to the text                                                                                                                                                 |
 | `onFileRemove`     | `(file: PromptAreaFile) => void`                     | —                        | Called when a file's remove button is clicked                                                                                                                                             |
-| `onFileClick`      | `(file: PromptAreaFile) => void`                     | —                        | Called when a file attachment is clicked                                                                                                                                                  |
+| `onFileClick`      | `(file: PromptAreaFile) => void`                     | —                        | Called when a file is clicked, also with the keyboard                                                                                                                                     |
 
 ### `PromptAreaHandle` (ref)
 
@@ -368,7 +396,152 @@ const history = usePromptHistory(bind)
 />
 ```
 
-It needs the `onKeyDown` prop, so it works with `PromptArea` but not with `CompactPromptArea`.
+`usePromptDraft()` keeps an unsent prompt in `localStorage`, so that it survives a reload. Use one key per chat:
+
+```tsx
+import { usePromptDraft } from '@/components/use-prompt-draft'
+
+usePromptDraft(bind, { key: `draft-${chatId}` })
+```
+
+`checkFiles()` applies type, size and count limits, and `pasteLongTextAsFile()` turns a long pasted text into a file:
+
+```tsx
+import { checkFiles } from '@/components/file-limits'
+import { pasteLongTextAsFile } from '@/components/long-paste'
+import { UploadStatus } from '@/components/upload-status'
+
+const addFiles = (added: File[]) => {
+  const limits = { accept: 'image/*,.pdf,.txt', maxSize: 10_000_000, maxFiles: 5 }
+  const { accepted, rejected } = checkFiles(added, limits, files.length)
+  upload(accepted)
+}
+
+;<PromptArea
+  {...bind}
+  files={files}
+  onFilesAdd={addFiles}
+  onRawPaste={pasteLongTextAsFile({ onFilesAdd: addFiles })}
+  uploadStatus={UploadStatus} // shows the `progress` (0 to 1) and the `error` of a file
+/>
+```
+
+`usePromptQueue()` lines up messages sent while the AI is still answering. `<PromptQueue>` shows how many wait and keeps the next one in view, and `<SendButton>` turns into a stop button:
+
+```tsx
+import { PromptQueue } from '@/components/prompt-queue'
+import { SendButton } from '@/components/send-button'
+import { usePromptQueue } from '@/components/use-prompt-queue'
+
+const queue = usePromptQueue({
+  busy,
+  paused: status === 'error',
+  onSend: (segments) => sendMessage({ text: segmentsToPlainText(segments) }),
+  onStop: stop,
+})
+const send = () => {
+  queue.submit(bind.value)
+  clear()
+}
+
+<PromptQueue queue={queue} />
+<PromptArea {...bind} onSubmit={send} onEscape={queue.stop} />
+<SendButton busy={busy} empty={isEmpty} onSend={send} onStop={queue.stop} />
+```
+
+`usePromptBlanks()` fills in prompts with `{{blanks}}`. Tab goes to the next blank. Braces that the person types or pastes stay plain text:
+
+```tsx
+import { usePromptBlanks } from '@/components/use-prompt-blanks'
+
+const blanks = usePromptBlanks(bind)
+
+<button onClick={() => blanks.setTemplate('Write a {{tone}} email to {{name}}.')}>Email</button>
+<PromptArea
+  {...bind}
+  onKeyDown={blanks.onKeyDown}
+  onSubmit={(segments) => {
+    if (!blanks.selectNext()) send(segments) // go to the next blank, or send
+  }}
+/>
+```
+
+`usePromptQuestion()` and `<PromptQuestion>` show a question from the AI above the input, answered with a number key, the arrow keys and Enter, or the person's own words:
+
+```tsx
+import { PromptQuestion, usePromptQuestion } from '@/components/prompt-question'
+
+const { onKeyDown, ...card } = usePromptQuestion(bind, {
+  options: question?.options, // { value, label, description? }[]
+  onAnswer: (option) => answer(option.value),
+  onSkip: () => skip(), // optional: adds an X button, and Escape skips too
+})
+
+return (
+  <>
+    {question && <PromptQuestion {...card} question={question.text} />}
+    <PromptArea {...bind} onKeyDown={onKeyDown} aria-describedby={question ? card.id : undefined} />
+  </>
+)
+```
+
+`<PromptRequestInput>` lets the AI ask for words, a link, a choice, images, videos, audio or other files, and accepts only what fits. Wrap the input in it: while the AI waits, the request takes the place of the input, which then comes back with what the person had typed:
+
+```tsx
+import { PromptRequestInput } from '@/components/prompt-request-input'
+
+return (
+  <PromptRequestInput
+    request={request}
+    files={answerFiles} // the attachments of the answer, not of the input
+    onFilesAdd={addAnswerFiles}
+    onFileRemove={removeAnswerFile}
+    onFileClick={viewFile} // for example, to show it at full size
+    onAnswer={({ text, values }) => reply(request.id, { text, values, files: answerFiles })}
+    onSkip={() => reply(request.id, { skipped: true })}>
+    <PromptArea {...bind} onSubmit={send} />
+  </PromptRequestInput>
+)
+```
+
+To keep the input in view, show the request above it with `usePromptRequest()` and `<PromptRequest>`. The person then answers with the input itself:
+
+```tsx
+import { PromptRequest, usePromptRequest } from '@/components/prompt-request'
+
+// request: { id: 'call_1', type: 'image', question: 'Which photos should I use?', max: 4 } or null
+const { card, area, submit, canSubmit } = usePromptRequest(bind, {
+  request,
+  attachments: files,
+  onFilesAdd: addFiles, // gets only the files that fit
+  onAnswer: ({ text, values }) => reply(request.id, { text, values, files }),
+  onSkip: () => reply(request.id, { skipped: true }), // optional
+})
+
+return (
+  <>
+    {card && <PromptRequest {...card} />}
+    <PromptArea {...bind} {...area} files={files} onSubmit={request ? submit : send} />
+    <SendButton onSend={request ? submit : send} empty={request ? !canSubmit : isEmpty} />
+  </>
+)
+```
+
+A request is plain JSON, so the arguments of a tool call can be one. See [AI Chat](https://prompt-area.com/docs/examples/ai-chat) for a tool definition.
+
+`usePromptDictation()` and `<DictationControls>` type what the person says at the caret:
+
+```tsx
+import { DictationControls } from '@/components/dictation-controls'
+import { usePromptDictation } from '@/components/use-prompt-dictation'
+
+const dictation = usePromptDictation(bind)
+
+<PromptArea {...bind} />
+<ActionBar right={<DictationControls dictation={dictation} />} />
+```
+
+It uses the browser's speech recognition, which some browsers don't have (the microphone is hidden there) and which may send the audio to the browser's vendor. Pass your own `engine` to use another service.
 
 Also available: `callbackTrigger()` for callback-mode triggers, and segment helpers — `text()`, `chip()`, `isSegmentsEmpty()`, `hasChips()`, `getChips()`, `segmentsToPlainText()`, `plainTextToSegments()`. See [llms-full.txt](https://prompt-area.com/llms-full.txt) for the complete reference.
 
@@ -398,19 +571,22 @@ const triggers: TriggerConfig[] = [
 
 ## Keyboard Shortcuts
 
-| Shortcut             | Action                                           |
-| -------------------- | ------------------------------------------------ |
-| `Enter`              | Submit, or newline on touch (or continue list)   |
-| `Shift+Enter`        | Insert newline                                   |
-| `Escape`             | Dismiss dropdown / fire onEscape                 |
-| `Cmd/Ctrl+B`         | Toggle **bold**                                  |
-| `Cmd/Ctrl+I`         | Toggle _italic_                                  |
-| `Cmd/Ctrl+Z`         | Undo                                             |
-| `Cmd/Ctrl+Shift+Z`   | Redo (also `Ctrl+Y`)                             |
-| `Tab` / `Shift+Tab`  | Indent / outdent list item                       |
-| `ArrowUp/Down`       | Navigate dropdown suggestions                    |
-| `ArrowUp` when empty | Recall earlier prompts (with `usePromptHistory`) |
-| `Backspace` on chip  | Delete chip (or revert if auto-resolved)         |
+| Shortcut              | Action                                                                  |
+| --------------------- | ----------------------------------------------------------------------- |
+| `Enter`               | Submit, or newline on touch (or continue list)                          |
+| `Shift+Enter`         | Insert newline                                                          |
+| `Escape`              | Dismiss dropdown / fire onEscape                                        |
+| `Cmd/Ctrl+B`          | Toggle **bold**                                                         |
+| `Cmd/Ctrl+I`          | Toggle _italic_                                                         |
+| `Cmd/Ctrl+Z`          | Undo                                                                    |
+| `Cmd/Ctrl+Shift+Z`    | Redo (also `Ctrl+Y`)                                                    |
+| `Tab` / `Shift+Tab`   | Indent / outdent list item                                              |
+| `ArrowUp/Down`        | Navigate dropdown suggestions                                           |
+| `ArrowUp` when empty  | Recall earlier prompts (with `usePromptHistory`)                        |
+| `Tab` / `Shift+Tab`   | Next / previous blank (with `usePromptBlanks`)                          |
+| `Escape` when empty   | Skip the AI's question, if the app allows it (with `usePromptQuestion`) |
+| `1` to `9` when empty | Answer the AI's question (with `usePromptQuestion`)                     |
+| `Backspace` on chip   | Delete chip (or revert if auto-resolved)                                |
 
 ## Development
 

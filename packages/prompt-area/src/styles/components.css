@@ -76,6 +76,17 @@
     pointer-events: none;
     animation: prompt-area-chip-ripple 0.45s ease-out forwards;
   }
+  /* Painted over the text by text-highlight.ts. */
+  ::highlight(prompt-area-blank) {
+    background-color: color-mix(in srgb, var(--foreground) 14%, transparent);
+    color: var(--foreground);
+  }
+  ::highlight(prompt-area-blank-braces) {
+    color: transparent;
+  }
+  ::highlight(prompt-area-interim) {
+    color: var(--muted-foreground);
+  }
   .prompt-area-md-marker {
     font-size: 0;
     display: inline;

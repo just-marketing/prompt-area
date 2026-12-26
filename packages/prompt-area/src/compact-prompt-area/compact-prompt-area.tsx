@@ -3,34 +3,14 @@
 import { forwardRef, useCallback, useImperativeHandle, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { PromptArea } from '@/registry/new-york/blocks/prompt-area/prompt-area'
+import { ARROW_UP, Icon } from '@/registry/new-york/blocks/prompt-area/prompt-icon'
 import { useFileDrop } from '@/registry/new-york/blocks/prompt-area/use-file-drop'
 import { DropOverlay } from '@/registry/new-york/blocks/prompt-area/drop-overlay'
 import { BLUR_DELAY_MS } from '@/registry/new-york/blocks/prompt-area/use-prompt-area-events'
 import type { PromptAreaHandle } from '@/registry/new-york/blocks/prompt-area/types'
 import type { CompactPromptAreaProps } from './types'
 
-/** Icon in the lucide defaults (no dependency), drawn as a single path. */
-function Icon({ path }: { path: string }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className="size-4">
-      <path d={path} />
-    </svg>
-  )
-}
-
 const PLUS = 'M5 12h14M12 5v14'
-const ARROW_UP = 'm5 12 7-7 7 7M12 19V5'
 
 /**
  * Shared timing for the collapse/expand morph. The same duration + easing is
@@ -83,6 +63,8 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
     images,
     onImagePaste,
     onFilesAdd,
+    onRawPaste,
+    onKeyDown,
     dropLabel,
     onImageRemove,
     files,
@@ -90,7 +72,9 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
     plusButtonIcon,
     onPlusClick,
     submitButtonIcon,
+    submitButton,
     beforeSubmitSlot,
+    uploadStatus,
     maxHeight = 320,
     className,
     'aria-label': ariaLabel,
@@ -105,24 +89,18 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
   // Forward a stable, null-safe handle that proxies to the inner PromptArea.
   // Reading `promptRef.current` lazily on each call avoids both a non-null
   // assertion and capturing a stale snapshot at mount time.
-  useImperativeHandle(
-    ref,
-    () => ({
-      focus: () => promptRef.current?.focus(),
-      blur: () => promptRef.current?.blur(),
-      insertChip: (chip) => promptRef.current?.insertChip(chip),
+  useImperativeHandle(ref, () => {
+    // Calls the current method each time, so a stored handle doesn't go stale.
+    type Methods = Record<string, (...args: unknown[]) => unknown>
+    const handle = { ...promptRef.current } as Methods
+    for (const name in handle) {
+      handle[name] = (...args) => (promptRef.current as Methods | null)?.[name](...args) ?? null
+    }
+    return {
+      ...(handle as unknown as PromptAreaHandle),
       getPlainText: () => promptRef.current?.getPlainText() ?? '',
-      clear: () => promptRef.current?.clear(),
-      setText: (text) => promptRef.current?.setText(text),
-      appendText: (text) => promptRef.current?.appendText(text),
-      getCursorPosition: () => promptRef.current?.getCursorPosition() ?? null,
-      setCursorPosition: (offset) => promptRef.current?.setCursorPosition(offset),
-      setCursorToEnd: () => promptRef.current?.setCursorToEnd(),
-      getSelection: () => promptRef.current?.getSelection() ?? null,
-      setSelection: (start, end) => promptRef.current?.setSelection(start, end),
-    }),
-    [],
-  )
+    }
+  }, [])
 
   const isEmpty =
     value.length === 0 || (value.length === 1 && value[0].type === 'text' && value[0].text === '')
@@ -159,7 +137,6 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
       onBlur={handleContainerBlur}
       {...dropProps}
       data-dragging={isDragging || undefined}
-      aria-label={ariaLabel}
       data-test-id={dataTestId}
       data-expanded={isExpanded || undefined}
       className={cn(
@@ -208,12 +185,16 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
           images={images}
           onImagePaste={onImagePaste}
           onFilesAdd={onFilesAdd}
+          onRawPaste={onRawPaste}
+          onKeyDown={onKeyDown}
           onImageRemove={onImageRemove}
           files={files}
           onFileRemove={onFileRemove}
+          uploadStatus={uploadStatus}
           autoGrow
           minHeight={isExpanded ? 48 : 24}
           maxHeight={maxHeight}
+          aria-label={ariaLabel}
         />
       </div>
 
@@ -235,21 +216,28 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
       </button>
 
       {/* Right controls – pinned bottom-right in BOTH states (slot + submit). */}
-      <div className="absolute right-1.5 bottom-1.5 z-10 flex items-center gap-1.5">
+      <div
+        className={cn(
+          'absolute right-1.5 bottom-1.5 z-10 flex items-center gap-1.5',
+          // A running dictation is wider than the slot, and covers the placeholder.
+          'has-[[role=timer]]:bg-inherit',
+        )}>
         {beforeSubmitSlot}
-        <button
-          type="button"
-          onClick={handleSubmit}
-          disabled={disabled || isEmpty}
-          className={cn(
-            'prompt-area-button flex size-9 shrink-0 items-center justify-center rounded-full transition-colors',
-            'bg-primary text-primary-foreground',
-            'hover:bg-primary/90',
-            'disabled:pointer-events-none disabled:opacity-50',
-          )}
-          aria-label="Send message">
-          {submitButtonIcon ?? <Icon path={ARROW_UP} />}
-        </button>
+        {submitButton ?? (
+          <button
+            type="button"
+            onClick={handleSubmit}
+            disabled={disabled || isEmpty}
+            className={cn(
+              'prompt-area-button flex size-9 shrink-0 items-center justify-center rounded-full transition-colors',
+              'bg-primary text-primary-foreground',
+              'hover:bg-primary/90',
+              'disabled:pointer-events-none disabled:opacity-50',
+            )}
+            aria-label="Send message">
+            {submitButtonIcon ?? <Icon path={ARROW_UP} />}
+          </button>
+        )}
       </div>
 
       {isDragging && <DropOverlay label={dropLabel} className="inset-0 rounded-[inherit]" />}

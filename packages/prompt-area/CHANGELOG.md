@@ -3,6 +3,68 @@
 All notable changes to the `prompt-area` package are documented here. This
 project adheres to [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+Everything under "Added" is off until your app uses it. An app that only upgrades keeps
+working as before, and doesn't download the code of the new parts. `styles.css` is one
+file for every app, so it includes their styles: it grows from 4.0 to 4.4 kB compressed.
+
+### Added
+
+- **Attach a long paste as a file.** Pass `pasteLongTextAsFile({ onFilesAdd })` to
+  `onRawPaste`, and a pasted text over 10,000 characters becomes a text file instead
+  of filling the input. `CompactPromptArea` now has `onRawPaste` too.
+- **Upload progress and errors.** Files and images can have a `progress` from 0 to
+  1, shown as a bar, and an `error`, shown in place of the file's details. Turn it on
+  with `uploadStatus={UploadStatus}`.
+- **File limits.** `checkFiles` splits the files from `onFilesAdd` by type, size and
+  count, and says which limit a rejected file breaks.
+- **Saved drafts.** The new `usePromptDraft` hook keeps an unsent prompt across
+  reloads, chips included, with one draft per key.
+- **Queue messages while the AI answers.** `usePromptQueue` lines up messages and
+  sends them one at a time. `PromptQueue` shows how many wait and keeps the next one
+  in view, and `SendButton` turns into a stop button. `CompactPromptArea` takes it as
+  `submitButton`.
+- **Prompts with blanks.** `usePromptBlanks` turns `{{name}}` in a prompt into a blank
+  to fill in, with Tab to the next one.
+- **Questions from the AI.** `usePromptQuestion` and `PromptQuestion` show a question
+  above the input, answered with a number key, the arrow keys, a click or other text.
+  With `onSkip`, people can close it with an X button or Escape.
+- **Requests for input.** `usePromptRequest` and `PromptRequest` let the AI ask for words,
+  a link, one or more choices, images, videos, audio or other files. The person answers in
+  the input, and only what fits the request is accepted. `usePromptQuestion` takes `picked`
+  for questions with several answers.
+- **Requests in place of the input.** `PromptRequestInput` swaps the input for the AI's
+  request, and brings it back with the text, caret and undo history once it is answered
+  or skipped, with the X or Escape. This is the recommended way; `PromptRequest` shows it
+  above the input.
+- **Dictation.** `usePromptDictation` and `DictationControls` type speech at the caret,
+  with the browser's speech recognition or your own `engine`.
+- `CompactPromptArea` has `onKeyDown`, so `usePromptHistory` works with it.
+- The ref has `replaceText()` and `getElement()`.
+
+If you installed with shadcn, add the three `::highlight` rules from the README to your
+`globals.css`.
+
+### Fixed
+
+- Suggestions stay at the edge of the editor when their trigger is scrolled out of view.
+  Before, the list moved on over the rest of the page.
+- `focus()` on the ref puts the caret back where it was. Before, it went to the start
+  after `blur()` in Safari, and after another field had the focus in every browser.
+- In Safari, the up and down arrows reach a line that holds only chips.
+- The description of the selected suggestion is easier to read.
+- On a page with CSS `zoom`, the suggestions open at the trigger.
+- With `maxLength`, typing no longer removes a chip that is past the limit, such as one just
+  picked. The typed text is refused instead, and deleting works.
+- When the browser's Edit menu offers Undo or Redo, it takes the same steps as Ctrl+Z, with
+  chips, pastes and lists. Before, it knew only the typing and could scramble the text.
+- Home goes to the start of a line that ends with a chip.
+- In Firefox, Ctrl+Delete right after a new line deletes the word, not the line break.
+- `CompactPromptArea` gives its `aria-label` to the text field, where screen readers use it.
+- With `onImageClick` and `onFileClick`, attachments can be opened with the keyboard too,
+  and on phones a tap in the middle of a thumbnail no longer removes it.
+
 ## 0.8.1
 
 ### Fixed

@@ -40,6 +40,7 @@ export const docsNavigation: NavSection[] = [
       { title: 'Triggers', href: '/docs/examples/triggers' },
       { title: 'Formatting', href: '/docs/examples/formatting' },
       { title: 'Attachments', href: '/docs/examples/attachments' },
+      { title: 'AI Chat', href: '/docs/examples/ai-chat' },
       { title: 'DX Helpers', href: '/docs/examples/dx-helpers' },
       { title: 'Vercel AI SDK', href: '/docs/examples/vercel-ai-sdk' },
       { title: 'Collaborative', href: '/docs/examples/collaborative' },

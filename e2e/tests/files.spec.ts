@@ -17,6 +17,17 @@ test.describe('files', () => {
     await expect(editor.box).toBeFocused()
   })
 
+  test('says what went wrong with a file, also on small cards', async ({ editor, page }) => {
+    const files = Array.from({ length: 4 }, (_, i) => ({ id: `${i}`, name: `${i}.pdf` }))
+    await editor.open({
+      props: { files: [{ ...files[0], error: 'Too large' }, ...files.slice(1)] },
+    })
+    const card = await page.getByRole('listitem').first().boundingBox()
+    const error = await page.getByText('Too large').boundingBox()
+    expect(error!.width).toBeGreaterThan(40)
+    expect(error!.y + error!.height).toBeLessThanOrEqual(card!.y + card!.height)
+  })
+
   test('shows where to drop only while files are over it', async ({ editor, page }) => {
     await editor.open({ takesFiles: true, props: { dropLabel: 'Drop it here' } })
     await editor.dragFiles([pdf], 'stay')
@@ -69,7 +80,7 @@ test.describe('files', () => {
     })
     await page.getByRole('button', { name: 'Remove a.txt' }).click()
     await editor.expectCalls('fileClick', [])
-    await page.getByText('b.txt').click()
+    await page.getByRole('button', { name: 'Open b.txt' }).click()
     await editor.expectCalls('fileClick', ['b.txt'])
   })
 
@@ -77,11 +88,12 @@ test.describe('files', () => {
     const files = [{ id: '1', name: 'report.pdf', loading: true }]
     await editor.open({ props: { files } })
     const name = page.getByText('report.pdf')
-    // Nothing covers the name.
+    // Nothing covers the name, apart from the invisible button that opens the file.
     expect(
       await name.evaluate((el) => {
         const { left, top, height } = el.getBoundingClientRect()
-        return document.elementFromPoint(left + 5, top + height / 2) === el
+        const onTop = document.elementsFromPoint(left + 5, top + height / 2)
+        return onTop.find((other) => !other.matches('button')) === el
       }),
     ).toBe(true)
   })
@@ -108,5 +120,13 @@ test.describe('files', () => {
     await expect(page.getByRole('img', { name: 'A cat' })).toBeVisible()
     await page.getByRole('button', { name: 'Remove A cat' }).click()
     await expect(page.getByRole('img', { name: 'A cat' })).toBeHidden()
+  })
+
+  test('opens files from the keyboard', async ({ editor, page }) => {
+    await editor.open({ props: { files: [{ id: '1', name: 'a.txt' }] } })
+    await page.getByRole('button', { name: 'Open a.txt' }).focus()
+    await editor.press('Enter', 'Space')
+    await editor.expectCalls('fileClick', ['a.txt', 'a.txt'])
+    await editor.expectCalls('submit', [])
   })
 })

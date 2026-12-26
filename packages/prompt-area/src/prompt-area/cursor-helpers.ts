@@ -308,7 +308,13 @@ export function findDOMPosition(
       // A sentinel <br> has no length, yet the caret can sit before it too.
       if (remaining === 0) return { node: container, offset: i }
       const length = nodeTextContribution(child)
-      if (remaining <= length) return { node: container, offset: i + 1 }
+      if (remaining <= length) {
+        // Firefox deletes a word forward only from inside its text node.
+        const next = child.nextSibling
+        return isBRElement(child) && next && isTextNode(next)
+          ? { node: next, offset: 0 }
+          : { node: container, offset: i + 1 }
+      }
       remaining -= length
     } else if (isHTMLElement(child)) {
       // Decoration element (markdown span, URL anchor) — recurse
@@ -409,35 +415,56 @@ function isOnRowOf(chip: HTMLElement, rect: DOMRect | null): boolean {
   return middle >= top && middle <= bottom
 }
 
-function firstVisibleRect(range: Range): DOMRect | null {
-  return Array.from(range.getClientRects?.() ?? []).find((rect) => rect.width > 0) ?? null
+/** The first rectangle of the range that has a width, or the last one. */
+function visibleRect(range: Range, first: boolean): DOMRect | null {
+  const rects = Array.from(range.getClientRects?.() ?? []).filter((rect) => rect.width > 0)
+  return rects[first ? 0 : rects.length - 1] ?? null
 }
 
 /**
- * Chromium gets stuck in front of a chip: End and the down arrow only go past
- * the chip. Moves the caret, or the end of the selection, past the chips there
- * first, so that the browser starts from a place it can handle. Returns whether
- * the row ends there, because the line wraps.
+ * Browsers get stuck beside a chip: End and the down arrow only go past it, and
+ * Home stops in front of it. Moves the caret, or the end of the selection, past
+ * the chips there first, so that the browser starts from a place it can handle.
+ * Returns whether the row ends there, because the line wraps.
  */
-function leaveChipFront(editor: HTMLElement, extend: boolean): boolean {
+function leaveChip(editor: HTMLElement, forward: boolean, extend: boolean): boolean {
   const sel = window.getSelection()
   if (!sel || sel.focusNode !== editor) return false
-  const front = editor.childNodes[sel.focusOffset]
-  if (!front || !isChipElement(front)) return false
-  let last: Node = front
-  let next = getVisibleSibling(last, true)
-  while (next && isChipElement(next) && isOnRowOf(front, next.getBoundingClientRect())) {
-    last = next
-    next = getVisibleSibling(last, true)
+  const chip = editor.childNodes[sel.focusOffset - (forward ? 0 : 1)]
+  if (!chip || !isChipElement(chip)) return false
+  const isOnRow = (node: Node): boolean => {
+    const range = document.createRange()
+    range.selectNode(node)
+    return isOnRowOf(chip, visibleRect(range, forward))
   }
-  const offset = indexOfChildNode(editor, last) + 1
-  if (extend) sel.extend(editor, offset)
-  else sel.collapse(editor, offset)
+  let last: Node = chip
+  let next = getVisibleSibling(last, forward)
+  while (next && isChipElement(next) && isOnRow(next)) {
+    last = next
+    next = getVisibleSibling(last, forward)
+  }
+  const beyond = next && !isBRElement(next) ? next : null
+  const endsRow = !!beyond && !isOnRow(beyond)
+  let node: Node = editor
+  let offset = indexOfChildNode(editor, last) + (forward ? 1 : 0)
+  // In front of a chip, Home does nothing in Firefox. It works from the text before it.
+  if (!forward && beyond && !endsRow) {
+    const range = document.createRange()
+    range.selectNodeContents(beyond)
+    node = beyond
+    offset = range.endOffset
+  }
+  if (extend) sel.extend(node, offset)
+  else sel.collapse(node, offset)
+  return endsRow
+}
 
-  if (!next || isBRElement(next)) return false
-  const after = document.createRange()
-  after.selectNode(next)
-  return !isOnRowOf(front, firstVisibleRect(after))
+/** The child of the editor that the caret is in, or else the one on the given side of it. */
+function getChildAtCaret(editor: HTMLElement, range: Range, forward: boolean): Node | null {
+  let node: Node | null = range.startContainer
+  if (node === editor) return editor.childNodes[range.startOffset - (forward ? 0 : 1)] ?? null
+  while (node && node.parentNode !== editor) node = node.parentNode
+  return node
 }
 
 /**
@@ -448,15 +475,8 @@ function moveCaretToEdgeChip(editor: HTMLElement, forward: boolean): boolean {
   const range = getCaretRange(editor)
   if (!range) return false
 
-  let node: Node | null = range.startContainer
-  let ahead: Node | null
-  if (node === editor) {
-    ahead = editor.childNodes[range.startOffset] ?? null
-    node = forward ? ahead : (editor.childNodes[range.startOffset - 1] ?? null)
-  } else {
-    while (node && node.parentNode !== editor) node = node.parentNode
-    ahead = node
-  }
+  let node = getChildAtCaret(editor, range, forward)
+  let ahead = getChildAtCaret(editor, range, true)
   let edge: Node | null = null
   while (node && !isBRElement(node)) {
     edge = node
@@ -474,11 +494,29 @@ function moveCaretToEdgeChip(editor: HTMLElement, forward: boolean): boolean {
       rest.setEndAfter(ahead)
       ahead = ahead.nextSibling
     }
-    if (!isOnRowOf(edge, firstVisibleRect(rest))) return false
+    if (!isOnRowOf(edge, visibleRect(rest, true))) return false
   }
 
   setCaretBesideChip(editor, edge, forward)
   return true
+}
+
+/**
+ * Safari doesn't move up or down to a line that holds only chips when the caret
+ * would land on one of them. Once the browser has had its turn, moves a caret
+ * that stayed put behind the nearest chip there.
+ */
+function moveCaretToChipLine(editor: HTMLElement, forward: boolean): void {
+  const caret = getCursorOffset(editor)
+  setTimeout(() => {
+    const range = getCaretRange(editor)
+    if (!range || getCursorOffset(editor) !== caret) return
+    let node = getChildAtCaret(editor, range, forward)
+    while (node && !isBRElement(node)) node = getVisibleSibling(node, forward)
+
+    node &&= getVisibleSibling(node, forward)
+    if (node && isChipElement(node)) setCaretBesideChip(editor, node, true)
+  })
 }
 
 /**
@@ -503,7 +541,10 @@ export function moveCaretByKey(
   if (!e.shiftKey) {
     if (isSideways && !e.metaKey) return moveCaretOverChip(editor, forward)
     if (toLineEdge && moveCaretToEdgeChip(editor, forward)) return true
+    if (!e.metaKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      moveCaretToChipLine(editor, forward)
+    }
   }
-  if (!forward || (!toLineEdge && (e.key !== 'ArrowDown' || e.metaKey))) return false
-  return leaveChipFront(editor, e.shiftKey) && toLineEdge
+  const canGetStuck = toLineEdge || (e.key === 'ArrowDown' && !e.metaKey)
+  return canGetStuck && leaveChip(editor, forward, e.shiftKey) && toLineEdge
 }

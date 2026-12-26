@@ -208,3 +208,124 @@ test('the old address of a skin still leads to it', async ({ page }) => {
 test('an unknown address shows the not-found page', async ({ request }) => {
   expect((await request.get('/no-such-page')).status()).toBe(404)
 })
+
+test('the AI chat example goes from a prompt with blanks to the finished report', async ({
+  page,
+}) => {
+  await page.goto('/docs/examples/ai-chat')
+  const guide = page.locator('div:has(> [role=log])')
+  const log = guide.getByRole('log')
+  const click = (name: string) => guide.getByRole('button', { name, exact: true }).click()
+
+  await click('Fill in for me')
+  await click('Send message')
+  await click('Queue one')
+  await expect(guide.getByRole('list', { name: 'Queued messages' })).toContainText('cart page')
+
+  await guide.getByText('Firefox', { exact: true }).click()
+  await click('Send message')
+  await click('Use a sample')
+  await expect(guide.getByRole('button', { name: 'Open checkout.svg' })).toBeVisible()
+  await click('Send message')
+
+  await expect(log).toContainText('Browsers: Firefox. Screenshots: 1.')
+  await expect(log).toContainText('Added to the report: "Also check the cart page."')
+  await click('Start again')
+  await expect(log).not.toContainText('Firefox')
+})
+
+test('the AI chat example goes on where it was after a stop', async ({ page }) => {
+  await page.goto('/docs/examples/ai-chat')
+  const guide = page.locator('div:has(> [role=log])')
+  const click = (name: string) => guide.getByRole('button', { name, exact: true }).click()
+
+  await click('Fill in for me')
+  await click('Send message')
+  await guide.getByText('Firefox', { exact: true }).click()
+  await click('Send message')
+  await click('Stop answering')
+  await guide.getByRole('textbox').click()
+  await page.keyboard.type('Go on')
+  await click('Send message')
+  await click('Use a sample')
+  await click('Send message')
+  await expect(guide.getByRole('log')).toContainText('Browsers: Firefox. Screenshots: 1.')
+})
+
+test('the AI chat example shows each way to answer a request', async ({ page }) => {
+  await page.goto('/docs/examples/ai-chat')
+  const example = page.locator('div:has(> #requests)')
+  await example.getByRole('button', { name: 'Above the input' }).click()
+  await expect(example.getByText('What went wrong?')).toBeVisible()
+  await example.getByRole('button', { name: 'Options only' }).click()
+  await expect(example.getByText('Which database should I set up?')).toBeVisible()
+})
+
+test.describe('an added image', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/docs/examples/ai-chat')
+    const example = page.locator('div:has(> #requests)')
+    await example.getByRole('button', { name: 'Images', exact: true }).click()
+    const buffer = await page.screenshot({ clip: { x: 0, y: 0, width: 300, height: 200 } })
+    await example
+      .locator('input[type=file]')
+      .setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer })
+    await example.getByRole('button', { name: 'Open a.png' }).click()
+  })
+
+  const width = (page: Page) =>
+    page
+      .getByRole('dialog')
+      .getByRole('img')
+      .evaluate((image) => image.getBoundingClientRect().width)
+
+  test('zooms with two fingers, and the page stays where it is', async ({ page }) => {
+    const stage = page.locator('[data-zoom-stage]')
+    await expect(stage.getByRole('img')).toBeVisible()
+    const before = await width(page)
+    const canMovePage = await stage.evaluate((el) => {
+      const { left, top, width, height } = el.getBoundingClientRect()
+      const finger = (type: string, pointerId: number, offset: number) =>
+        el.dispatchEvent(
+          new PointerEvent(type, {
+            pointerId,
+            pointerType: 'touch',
+            bubbles: true,
+            clientX: left + width / 2 + offset,
+            clientY: top + height / 2,
+          }),
+        )
+      finger('pointerdown', 11, -40)
+      finger('pointerdown', 12, 40)
+      finger('pointermove', 11, -80)
+      finger('pointermove', 12, 80)
+      finger('pointerup', 11, -80)
+      finger('pointerup', 12, 80)
+      const move = new Event('touchmove', { bubbles: true, cancelable: true })
+      return el.dispatchEvent(Object.assign(move, { touches: [{}] }))
+    })
+    expect(canMovePage).toBe(false)
+    await expect.poll(() => width(page)).toBeCloseTo(before * 2, 0)
+    await expect(page.locator('html')).toHaveCSS('overflow-y', 'hidden')
+    await stage.dblclick()
+    await expect.poll(() => width(page)).toBeCloseTo(before, 0)
+  })
+
+  test('a double tap beside the small image zooms out, and does not close it', async ({ page }) => {
+    const before = await width(page)
+    const box = (await page.getByRole('dialog').getByRole('img').boundingBox())!
+    const x = box.x + box.width / 2
+    await page.mouse.dblclick(x, box.y + box.height / 2)
+    await expect.poll(() => width(page)).toBeCloseTo(before * 2.5, 0)
+    await page.mouse.dblclick(x, box.y + box.height + 20)
+    await expect.poll(() => width(page)).toBeCloseTo(before, 0)
+    await expect(page.getByRole('dialog')).toBeVisible()
+  })
+
+  test('closes, and the page scrolls again', async ({ page }) => {
+    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
+    await expect(page.getByRole('dialog')).toBeHidden()
+    await expect(page.locator('html')).not.toHaveCSS('overflow-y', 'hidden')
+    await expect(page.getByRole('button', { name: 'Open a.png' })).toBeFocused()
+  })
+})

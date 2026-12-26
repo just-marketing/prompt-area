@@ -194,6 +194,10 @@ export type PromptAreaImage = {
   alt?: string
   /** When true, shows a loading indicator over the thumbnail */
   loading?: boolean
+  /** Upload progress from 0 to 1. Leave it out when the upload is done. Shown by `uploadStatus`. */
+  progress?: number
+  /** Why the upload failed (e.g., "Too large"). Shown by `uploadStatus`, in place of the progress. */
+  error?: string
 }
 
 /**
@@ -211,6 +215,20 @@ export type PromptAreaFile = {
   type?: string
   /** When true, shows a loading indicator over the file card */
   loading?: boolean
+  /** Upload progress from 0 to 1. Leave it out when the upload is done. Shown by `uploadStatus`. */
+  progress?: number
+  /** Why the upload failed (e.g., "Too large"). Shown by `uploadStatus`, in place of the progress. */
+  error?: string
+}
+
+/** What the strips of attachments pass to `uploadStatus`. */
+export type UploadStatusProps = {
+  kind: 'file' | 'image'
+  name: string
+  progress?: number
+  error?: string
+  /** The details of the file, which an error replaces. */
+  children?: React.ReactNode
 }
 
 /**
@@ -278,6 +296,9 @@ export type PromptAreaProps = {
    * `onRawPaste` if needed — and the imperative `setText` / `appendText` also
    * bypass it, so a programmatic write can exceed the cap until the next
    * keystroke truncates.
+   *
+   * Picking a suggestion is not capped either. Truncating never removes a chip:
+   * while a chip is past the cap, typed text is refused, and deleting works.
    */
   maxLength?: number
   /** Auto-focus on mount */
@@ -301,9 +322,14 @@ export type PromptAreaProps = {
    * Called with every file the user drops on the prompt area or pastes, images
    * included. Setting it turns the prompt area into a drop target that
    * shows `dropLabel` while files are dragged over it. Folders are skipped. Check
-   * type, size and count here: nothing is filtered.
+   * type, size and count here, for example with `checkFiles`: nothing is filtered.
    */
   onFilesAdd?: (files: File[], source: 'drop' | 'paste') => void
+  /**
+   * Pass `UploadStatus` to show the `progress` and the `error` of files and
+   * images, or your own component. An app that leaves it out doesn't download it.
+   */
+  uploadStatus?: React.ComponentType<UploadStatusProps>
   /** Shown over the prompt area while files are dragged over it. Defaults to 'Drop files to attach'. */
   dropLabel?: string
   /** Called when the user clicks the remove button on an image */
@@ -358,6 +384,8 @@ export type PromptAreaHandle = {
   focus: () => void
   /** Blur the editable area */
   blur: () => void
+  /** The editable element. Its content belongs to PromptArea: read it, don't change it. */
+  getElement: () => HTMLElement | null
   /** Insert a chip at the current cursor position */
   insertChip: (chip: Omit<ChipSegment, 'type'>) => void
   /** Get the current plain text (without chip markup) */
@@ -374,6 +402,12 @@ export type PromptAreaHandle = {
    * end. Not capped by `maxLength` (see its docs); undoable.
    */
   appendText: (text: string) => void
+  /**
+   * Replace the text between two plain-text offsets. A caret that is in the
+   * editor moves behind the new text; the focus stays where it is. Chips
+   * outside the range are preserved. Not capped by `maxLength`; undoable.
+   */
+  replaceText: (start: number, end: number, text: string) => void
   /** Caret offset in plain-text characters, or null when unavailable. */
   getCursorPosition: () => number | null
   /** Move the caret to a plain-text offset. */
