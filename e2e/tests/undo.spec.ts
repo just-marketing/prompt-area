@@ -51,6 +51,12 @@ test.describe('undo and redo', () => {
     await editor.expectText('hi ')
     await undo()
     await editor.expectText('hi @anna')
+
+    await editor.press('Control+Shift+z')
+    await editor.expectText('hi ')
+    await editor.setProps({ disabled: true })
+    await undo()
+    await editor.expectText('hi ')
   })
 
   test('puts the caret where the text changed', async ({ editor }) => {

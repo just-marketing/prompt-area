@@ -549,6 +549,8 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
     }
 
     const stepHistory = (step: HistoryShortcut) => {
+      // Chromium's menu command also reaches a disabled editor.
+      if (editorRef.current?.contentEditable === 'false') return
       // The typing that is still waiting for its undo step comes first.
       const pendingBase = takePendingUndoBase?.()
       if (pendingBase) pushUndo(pendingBase)
