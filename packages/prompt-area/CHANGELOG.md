@@ -3,7 +3,7 @@
 All notable changes to the `prompt-area` package are documented here. This
 project adheres to [Semantic Versioning](https://semver.org/).
 
-## 0.8.1
+## Unreleased
 
 Everything under "Added" is off until your app uses it. An app that only upgrades keeps
 working as before, and doesn't download the new parts.
@@ -47,6 +47,23 @@ If you installed with shadcn, add the three `::highlight` rules from the README 
 
 ### Fixed
 
+- Suggestions stay at the edge of the editor when their trigger is scrolled out of view.
+  Before, the list moved on over the rest of the page.
+- `focus()` on the ref puts the caret back where it was. Before, it went to the start
+  after `blur()` in Safari, and after another field had the focus in every browser.
+- In Safari, the up and down arrows reach a line that holds only chips.
+- The description of the selected suggestion is easier to read.
+- On a page with CSS `zoom`, the suggestions open at the trigger.
+- With `maxLength`, typing no longer removes a chip that is past the limit, such as one just
+  picked. The typed text is refused instead, and deleting works.
+- `CompactPromptArea` gives its `aria-label` to the text field, where screen readers use it.
+- With `onImageClick` and `onFileClick`, attachments can be opened with the keyboard too,
+  and on phones a tap in the middle of a thumbnail no longer removes it.
+
+## 0.8.1
+
+### Fixed
+
 - **Refs work in React 18.** `focus()`, `clear()`, `insertChip()` and the other
   methods of the `PromptArea` ref did nothing in React 18, also through
   `usePromptAreaState`. The refs of the other components work there too.
@@ -75,16 +92,6 @@ If you installed with shadcn, add the three `::highlight` rules from the README 
   white outline, and file cards and thumbnails have the same size as with Tailwind.
 - A file that is loading shows a spinner in place of its icon. Before, a grey cover made
   its name hard to read.
-- Suggestions stay at the edge of the editor when their trigger is scrolled out of view.
-  Before, the list moved on over the rest of the page.
-- `focus()` on the ref puts the caret back where it was. Before, it went to the start
-  after `blur()` in Safari, and after another field had the focus in every browser.
-- In Safari, the up and down arrows reach a line that holds only chips.
-- The description of the selected suggestion is easier to read.
-- On a page with CSS `zoom`, the suggestions open at the trigger.
-- With `maxLength`, typing no longer removes a chip that is past the limit, such as one just
-  picked. The typed text is refused instead, and deleting works.
-- `CompactPromptArea` gives its `aria-label` to the text field, where screen readers use it.
 
 ### Changed
 
@@ -95,8 +102,6 @@ If you installed with shadcn, add the three `::highlight` rules from the README 
   cover the end of a long file name.
 - The buttons of `CompactPromptArea` are round, and the corners of images and of the
   suggestion list match the parts around them.
-- With `onImageClick` and `onFileClick`, attachments can be opened with the keyboard too,
-  and on phones a tap in the middle of a thumbnail no longer removes it.
 
 ## 0.8.0
 
