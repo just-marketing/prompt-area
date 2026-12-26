@@ -258,10 +258,10 @@ export default function HomeContent() {
                 npm + shadcn · zero dependencies
               </span>
               <Link
-                href="/blog/prompt-area-0-8"
-                onClick={() => track('cta_clicked', { cta: 'whats_new_0_8', location: 'hero' })}
+                href="/blog/prompt-area-0-9"
+                onClick={() => track('cta_clicked', { cta: 'whats_new_0_9', location: 'hero' })}
                 className="border-border hover:bg-accent inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors">
-                New in 0.8
+                New in 0.9
                 <ArrowRight className="size-3" />
               </Link>
             </RevealItem>

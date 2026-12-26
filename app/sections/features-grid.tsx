@@ -53,7 +53,7 @@ const FEATURES = [
     icon: Feather,
     title: 'Only the Features You Use',
     description:
-      'The full editor is 19.8 kB. Build your own from the parts you need, starting at 12.1 kB (brotli, without React).',
+      'The full editor is 20.5 kB. Build your own from the parts you need, starting at 12.6 kB (brotli, without React).',
   },
   {
     icon: PanelBottom,

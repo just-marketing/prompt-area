@@ -22,7 +22,7 @@
 - One component replaces five libraries: mentions + commands + tags + markdown + file attachments
 - Zero extra dependencies — just React and the DOM, no ProseMirror, Slate, or Lexical
 - Two ways to install from the same source — a versioned npm package, or the shadcn registry to copy the source into your project
-- Small download: the full editor is 19.8 kB of JavaScript (brotli, without React), and `createPromptArea` builds one from only the features you use, starting at 12.1 kB (npm package only)
+- Small download: the full editor is 20.5 kB of JavaScript (brotli, without React), and `createPromptArea` builds one from only the features you use, starting at 12.6 kB (npm package only)
 - Purpose-built for AI chat: includes Action Bar, Status Bar, Compact variant, and Chat Prompt Layout
 - Production-tested at Juma.ai, an AI workspace serving marketing teams
 - Structured data output — every chip is a typed segment, call getChipsByTrigger() instead of parsing HTML
@@ -102,6 +102,7 @@ A: Yes. Prompt Area is designed for Next.js and React projects and is a drop-in 
 - [Skins](https://prompt-area.com/skins): Ready-made agent-input skins built with Prompt Area: ChatGPT, Claude, Claude Code, Codex, Gemini, Perplexity, and Juma
 - [For AI Apps](https://prompt-area.com/for-ai-apps): Why Prompt Area fits LLM and AI chat apps — structured output, provider-agnostic integration, and FAQs
 - [Blog](https://prompt-area.com/blog): Guides and articles on building AI chat inputs in React with Prompt Area
+- [What's new in 0.9](https://prompt-area.com/blog/prompt-area-0-9): Saved drafts, a message queue, prompts with blanks, requests from the AI, dictation, upload progress, and file limits
 - [What's new in 0.8](https://prompt-area.com/blog/prompt-area-0-8): File drop and paste, grouped suggestions, prompt recall, code styling, and smaller custom builds
 - [Changelog](https://github.com/just-marketing/prompt-area/blob/main/packages/prompt-area/CHANGELOG.md): Every change by version
 - [About](https://prompt-area.com/about): Project information, team, and open source details

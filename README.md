@@ -2,7 +2,7 @@
 
 A production-grade `contentEditable` rich text input. Install it **two ways from the same source**: an [npm package](https://www.npmjs.com/package/prompt-area) (`pnpm add prompt-area` or `npm install prompt-area`) or a [shadcn registry](https://ui.shadcn.com/docs/registry) component you copy into your repo. Dependency-light either way.
 
-**New in 0.8:** file drop and paste, grouped suggestions, prompt recall, and code styling. [Read what's new](https://prompt-area.com/blog/prompt-area-0-8) or the [changelog](packages/prompt-area/CHANGELOG.md).
+**New in 0.9:** saved drafts, a message queue, prompts with blanks, requests from the AI, dictation, and upload progress. Each is off until you use it. [Read what's new](https://prompt-area.com/blog/prompt-area-0-9) or the [changelog](packages/prompt-area/CHANGELOG.md).
 
 **Try it live:** [run the example in your browser](https://prompt-area.com/docs/try-it-live) — a full Vite + React app, no setup ([source](examples/basic)).
 
@@ -37,7 +37,7 @@ import 'prompt-area/styles.css'
 
 The package ships a prebuilt, self-contained `styles.css` (no Tailwind required) plus an optional `prompt-area/tailwind.css` preset for token-level theming. The [`cn`](https://www.npmjs.com/package/cn) class-merging package is a peer dependency (zero bundled runtime deps) — npm/pnpm/bun install it automatically; on yarn run `yarn add prompt-area cn`. See [`packages/prompt-area/README.md`](packages/prompt-area/README.md) for the full guide.
 
-The full editor is 19.8 kB of JavaScript (brotli, without React). To download less, build one from only the features you use with `createPromptArea` from `prompt-area/core`, starting at 12.1 kB. See [Only the features you use](packages/prompt-area/README.md#only-the-features-you-use).
+The full editor is 20.5 kB of JavaScript (brotli, without React). To download less, build one from only the features you use with `createPromptArea` from `prompt-area/core`, starting at 12.6 kB. See [Only the features you use](packages/prompt-area/README.md#only-the-features-you-use).
 
 ### shadcn registry
 
@@ -53,7 +53,7 @@ pnpm dlx shadcn@latest add https://prompt-area.com/r/prompt-area.json
 Copy this prompt and give it to your AI coding agent (Claude Code, Codex, Cursor, etc.). It reads the [machine-readable docs](https://prompt-area.com/llms-full.txt), installs Prompt Area (npm by default, or the shadcn registry if you ask for it), and wires it into your app — replacing any existing chat input or scaffolding a new one:
 
 ```text
-Install Prompt Area — a production-grade React chat/prompt input (@mentions, /commands, #tags, inline markdown and code, file drop and paste, prompt history) — into this project. Do the full integration yourself; don't just print instructions.
+Install Prompt Area — a production-grade React chat/prompt input (@mentions, /commands, #tags, inline markdown and code, file drop and paste, prompt history, drafts, message queue, dictation) — into this project. Do the full integration yourself; don't just print instructions.
 
 1. Read the docs first. Fetch https://prompt-area.com/llms-full.txt and read it in full. It is the source of truth for the API, props, triggers, helpers, and required CSS — use it, don't guess.
 
@@ -66,16 +66,26 @@ Install Prompt Area — a production-grade React chat/prompt input (@mentions, /
 
 4. Ask me which features I want before you write any code. Look at the app first, then send me one short message: the features you suggest and why each fits this app, then the others in one line each. Wait for my answer, and add only what I pick. If nobody can answer, add none of them and list your suggestions at the end instead. Features the current input already has don't need a question: keep them.
    - Suggestions: @mentions, /commands, or #tags with a list to pick from.
-   - Files: drop, paste, or attach files and images.
+   - Files: drop, paste, or attach files and images, with limits and upload progress. Long pastes can become a file.
    - Prompt history: the up arrow in an empty input brings back earlier prompts.
+   - Drafts: an unsent prompt survives a reload.
+   - Stop button and message queue: people can stop an answer, or send the next message while the AI is still answering.
+   - Blanks: prompt templates with {{blanks}} to fill in.
+   - Requests from the AI: the AI asks for text, a choice, or files in place of the input.
+   - Dictation: voice input.
    - Markdown: formatting and code are styled while typing.
 
 5. Wire it into the app. If a chat/prompt composer (or a <textarea> used as one) already exists, replace it with PromptArea, keeping the existing submit, placeholder, and send/attach controls. If there is no composer yet, scaffold a minimal working one from the Quick Start — controlled state via usePromptAreaState and an onSubmit that sends the plain text.
 
 6. Add the features I picked and the ones the input already had, and leave out the rest:
    - Suggestions: connect the triggers to real project data (if there is none yet, leave a clearly marked stub). When one trigger lists several kinds of things, such as people and files, give each suggestion a group.
-   - Files: connect onFilesAdd to the app's uploads, and show the attached files with the files, images, onFileRemove, and onImageRemove props. Check file types and sizes in your onFilesAdd handler.
+   - Files: connect onFilesAdd to the app's uploads, and show the attached files with the files, images, onFileRemove, and onImageRemove props. Apply the app's type, size, and count limits with checkFiles, show each upload's progress and error with uploadStatus={UploadStatus}, and turn long pastes into a file with pasteLongTextAsFile.
    - Prompt history: add usePromptHistory.
+   - Drafts: add usePromptDraft with a key per chat.
+   - Stop button and message queue: use SendButton (in CompactPromptArea, pass it as submitButton), and usePromptQueue with PromptQueue.
+   - Blanks: add usePromptBlanks.
+   - Requests from the AI: add PromptRequestInput.
+   - Dictation: add usePromptDictation with DictationControls.
    - Markdown: it is on by default, so pass markdown={false} if it isn't one of them.
 
 7. Verify your work. Make sure the project typechecks and builds, fix any import or CSS wiring, then show me the final component, the features you added, and how to run it.

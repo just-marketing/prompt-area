@@ -7,7 +7,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 Everything under "Added" is off until your app uses it. An app that only upgrades keeps
 working as before, and doesn't download the code of the new parts. `styles.css` is one
-file for every app, so it includes their styles: it grows from 3.9 to 4.4 kB compressed.
+file for every app, so it includes their styles: it grows from 4.0 to 4.4 kB compressed.
 
 ### Added
 
