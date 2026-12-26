@@ -24,3 +24,4 @@
  * from comments and tests (`container`, `table`, `fixed`) as utilities.
  */
 @source '../dist/**/*.js';
+@source not inline('{fixed,hidden,inline,line-through,resize,table}');

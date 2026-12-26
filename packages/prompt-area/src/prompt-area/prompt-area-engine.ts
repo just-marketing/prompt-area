@@ -414,27 +414,42 @@ export function replaceTextRange(
   end: number,
   replacement: string,
 ): Segment[] {
+  return spliceSegments(segments, start, end, [{ type: 'text', text: replacement }])
+}
+
+/**
+ * {@link replaceTextRange} for any segments as the replacement. With `keepChips`,
+ * a chip around an insertion point stays, and the replacement comes after it.
+ */
+export function spliceSegments(
+  segments: Segment[],
+  start: number,
+  end: number,
+  replacement: Segment[],
+  keepChips = false,
+): Segment[] {
   const newSegments: Segment[] = []
   const isInsertion = start === end
   let offset = 0
   let inserted = false
 
   const insertOnce = (): void => {
-    if (!inserted) newSegments.push({ type: 'text', text: replacement })
+    // In a loop: a spread could exceed the engine's argument limit.
+    if (!inserted) for (const seg of replacement) newSegments.push(seg)
     inserted = true
   }
 
   for (const seg of segments) {
     const segStart = offset
     offset += segmentText(seg).length
-    // The range ended on a removed chip.
-    if (!isInsertion && segStart >= end) insertOnce()
+    // The range ended on a chip.
+    if ((keepChips || !isInsertion) && segStart >= end) insertOnce()
 
     if (seg.type === 'chip') {
       // For insertion, insert before this chip if position matches
       if (isInsertion && segStart === start) insertOnce()
       // Chips within the range are removed
-      if (offset <= start || segStart >= end) newSegments.push(seg)
+      if (keepChips || offset <= start || segStart >= end) newSegments.push(seg)
     } else if (
       isInsertion ? offset < start || segStart > end : offset <= start || segStart >= end
     ) {

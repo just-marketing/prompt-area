@@ -350,16 +350,13 @@ export function PromptAreaCore({
           <div
             aria-hidden="true"
             className="pointer-events-auto absolute right-0 bottom-0 left-0 cursor-pointer"
-            style={{ height: 32 }}
-            onClick={() => editorRef.current?.focus()}>
-            <div
-              className="h-full w-full"
-              style={{
-                background:
-                  'linear-gradient(to bottom, transparent, color-mix(in srgb, var(--prompt-area-surface, var(--background)) 80%, transparent), var(--prompt-area-surface, var(--background)))',
-              }}
-            />
-          </div>
+            style={{
+              height: 32,
+              background:
+                'linear-gradient(transparent, color-mix(in srgb, var(--prompt-area-surface, var(--background)) 80%, transparent), var(--prompt-area-surface, var(--background)))',
+            }}
+            onClick={() => editorRef.current?.focus()}
+          />
         )}
 
         {/* Placeholder overlay */}

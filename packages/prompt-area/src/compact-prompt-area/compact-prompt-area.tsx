@@ -3,7 +3,7 @@
 import { forwardRef, useCallback, useImperativeHandle, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { PromptArea } from '@/registry/new-york/blocks/prompt-area/prompt-area'
-import { Icon } from '@/registry/new-york/blocks/prompt-area/prompt-icon'
+import { ARROW_UP, Icon } from '@/registry/new-york/blocks/prompt-area/prompt-icon'
 import { useFileDrop } from '@/registry/new-york/blocks/prompt-area/use-file-drop'
 import { DropOverlay } from '@/registry/new-york/blocks/prompt-area/drop-overlay'
 import { BLUR_DELAY_MS } from '@/registry/new-york/blocks/prompt-area/use-prompt-area-events'
@@ -11,7 +11,6 @@ import type { PromptAreaHandle } from '@/registry/new-york/blocks/prompt-area/ty
 import type { CompactPromptAreaProps } from './types'
 
 const PLUS = 'M5 12h14M12 5v14'
-const ARROW_UP = 'm5 12 7-7 7 7M12 19V5'
 
 /**
  * Shared timing for the collapse/expand morph. The same duration + easing is
@@ -90,26 +89,18 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
   // Forward a stable, null-safe handle that proxies to the inner PromptArea.
   // Reading `promptRef.current` lazily on each call avoids both a non-null
   // assertion and capturing a stale snapshot at mount time.
-  useImperativeHandle(
-    ref,
-    () => ({
-      focus: () => promptRef.current?.focus(),
-      blur: () => promptRef.current?.blur(),
-      getElement: () => promptRef.current?.getElement() ?? null,
-      insertChip: (chip) => promptRef.current?.insertChip(chip),
+  useImperativeHandle(ref, () => {
+    // Calls the current method each time, so a stored handle doesn't go stale.
+    type Methods = Record<string, (...args: unknown[]) => unknown>
+    const handle = { ...promptRef.current } as Methods
+    for (const name in handle) {
+      handle[name] = (...args) => (promptRef.current as Methods | null)?.[name](...args) ?? null
+    }
+    return {
+      ...(handle as unknown as PromptAreaHandle),
       getPlainText: () => promptRef.current?.getPlainText() ?? '',
-      clear: () => promptRef.current?.clear(),
-      setText: (text) => promptRef.current?.setText(text),
-      appendText: (text) => promptRef.current?.appendText(text),
-      replaceText: (start, end, text) => promptRef.current?.replaceText(start, end, text),
-      getCursorPosition: () => promptRef.current?.getCursorPosition() ?? null,
-      setCursorPosition: (offset) => promptRef.current?.setCursorPosition(offset),
-      setCursorToEnd: () => promptRef.current?.setCursorToEnd(),
-      getSelection: () => promptRef.current?.getSelection() ?? null,
-      setSelection: (start, end) => promptRef.current?.setSelection(start, end),
-    }),
-    [],
-  )
+    }
+  }, [])
 
   const isEmpty =
     value.length === 0 || (value.length === 1 && value[0].type === 'text' && value[0].text === '')

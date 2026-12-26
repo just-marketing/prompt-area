@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils'
+import { Icon } from './prompt-icon'
 
 type DropOverlayProps = {
   label?: string
@@ -12,7 +13,7 @@ export function DropOverlay({ label = 'Drop files to attach', className }: DropO
       aria-hidden="true"
       className={cn(
         'pointer-events-none absolute z-20 flex items-center justify-center gap-2 overflow-hidden px-3',
-        'border-primary/50 text-foreground border border-dashed text-sm font-medium backdrop-blur-xs',
+        'border-primary/50 text-foreground border border-dashed text-sm font-medium [backdrop-filter:blur(4px)]',
         'transition-opacity duration-150 motion-reduce:transition-none starting:opacity-0',
         className,
       )}
@@ -20,16 +21,10 @@ export function DropOverlay({ label = 'Drop files to attach', className }: DropO
         background:
           'color-mix(in srgb, color-mix(in srgb, var(--primary) 6%, var(--prompt-area-surface, var(--background))) 94%, transparent)',
       }}>
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className="size-4 shrink-0">
-        <path d="M12 3v12M17 8l-5-5-5 5M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-      </svg>
+      <Icon
+        path="M12 3v12M17 8l-5-5-5 5M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"
+        className="size-4 shrink-0"
+      />
       <span className="truncate">{label}</span>
     </div>
   )
