@@ -57,6 +57,10 @@ If you installed with shadcn, add the three `::highlight` rules from the README 
 - On a page with CSS `zoom`, the suggestions open at the trigger.
 - With `maxLength`, typing no longer removes a chip that is past the limit, such as one just
   picked. The typed text is refused instead, and deleting works.
+- When the browser's Edit menu offers Undo or Redo, it takes the same steps as Ctrl+Z, with
+  chips, pastes and lists. Before, it knew only the typing and could scramble the text.
+- Home goes to the start of a line that ends with a chip.
+- In Firefox, Ctrl+Delete right after a new line deletes the word, not the line break.
 - `CompactPromptArea` gives its `aria-label` to the text field, where screen readers use it.
 - With `onImageClick` and `onFileClick`, attachments can be opened with the keyboard too,
   and on phones a tap in the middle of a thumbnail no longer removes it.

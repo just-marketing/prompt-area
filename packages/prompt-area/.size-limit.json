@@ -11,21 +11,21 @@
     "path": "dist/prompt-area/index.js",
     "import": "*",
     "ignore": ["react", "react-dom", "react/jsx-runtime", "cn"],
-    "limit": "28.2 KB"
+    "limit": "28.3 KB"
   },
   {
     "name": "existing app: PromptArea",
     "path": "dist/index.js",
     "import": "{ PromptArea, usePromptAreaState }",
     "ignore": ["react", "react-dom", "react/jsx-runtime", "cn"],
-    "limit": "20.55 KB"
+    "limit": "20.7 KB"
   },
   {
     "name": "existing app: CompactPromptArea",
     "path": "dist/index.js",
     "import": "{ CompactPromptArea }",
     "ignore": ["react", "react-dom", "react/jsx-runtime", "cn"],
-    "limit": "21.15 KB"
+    "limit": "21.25 KB"
   },
   {
     "name": "helpers (RSC-safe)",
@@ -39,7 +39,7 @@
     "path": "dist/core/index.js",
     "import": "{ createPromptArea }",
     "ignore": ["react", "react-dom", "react/jsx-runtime", "cn"],
-    "limit": "12.4 KB"
+    "limit": "12.55 KB"
   },
   {
     "name": "styles.css (every app)",

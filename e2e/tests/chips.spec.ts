@@ -28,6 +28,18 @@ test.describe('chips', () => {
     await editor.expectTypingLandsAt('hi @annaX')
   })
 
+  test('Home goes to the start of a line that ends with a chip', async ({ editor }) => {
+    await editor.start({ value: [text('one\nhi '), chip('anna')] })
+    await editor.press('Home')
+    await editor.expectTypingLandsAt('one\nXhi @anna')
+  })
+
+  test('Shift+Home selects a line that ends with chips', async ({ editor }) => {
+    await editor.start({ value: [text('hi '), chip('anna'), chip('boris')] })
+    await editor.press('Shift+Home')
+    await editor.expectTypingLandsAt('X')
+  })
+
   test('Backspace removes a whole chip', async ({ editor }) => {
     await editor.start({ value: [text('hi '), chip('anna')] })
     await editor.press('Backspace')

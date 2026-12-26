@@ -243,23 +243,6 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
     }
   }, [editorRef])
 
-  // Firefox deletes the line break too when text replaces the whole last line.
-  // It doesn't on other lines, so end the editor with a line break meanwhile.
-  useEffect(() => {
-    const editor = editorRef.current
-    const onBeforeInput = (e: InputEvent) => {
-      const range = e.getTargetRanges?.()[0]
-      if (!editor || e.isComposing || !e.inputType.startsWith('insert')) return
-      if (!range || range.collapsed || (editor.lastChild && isBRElement(editor.lastChild))) return
-      const end = document.createElement('br')
-      end.dataset.sentinel = 'true'
-      editor.append(end)
-      editor.addEventListener('input', () => end.remove(), { once: true })
-    }
-    editor?.addEventListener('beforeinput', onBeforeInput)
-    return () => editor?.removeEventListener('beforeinput', onBeforeInput)
-  }, [editorRef])
-
   // A suggestion list left open would still insert a chip when clicked.
   useEffect(() => {
     if (disabled) dismissTrigger()
@@ -269,7 +252,7 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
   // the eventHandlers memo — list `events` in their deps. A fresh literal on
   // every keystroke's render would rebuild all of them (and re-run
   // useImperativeHandle).
-  return useMemo(() => {
+  const events = useMemo(() => {
     const pushUndo = (segments: Segment[]) => {
       const state = undoState.current
       // Close the typing group first so its base lands beneath this snapshot instead of firing later.
@@ -561,11 +544,20 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
       if (!shortcut || disabled) return false
 
       e.preventDefault()
+      stepHistory(shortcut)
+      return true
+    }
+
+    const stepHistory = (step: HistoryShortcut) => {
+      // The typing that is still waiting for its undo step comes first.
+      const pendingBase = takePendingUndoBase?.()
+      if (pendingBase) pushUndo(pendingBase)
+
       const { undoStack, redoStack } = undoState.current
-      const isUndo = shortcut === 'undo'
+      const isUndo = step === 'undo'
 
       const segments = (isUndo ? undoStack : redoStack).pop()
-      if (!segments) return true
+      if (!segments) return
 
       const current = readSegmentsFromDOM()
       ;(isUndo ? redoStack : undoStack).push(current)
@@ -581,7 +573,6 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
         setCursorAtOffset(editorRef.current, getChangeEnd(prev, next))
       }
       ;(isUndo ? onUndo : onRedo)?.(segments)
-      return true
     }
 
     return {
@@ -595,6 +586,7 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
       handleCompositionEnd,
       handleBlur,
       handleKeyDownForUndoRedo,
+      stepHistory,
       pushUndo,
       resetUndoHistory: () => {
         undoState.current = { undoStack: [], redoStack: [] }
@@ -623,4 +615,31 @@ export function usePromptAreaEvents(deps: EventHandlerDeps): PromptAreaEventHand
     onRawPaste,
     takePendingUndoBase,
   ])
+
+  useEffect(() => {
+    const editor = editorRef.current
+    const onBeforeInput = (e: InputEvent) => {
+      // The browser's own undo (its Edit menu, a gesture on a phone) knows only
+      // the typing, and scrambles the text once the editor has changed it.
+      if (e.inputType === 'historyUndo' || e.inputType === 'historyRedo') {
+        e.preventDefault()
+        events.stepHistory(e.inputType === 'historyUndo' ? 'undo' : 'redo')
+        return
+      }
+
+      // Firefox deletes the line break too when text replaces the whole last line.
+      // It doesn't on other lines, so end the editor with a line break meanwhile.
+      const range = e.getTargetRanges?.()[0]
+      if (!editor || e.isComposing || !e.inputType.startsWith('insert')) return
+      if (!range || range.collapsed || (editor.lastChild && isBRElement(editor.lastChild))) return
+      const end = document.createElement('br')
+      end.dataset.sentinel = 'true'
+      editor.append(end)
+      editor.addEventListener('input', () => end.remove(), { once: true })
+    }
+    editor?.addEventListener('beforeinput', onBeforeInput)
+    return () => editor?.removeEventListener('beforeinput', onBeforeInput)
+  }, [editorRef, events])
+
+  return events
 }
