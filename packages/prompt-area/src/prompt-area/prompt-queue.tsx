@@ -3,7 +3,7 @@
 import { useRef } from 'react'
 import { cn } from '@/lib/utils'
 import { segmentsToPlainText } from './prompt-area-engine'
-import { Icon } from './prompt-icon'
+import { ARROW_UP, Icon, X } from './prompt-icon'
 import { useIsomorphicLayoutEffect } from './use-isomorphic-layout-effect'
 import type { PromptQueueState } from './use-prompt-queue'
 
@@ -14,9 +14,6 @@ export type PromptQueueProps = {
   /** Accessible label of the list. Defaults to 'Queued messages'. */
   'aria-label'?: string
 }
-
-const ARROW_UP = 'm5 12 7-7 7 7M12 19V5'
-const X = 'M18 6 6 18M6 6l12 12'
 
 /**
  * The messages that wait for their turn, made to sit on top of the prompt
@@ -54,7 +51,7 @@ export function PromptQueue({
         ref={listRef}
         aria-label={ariaLabel}
         // Five whole rows, and scrolling never stops halfway through one.
-        className="m-0 max-h-40 snap-y snap-mandatory scroll-pt-8 [scrollbar-width:thin] list-none overflow-y-auto overscroll-contain p-0">
+        className="m-0 max-h-40 [scroll-snap-type:y_mandatory] scroll-pt-8 [scrollbar-width:thin] list-none overflow-y-auto overscroll-contain p-0">
         {items.map(({ id, segments }, index) => {
           const text = segmentsToPlainText(segments)
           const isNext = index === 0

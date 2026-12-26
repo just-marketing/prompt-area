@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { OpenButton } from './open-button'
+import { Icon } from './prompt-icon'
 import { RemoveButton } from './remove-button'
 import type { PromptAreaFile, UploadStatusProps } from './types'
 
@@ -92,20 +93,7 @@ function FileCard({
           )}
         />
       ) : (
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-          className={iconClass}>
-          <path d={getFileIconPath(file.type)} />
-        </svg>
+        <Icon path={getFileIconPath(file.type)} className={iconClass} />
       )}
       <div className="min-w-0 flex-1">
         <div

@@ -76,7 +76,7 @@
   "scripts": {
     "build": "pnpm run clean && pnpm run build:js && pnpm run build:css",
     "build:js": "tsup && node ./scripts/preserve-directives.mjs",
-    "build:css": "tailwindcss --input ./src/styles.css --output ./dist/styles.css --minify && node ./scripts/build-preset.mjs",
+    "build:css": "tailwindcss --input ./src/styles.css --output ./dist/styles.css --minify && node ./scripts/trim-styles.mjs && node ./scripts/build-preset.mjs",
     "clean": "rm -rf dist",
     "typecheck": "tsc --noEmit",
     "lint:exports": "publint && attw --pack . --profile esm-only --exclude-entrypoints styles.css tailwind.css",

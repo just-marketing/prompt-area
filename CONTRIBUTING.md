@@ -39,7 +39,9 @@ New features are opt-in: an app that upgrades without changing its code behaves 
 before and doesn't download them. Give a feature its own export, or a prop that takes
 the component, like `uploadStatus={UploadStatus}`. The "existing app" entries in
 [`.size-limit.json`](packages/prompt-area/.size-limit.json) measure what such an app
-downloads. Raise their limits for a bug fix, never for a feature.
+downloads. Raise their limits for a bug fix, never for a feature. Every app downloads
+all of `styles.css`, so give a feature the utility classes that are already in use where
+they look the same.
 
 To prove that a refactoring or a size reduction changes nothing for users, compare
 your build with a build of `main`:

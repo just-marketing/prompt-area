@@ -397,7 +397,7 @@ export function RequestPicker({
 
 export function RequestCount({ count }: { count: string }) {
   return (
-    <span role="status" className="text-foreground/70 tabular-nums">
+    <span role="status" className="text-foreground/70 [font-variant-numeric:tabular-nums]">
       {count}
     </span>
   )

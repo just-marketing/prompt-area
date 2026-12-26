@@ -28,7 +28,7 @@
 import { useCallback, useId, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { segmentsToPlainText } from './prompt-area-engine'
-import { Icon } from './prompt-icon'
+import { CHECK, Icon, X } from './prompt-icon'
 import type { PromptAreaBind } from './use-prompt-area-state'
 
 export type QuestionOption = {
@@ -73,7 +73,6 @@ export type PromptQuestionState<Option extends QuestionOption = QuestionOption> 
 }
 
 const NO_OPTIONS: never[] = []
-const CHECK = 'M20 6 9 17l-5-5'
 
 export function usePromptQuestion<Option extends QuestionOption = QuestionOption>(
   { ref, value }: PromptAreaBind,
@@ -194,7 +193,7 @@ export function PromptQuestion<Option extends QuestionOption = QuestionOption>({
             aria-label="Skip question"
             title="Skip question (Esc)"
             className="prompt-area-button text-muted-foreground hover:bg-accent hover:text-foreground relative -my-0.5 -mr-1 grid size-6 shrink-0 cursor-pointer place-items-center rounded-md transition-colors before:absolute before:-inset-1">
-            <Icon path="M18 6 6 18M6 6l12 12" />
+            <Icon path={X} />
           </button>
         )}
       </div>

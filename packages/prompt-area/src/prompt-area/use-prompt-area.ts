@@ -152,8 +152,7 @@ const useNoSearch = () => NO_SEARCH
  */
 function capSegments(segments: Segment[], maxLength: number, previous: Segment[]): Segment[] {
   const capped = truncateSegmentsToLength(segments, maxLength)
-  const countChips = (all: Segment[]) => all.filter(({ type }) => type === 'chip').length
-  if (countChips(capped) === countChips(segments)) return capped
+  if (!segments.slice(capped.length).some(({ type }) => type === 'chip')) return capped
   const lengthOf = (all: Segment[]) => segmentsToPlainText(all).length
   return lengthOf(segments) > lengthOf(previous) ? previous : segments
 }

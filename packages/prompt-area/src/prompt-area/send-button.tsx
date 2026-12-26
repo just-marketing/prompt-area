@@ -1,7 +1,6 @@
 import { cn } from '@/lib/utils'
-import { Icon } from './prompt-icon'
+import { ARROW_UP, Icon } from './prompt-icon'
 
-const ARROW_UP = 'm5 12 7-7 7 7M12 19V5'
 const SQUARE = 'M7 7h10v10H7z'
 
 export type SendButtonProps = {
