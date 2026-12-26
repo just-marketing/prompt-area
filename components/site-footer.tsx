@@ -13,7 +13,7 @@ const LINK_GROUPS: { title: string; links: FooterLink[] }[] = [
     title: 'Product',
     links: [
       { href: '/docs', label: 'Docs' },
-      { href: '/styles', label: 'Styles' },
+      { href: '/skins', label: 'Skins' },
       { href: '/compare', label: 'Comparison' },
       { href: '/for-ai-apps', label: 'For AI Apps' },
     ],

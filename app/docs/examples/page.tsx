@@ -45,9 +45,10 @@ const EXAMPLES = [
     description: 'Multiplayer composer over Vercel WebSockets — live presence, typing, shared doc.',
   },
   {
-    href: '/styles',
-    title: 'Agent Styles',
-    description: 'Claude Code– and Codex-style composers on the dedicated Styles page.',
+    href: '/skins',
+    title: 'Agent Skins',
+    description:
+      'ChatGPT, Claude, Codex, Gemini and other agent inputs on the Skins page, ready to copy.',
   },
 ]
 

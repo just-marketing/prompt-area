@@ -1,12 +1,12 @@
-import type { StyleLogoId } from '@/components/style-logo'
+import type { SkinLogoId } from '@/components/skin-logo'
 
-// Single source of truth for the /styles sidebar. Each entry pairs a style's
+// Single source of truth for the /skins sidebar. Each entry pairs a skin's
 // section id (the anchor used by both the <section id> and the sidebar link)
 // with its display label. Ordered to match the sections on the page.
 
-export type StyleNavItem = { id: StyleLogoId; label: string }
+export type SkinNavItem = { id: SkinLogoId; label: string }
 
-export const stylesNavigation: StyleNavItem[] = [
+export const skinsNavigation: SkinNavItem[] = [
   { id: 'chatgpt', label: 'ChatGPT' },
   { id: 'claude', label: 'Claude' },
   { id: 'claude-code', label: 'Claude Code' },

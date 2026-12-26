@@ -30,6 +30,7 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      { source: '/styles', destination: '/skins', permanent: true },
       { source: '/launch', destination: '/', permanent: true },
       { source: '/about-us', destination: '/about', permanent: true },
       { source: '/team', destination: '/about', permanent: true },

@@ -3,7 +3,7 @@ import { SquareTerminal, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 /**
- * Vendor logos for the built-in agent styles (Juma, ChatGPT, Claude, Claude
+ * Vendor logos for the built-in agent skins (Juma, ChatGPT, Claude, Claude
  * Code, Codex, Gemini, Perplexity). lucide-react dropped brand glyphs, so — like
  * github-icon.tsx — the official marks live here as inline SVG paths. Rendering
  * them inline (rather than as <img>) keeps them crisp at any size and lets each
@@ -134,11 +134,11 @@ function CodexLogo({ className, ...props }: SVGProps<SVGSVGElement>) {
 }
 
 /**
- * Each style id maps to its mark plus, for the single-path marks, the brand
+ * Each skin id maps to its mark plus, for the single-path marks, the brand
  * color it renders in. OpenAI's mark is monochrome, so ChatGPT follows the page
  * foreground (black on light, white on dark); Claude keeps its coral and
  * Perplexity its turquoise (darkened in light mode for contrast, matching the
- * style example). Claude Code borrows a coral terminal glyph; Codex carries its
+ * skin example). Claude Code borrows a coral terminal glyph; Codex carries its
  * own full-color mark.
  */
 type LogoSpec =
@@ -146,7 +146,7 @@ type LogoSpec =
   | { kind: 'glyph'; icon: LucideIcon; title: string; color: string }
   | { kind: 'full'; render: (props: SVGProps<SVGSVGElement>) => ReactElement }
 
-const STYLE_LOGOS = {
+const SKIN_LOGOS = {
   juma: { kind: 'full', render: (props) => <JumaLogo {...props} /> },
   chatgpt: { kind: 'mark', mark: OPENAI, color: 'text-foreground' },
   claude: { kind: 'mark', mark: CLAUDE, color: 'text-[#D97757]' },
@@ -161,16 +161,16 @@ const STYLE_LOGOS = {
   perplexity: { kind: 'mark', mark: PERPLEXITY, color: 'text-[#13889a] dark:text-[#20b8cd]' },
 } satisfies Record<string, LogoSpec>
 
-export type StyleLogoId = keyof typeof STYLE_LOGOS
+export type SkinLogoId = keyof typeof SKIN_LOGOS
 
-export const STYLE_LOGO_IDS = Object.keys(STYLE_LOGOS) as StyleLogoId[]
+export const SKIN_LOGO_IDS = Object.keys(SKIN_LOGOS) as SkinLogoId[]
 
-type StyleLogoProps = {
-  id: StyleLogoId
+type SkinLogoProps = {
+  id: SkinLogoId
 } & Omit<SVGProps<SVGSVGElement>, 'id'>
 
-export function StyleLogo({ id, className, ...props }: StyleLogoProps) {
-  const spec = STYLE_LOGOS[id]
+export function SkinLogo({ id, className, ...props }: SkinLogoProps) {
+  const spec = SKIN_LOGOS[id]
 
   // Codex and Gemini carry their own colors, so they skip the brand-color class.
   if (spec.kind === 'full') {

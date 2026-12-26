@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
-import { StyleLogo } from '@/components/style-logo'
-import { stylesNavigation } from '@/lib/styles-navigation'
+import { SkinLogo } from '@/components/skin-logo'
+import { skinsNavigation } from '@/lib/skins-navigation'
 
-// Sticky section nav for /styles. Each link jumps to a style's section and the
+// Sticky section nav for /skins. Each link jumps to a skin's section and the
 // active one tracks scroll position — modeled on the docs table-of-contents.
-export function StylesSidebar() {
+export function SkinsSidebar() {
   const [activeId, setActiveId] = useState('')
 
   useEffect(() => {
@@ -19,7 +19,7 @@ export function StylesSidebar() {
       },
       { rootMargin: '0px 0px -75% 0px', threshold: 0.1 },
     )
-    for (const item of stylesNavigation) {
+    for (const item of skinsNavigation) {
       const el = document.getElementById(item.id)
       if (el) observer.observe(el)
     }
@@ -27,10 +27,10 @@ export function StylesSidebar() {
   }, [])
 
   return (
-    <nav aria-label="Styles" className="flex flex-col gap-3 pb-8">
-      <h2 className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Styles</h2>
+    <nav aria-label="Skins" className="flex flex-col gap-3 pb-8">
+      <h2 className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Skins</h2>
       <ul className="flex flex-col gap-1">
-        {stylesNavigation.map((item) => {
+        {skinsNavigation.map((item) => {
           const isActive = activeId === item.id
           return (
             <li key={item.id}>
@@ -42,7 +42,7 @@ export function StylesSidebar() {
                     ? 'text-foreground font-medium'
                     : 'text-muted-foreground hover:text-foreground',
                 )}>
-                <StyleLogo id={item.id} aria-hidden className="size-4 shrink-0" />
+                <SkinLogo id={item.id} aria-hidden className="size-4 shrink-0" />
                 {item.label}
               </a>
             </li>

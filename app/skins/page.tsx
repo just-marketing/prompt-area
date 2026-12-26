@@ -3,8 +3,8 @@ import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 import { ExampleShowcase } from '@/components/example-showcase'
 import { InstallCta } from '@/components/install-cta'
-import { StyleLogo } from '@/components/style-logo'
-import { StylesSidebar } from '@/components/styles-sidebar'
+import { SkinLogo } from '@/components/skin-logo'
+import { SkinsSidebar } from '@/components/skins-sidebar'
 import { ClaudeInputExample, claudeInputCode } from '@/app/examples/claude-input'
 import { ClaudeCodeInputExample, claudeCodeInputCode } from '@/app/examples/claude-code-input'
 import { CodexInputExample, codexInputCode } from '@/app/examples/codex-input'
@@ -16,37 +16,37 @@ import { SITE_URL } from '@/lib/site'
 import { BackToHome } from '@/components/back-to-home'
 
 export const metadata: Metadata = {
-  title: 'Styles — ChatGPT, Claude, Claude Code, Codex, Gemini, Perplexity & Juma Agent Inputs',
+  title: 'Skins — ChatGPT, Claude, Claude Code, Codex, Gemini, Perplexity & Juma Agent Inputs',
   description:
-    'Ready-made agent-input styles built with Prompt Area: a ChatGPT-style composer, a Claude-style composer, a Claude Code–style composer, an OpenAI Codex–style composer, a Google Gemini–style composer, a Perplexity-style composer, and a Juma-style composer, assembled from Prompt Area, Action Bar, and Status Bar.',
-  alternates: { canonical: `${SITE_URL}/styles` },
+    'Ready-made agent-input skins built with Prompt Area: a ChatGPT-style composer, a Claude-style composer, a Claude Code–style composer, an OpenAI Codex–style composer, a Google Gemini–style composer, a Perplexity-style composer, and a Juma-style composer, assembled from Prompt Area, Action Bar, and Status Bar.',
+  alternates: { canonical: `${SITE_URL}/skins` },
   openGraph: {
     type: 'website',
-    url: `${SITE_URL}/styles`,
-    title: 'Styles — ChatGPT, Claude, Claude Code, Codex, Gemini, Perplexity & Juma Agent Inputs',
+    url: `${SITE_URL}/skins`,
+    title: 'Skins — ChatGPT, Claude, Claude Code, Codex, Gemini, Perplexity & Juma Agent Inputs',
     description:
-      'Ready-made agent-input styles built with Prompt Area — ChatGPT, Claude, Claude Code, OpenAI Codex, Google Gemini, Perplexity, and Juma composers you can drop into your app.',
+      'Ready-made agent-input skins built with Prompt Area — ChatGPT, Claude, Claude Code, OpenAI Codex, Google Gemini, Perplexity, and Juma composers you can drop into your app.',
   },
 }
 
-export default function StylesPage() {
+export default function SkinsPage() {
   return (
     <div className="mx-auto flex w-full max-w-6xl gap-12 px-4 py-16 lg:gap-16 lg:px-6">
-      {/* Left — sticky style nav */}
+      {/* Left — sticky skin nav */}
       <div className="hidden w-44 shrink-0 lg:block">
         <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto">
-          <StylesSidebar />
+          <SkinsSidebar />
         </div>
       </div>
 
-      {/* Center — style showcase */}
+      {/* Center — skin showcase */}
       <div className="mx-auto flex w-full max-w-3xl min-w-0 flex-1 flex-col gap-16 lg:mx-0">
         <BackToHome />
 
         <header className="flex flex-col gap-3">
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Styles</h1>
+          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Skins</h1>
           <p className="text-muted-foreground text-base leading-relaxed">
-            Ready-made agent-input styles, assembled from Prompt Area and its companions. Each is a
+            Ready-made agent-input skins, assembled from Prompt Area and its companions. Each is a
             real, copy-paste composition modeled on the agent UIs you already know — toggle Preview
             and Code on any example.
           </p>
@@ -56,7 +56,7 @@ export default function StylesPage() {
         <section id="chatgpt" className="flex scroll-mt-20 flex-col gap-6">
           <div className="flex flex-col gap-2.5">
             <div className="flex items-center gap-3">
-              <StyleLogo id="chatgpt" className="size-9 shrink-0" />
+              <SkinLogo id="chatgpt" className="size-9 shrink-0" />
               <h2 className="text-2xl font-semibold tracking-tight">ChatGPT</h2>
             </div>
             <p className="text-muted-foreground leading-relaxed">
@@ -84,7 +84,7 @@ export default function StylesPage() {
         <section id="claude" className="flex scroll-mt-20 flex-col gap-6">
           <div className="flex flex-col gap-2.5">
             <div className="flex items-center gap-3">
-              <StyleLogo id="claude" className="size-9 shrink-0" />
+              <SkinLogo id="claude" className="size-9 shrink-0" />
               <h2 className="text-2xl font-semibold tracking-tight">Claude</h2>
             </div>
             <p className="text-muted-foreground leading-relaxed">
@@ -113,7 +113,7 @@ export default function StylesPage() {
         <section id="claude-code" className="flex scroll-mt-20 flex-col gap-6">
           <div className="flex flex-col gap-2.5">
             <div className="flex items-center gap-3">
-              <StyleLogo id="claude-code" className="size-9 shrink-0" />
+              <SkinLogo id="claude-code" className="size-9 shrink-0" />
               <h2 className="text-2xl font-semibold tracking-tight">Claude Code</h2>
             </div>
             <p className="text-muted-foreground leading-relaxed">
@@ -152,7 +152,7 @@ export default function StylesPage() {
         <section id="codex" className="flex scroll-mt-20 flex-col gap-6">
           <div className="flex flex-col gap-2.5">
             <div className="flex items-center gap-3">
-              <StyleLogo id="codex" className="size-9 shrink-0" />
+              <SkinLogo id="codex" className="size-9 shrink-0" />
               <h2 className="text-2xl font-semibold tracking-tight">Codex</h2>
             </div>
             <p className="text-muted-foreground leading-relaxed">
@@ -185,7 +185,7 @@ export default function StylesPage() {
         <section id="gemini" className="flex scroll-mt-20 flex-col gap-6">
           <div className="flex flex-col gap-2.5">
             <div className="flex items-center gap-3">
-              <StyleLogo id="gemini" className="size-9 shrink-0" />
+              <SkinLogo id="gemini" className="size-9 shrink-0" />
               <h2 className="text-2xl font-semibold tracking-tight">Gemini</h2>
             </div>
             <p className="text-muted-foreground leading-relaxed">
@@ -215,7 +215,7 @@ export default function StylesPage() {
         <section id="perplexity" className="flex scroll-mt-20 flex-col gap-6">
           <div className="flex flex-col gap-2.5">
             <div className="flex items-center gap-3">
-              <StyleLogo id="perplexity" className="size-9 shrink-0" />
+              <SkinLogo id="perplexity" className="size-9 shrink-0" />
               <h2 className="text-2xl font-semibold tracking-tight">Perplexity</h2>
             </div>
             <p className="text-muted-foreground leading-relaxed">
@@ -243,7 +243,7 @@ export default function StylesPage() {
         <section id="juma" className="flex scroll-mt-20 flex-col gap-6">
           <div className="flex flex-col gap-2.5">
             <div className="flex items-center gap-3">
-              <StyleLogo id="juma" className="size-9 shrink-0" />
+              <SkinLogo id="juma" className="size-9 shrink-0" />
               <h2 className="text-2xl font-semibold tracking-tight">Juma</h2>
             </div>
             <p className="text-muted-foreground leading-relaxed">
@@ -274,7 +274,7 @@ export default function StylesPage() {
         <section className="bg-muted/30 flex flex-col gap-3 rounded-xl border p-6">
           <h2 className="text-lg font-semibold">Build your own</h2>
           <p className="text-muted-foreground text-sm leading-relaxed">
-            Every style is just Prompt Area plus companions. Start from the docs to compose your own
+            Every skin is just Prompt Area plus companions. Start from the docs to compose your own
             agent input.
           </p>
           <div className="flex flex-wrap gap-3">
@@ -293,6 +293,7 @@ export default function StylesPage() {
         </section>
 
         <section className="border-t pt-10">
+          {/* Still "styles", so the statistics continue. */}
           <InstallCta location="styles" />
         </section>
       </div>
