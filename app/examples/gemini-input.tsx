@@ -84,7 +84,7 @@ const MORE_UPLOADS: MenuTool[] = [
 const BLUE = '#1a73e8'
 
 // Shared class fragments, following the per-example ICON_BTN / MENU_ITEM naming
-// convention used by the other style examples. Colors are pinned to Gemini's
+// convention used by the other skin examples. Colors are pinned to Gemini's
 // Material palette (light + dark) rather than the docs theme so the composer
 // reads as Gemini on any page.
 const ICON_BTN =

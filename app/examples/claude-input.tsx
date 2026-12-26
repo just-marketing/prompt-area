@@ -65,7 +65,7 @@ const ACCENT = '#2c7fff'
 const SEND = '#d97757'
 
 // Shared class fragments, following the per-example ICON_BTN / MENU_ITEM naming
-// convention used by the other style examples. Colors are pinned to Claude's
+// convention used by the other skin examples. Colors are pinned to Claude's
 // warm neutral palette (light + dark) rather than the docs theme so the composer
 // reads as Claude on any page.
 const ICON_BTN =

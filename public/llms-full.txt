@@ -75,7 +75,7 @@ react-textarea-autosize provides a plain textarea that auto-resizes. Prompt Area
 
 - [Homepage](https://prompt-area.com): Live interactive demo, feature highlights, and links into the docs, styles, and comparison pages
 - [Docs](https://prompt-area.com/docs): Full documentation — installation, quick start, components, examples, and API reference
-- [Styles](https://prompt-area.com/styles): Ready-made agent-input styles — Claude Code and OpenAI Codex composers built with Prompt Area
+- [Skins](https://prompt-area.com/skins): Ready-made agent-input skins built with Prompt Area: ChatGPT, Claude, Claude Code, Codex, Gemini, Perplexity, and Juma
 - [For AI Apps](https://prompt-area.com/for-ai-apps): Why Prompt Area fits LLM and AI chat apps — structured output, provider-agnostic integration, and FAQs
 - [About](https://prompt-area.com/about): Project information, team, and open source details
 - [Contact](https://prompt-area.com/contact): Bug reporting, feature requests, and business inquiries
@@ -133,17 +133,23 @@ Install Prompt Area — a production-grade React chat/prompt input (@mentions, /
 3. Choose how to install, and default to the npm package:
    - npm package (default): add prompt-area@latest with the detected package manager (with yarn, add its peer dependency cn too), then import { PromptArea } from 'prompt-area' and import 'prompt-area/styles.css' once at the app root. No Tailwind required. If download size matters, build the editor with createPromptArea from 'prompt-area/core' and only the features you use.
    - shadcn: only if this project already uses shadcn/ui (a components.json exists) AND I explicitly ask for it — run shadcn@latest add https://prompt-area.com/r/prompt-area.json with the detected package manager's runner (npx, pnpm dlx, yarn dlx, or bunx), then add the .prompt-area-* component classes from the docs to globals.css.
-   If it is ambiguous, ask me once which I want; otherwise use the npm package.
+   If it is ambiguous, ask me which I want together with the question in step 4; otherwise use the npm package.
 
-4. Wire it into the app. If a chat/prompt composer (or a <textarea> used as one) already exists, replace it with PromptArea, keeping the existing submit, placeholder, and send/attach controls. If there is no composer yet, scaffold a minimal working one from the Quick Start — controlled state via usePromptAreaState and an onSubmit that sends the plain text.
+4. Ask me which features I want before you write any code. Look at the app first, then send me one short message: the features you suggest and why each fits this app, then the others in one line each. Wait for my answer, and add only what I pick. If nobody can answer, add none of them and list your suggestions at the end instead. Features the current input already has don't need a question: keep them.
+   - Suggestions: @mentions, /commands, or #tags with a list to pick from.
+   - Files: drop, paste, or attach files and images.
+   - Prompt history: the up arrow in an empty input brings back earlier prompts.
+   - Markdown: formatting and code are styled while typing.
 
-5. Add the features that fit this app, and skip the ones that don't:
-   - Suggestions: connect @mentions, /commands, or #tags to real project data when it is obvious (otherwise leave a clearly marked stub). When one trigger lists several kinds of things, such as people and files, give each suggestion a group.
-   - Files: if the app already handles uploads, connect them with onFilesAdd, so people can drop or paste any file, and show the attached files with the files, images, onFileRemove, and onImageRemove props. Check file types and sizes in your onFilesAdd handler.
-   - Prompt history: in a chat, add usePromptHistory so the up arrow in an empty input brings back earlier prompts.
-   - Markdown: keep it on if prompts can contain formatting or code, which is then styled while typing. Otherwise pass markdown={false}.
+5. Wire it into the app. If a chat/prompt composer (or a <textarea> used as one) already exists, replace it with PromptArea, keeping the existing submit, placeholder, and send/attach controls. If there is no composer yet, scaffold a minimal working one from the Quick Start — controlled state via usePromptAreaState and an onSubmit that sends the plain text.
 
-6. Verify your work. Make sure the project typechecks and builds, fix any import or CSS wiring, then show me the final component and how to run it.
+6. Add the features I picked and the ones the input already had, and leave out the rest:
+   - Suggestions: connect the triggers to real project data (if there is none yet, leave a clearly marked stub). When one trigger lists several kinds of things, such as people and files, give each suggestion a group.
+   - Files: connect onFilesAdd to the app's uploads, and show the attached files with the files, images, onFileRemove, and onImageRemove props. Check file types and sizes in your onFilesAdd handler.
+   - Prompt history: add usePromptHistory.
+   - Markdown: it is on by default, so pass markdown={false} if it isn't one of them.
+
+7. Verify your work. Make sure the project typechecks and builds, fix any import or CSS wiring, then show me the final component, the features you added, and how to run it.
 ```
 
 ### Required CSS (shadcn registry route only)
@@ -1176,7 +1182,7 @@ A showcase composition (not a separately installable block) that replicates an O
 - A single `openMenu` state drives all five dropdowns with one outside-click / Escape handler.
 - Fully theme-aware (light/dark) via CSS variables; no extra dependencies.
 
-See the live demo at https://prompt-area.com/styles#codex
+See the live demo at https://prompt-area.com/skins#codex
 
 ## Rotating Placeholder
 

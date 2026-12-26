@@ -12,7 +12,7 @@ import { Reveal, RevealGroup, RevealItem } from '@/components/reveal'
 import { RotatingTitle } from '@/components/rotating-title'
 import { FeaturesGrid } from './sections/features-grid'
 import { ComponentsCascade } from './sections/components-cascade'
-import { StylesCarousel } from './sections/styles-carousel'
+import { SkinsCarousel } from './sections/skins-carousel'
 import { MENTIONS, COMMANDS, TAGS } from './sections/mock-data'
 import {
   type ChipSegment,
@@ -418,17 +418,17 @@ export default function HomeContent() {
         <ComponentsCascade />
       </section>
 
-      {/* Built-in styles */}
+      {/* Built-in skins */}
       <section className="bg-muted/20 border-y">
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 py-16">
           <Reveal className="flex flex-col gap-2 text-center">
-            <h2 className="text-2xl font-semibold tracking-tight">Built-in agent styles</h2>
+            <h2 className="text-2xl font-semibold tracking-tight">Built-in agent skins</h2>
             <p className="text-muted-foreground">
               Real, copy-paste compositions modeled on the agent UIs you already know.
             </p>
           </Reveal>
           <Reveal lift={false} delay={0.05}>
-            <StylesCarousel />
+            <SkinsCarousel />
           </Reveal>
         </div>
       </section>

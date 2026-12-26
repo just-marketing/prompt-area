@@ -102,9 +102,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
       })
     }
 
-    test('in the menus of the styles, also under the mouse', async ({ page }) => {
+    test('in the menus of the skins, also under the mouse', async ({ page }) => {
       test.setTimeout(120_000)
-      await page.goto('/styles')
+      await page.goto('/skins')
       await stopMotion(page)
       const triggers = page.locator('section [aria-haspopup=menu]:visible')
       const count = await triggers.count()
@@ -152,29 +152,29 @@ test('the example on the home page takes text', async ({ page }) => {
   await expect(editor).toContainText('Hello')
 })
 
-test.describe('styles', () => {
+test.describe('skins', () => {
   const long = 'This prompt is long enough to need a second line, on a phone and on a wide screen. '
 
   for (const id of ['chatgpt', 'claude', 'claude-code', 'codex', 'gemini', 'perplexity', 'juma']) {
     test(`${id} has room for the text and its buttons`, async ({ page }) => {
-      await page.goto('/styles')
-      const style = page.locator(`#${id}`)
-      const editor = style.getByRole('textbox')
+      await page.goto('/skins')
+      const skin = page.locator(`#${id}`)
+      const editor = skin.getByRole('textbox')
       await editor.click()
       await page.keyboard.type(long.repeat(2))
 
-      const send = style.getByRole('button', { name: /^Send( message)?$/ })
+      const send = skin.getByRole('button', { name: /^Send( message)?$/ })
       await expect(send).toBeVisible()
       const boxes = async () => ({
-        style: (await style.boundingBox())!,
+        skin: (await skin.boundingBox())!,
         editor: (await editor.boundingBox())!,
         send: (await send.boundingBox())!,
       })
       const now = await boxes()
-      expect(now.send.x + now.send.width).toBeLessThanOrEqual(now.style.x + now.style.width)
+      expect(now.send.x + now.send.width).toBeLessThanOrEqual(now.skin.x + now.skin.width)
       // Long text gets the full width, not a column between the buttons.
       await expect
-        .poll(async () => (await boxes()).editor.width / now.style.width)
+        .poll(async () => (await boxes()).editor.width / now.skin.width)
         .toBeGreaterThan(0.8)
       await send.click()
       await expect(editor).toHaveText('')
@@ -182,7 +182,7 @@ test.describe('styles', () => {
   }
 
   test('open menus stay on the screen', async ({ page }) => {
-    await page.goto('/styles')
+    await page.goto('/skins')
     const width = page.viewportSize()!.width
     const triggers = page.locator('section [aria-haspopup=menu]:visible')
     for (let i = 0; i < (await triggers.count()); i++) {
@@ -197,6 +197,12 @@ test.describe('styles', () => {
       await expect(menu).toBeHidden()
     }
   })
+})
+
+test('the old address of a skin still leads to it', async ({ page }) => {
+  await page.goto('/styles#codex')
+  await expect(page).toHaveURL(/\/skins#codex$/)
+  await expect(page.locator('#codex')).toBeInViewport()
 })
 
 test('an unknown address shows the not-found page', async ({ request }) => {

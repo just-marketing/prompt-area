@@ -60,7 +60,7 @@ export const docsNavigation: NavSection[] = [
   {
     title: 'More',
     items: [
-      { title: 'Styles', href: '/styles' },
+      { title: 'Skins', href: '/skins' },
       { title: 'Compare', href: '/compare' },
       { title: 'Blog', href: '/blog' },
       { title: 'For AI Apps', href: '/for-ai-apps' },

@@ -91,7 +91,7 @@ const CONNECTORS: { id: string; label: string; icon: LucideIcon }[] = [
 const SUPER = '#20b8cd'
 
 // Shared class fragments, following the per-example ICON_BTN / MENU naming
-// convention used by the other style examples. Colors are pinned to Perplexity's
+// convention used by the other skin examples. Colors are pinned to Perplexity's
 // warm-neutral palette (light + dark) rather than the docs theme so the composer
 // reads as Perplexity on any page.
 const ICON_BTN =
