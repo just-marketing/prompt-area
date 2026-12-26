@@ -48,7 +48,7 @@ const FEATURES = [
   {
     icon: Zap,
     title: 'Zero dependencies, small download',
-    text: 'No ProseMirror, Slate, or Lexical. The full editor is 19.4 kB, and you can build one from only the features you use, starting at 11.9 kB (brotli, without React).',
+    text: 'No ProseMirror, Slate, or Lexical. The full editor is 19.8 kB, and you can build one from only the features you use, starting at 12.1 kB (brotli, without React).',
   },
   {
     icon: Boxes,
