@@ -81,7 +81,8 @@ export function PromptQueue({
                 (isWaiting ? (
                   <button
                     type="button"
-                    onClick={sendNext}
+                    // The second click of a double click would send the message after it.
+                    onClick={(e) => e.detail < 2 && sendNext()}
                     className="prompt-area-button bg-primary text-primary-foreground hover:bg-primary/90 shrink-0 cursor-pointer rounded-md px-2 py-0.5 text-xs font-medium transition-colors">
                     Send now
                   </button>

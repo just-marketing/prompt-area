@@ -55,6 +55,7 @@ test.describe('undo and redo', () => {
     await editor.press('Control+Shift+z')
     await editor.expectText('hi ')
     await editor.setProps({ disabled: true })
+    await expect(editor.box).toHaveAttribute('contenteditable', 'false')
     await undo()
     await editor.expectText('hi ')
   })
