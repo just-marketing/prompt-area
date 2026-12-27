@@ -42,6 +42,7 @@ export type HarnessConfig = {
       | 'autoFocus'
       | 'autoGrow'
       | 'submitOnEnter'
+      | 'className'
       | 'images'
       | 'files'
       | 'dropLabel'

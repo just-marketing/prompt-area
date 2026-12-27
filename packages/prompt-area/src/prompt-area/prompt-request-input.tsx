@@ -203,7 +203,7 @@ function RequestForm<Request extends InputRequest>({
               {...picker}
               type={request.type}
               label={addLabel}
-              className="w-full justify-center border-dashed py-5">
+              className="w-full justify-center [border-style:dashed] py-5">
               {count && <RequestCount count={count} />}
             </RequestPicker>
           </div>

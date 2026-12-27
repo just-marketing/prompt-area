@@ -1,7 +1,7 @@
 'use client'
 
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
-import { cn } from '@/lib/utils'
+import { joinClasses, setsTextSize } from './join-classes'
 import type { PromptAreaProps, PromptAreaHandle } from './types'
 import { allFeatures, type PromptAreaFeatures } from './features'
 import { useIsomorphicLayoutEffect } from './use-isomorphic-layout-effect'
@@ -330,7 +330,7 @@ export function PromptAreaCore({
           aria-describedby={ariaDescribedBy}
           data-test-id={dataTestId}
           spellCheck={spellCheck}
-          className={cn(
+          className={joinClasses(
             'prompt-area-editor',
             'w-full min-w-0 break-words whitespace-pre-wrap outline-none',
             disabled && 'cursor-not-allowed opacity-50',
@@ -399,7 +399,11 @@ export function PromptAreaCore({
     </>
   )
 
-  const containerClass = cn('prompt-area-container relative text-sm leading-relaxed', className)
+  const containerClass = joinClasses(
+    'prompt-area-container [:where(&)]:relative',
+    !setsTextSize(className) && '[:where(&)]:text-sm [:where(&)]:leading-relaxed',
+    className,
+  )
   return attachments ? (
     <attachments.DropArea
       onFilesAdd={onFilesAdd}

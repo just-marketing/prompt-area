@@ -21,7 +21,7 @@ export const INSTALL_PROMPT = `Install Prompt Area — a production-grade React 
 2. Detect the project's package manager from its lockfile (npm, yarn, pnpm, or bun) and use it for every install and CLI command below. If prompt-area is already installed, update it to the latest version first.
 
 3. Choose how to install, and default to the npm package:
-   - npm package (default): add prompt-area@latest with the detected package manager (with yarn, add its peer dependency cn too), then import { PromptArea } from 'prompt-area' and import 'prompt-area/styles.css' once at the app root. No Tailwind required. If download size matters, build the editor with createPromptArea from 'prompt-area/core' and only the features you use.
+   - npm package (default): add prompt-area@latest with the detected package manager, then import { PromptArea } from 'prompt-area' and import 'prompt-area/styles.css' once at the app root. No Tailwind required. If download size matters, build the editor with createPromptArea from 'prompt-area/core' and only the features you use.
    - shadcn: only if this project already uses shadcn/ui (a components.json exists) AND I explicitly ask for it — run shadcn@latest add https://prompt-area.com/r/prompt-area.json with the detected package manager's runner (npx, pnpm dlx, yarn dlx, or bunx), then add the .prompt-area-* component classes from the docs to globals.css.
    If it is ambiguous, ask me which I want together with the question in step 4; otherwise use the npm package.
 

@@ -1,7 +1,7 @@
 'use client'
 
 import { forwardRef, useCallback, useImperativeHandle, useRef, useState } from 'react'
-import { cn } from '@/lib/utils'
+import { joinClasses } from '@/registry/new-york/blocks/prompt-area/join-classes'
 import { PromptArea } from '@/registry/new-york/blocks/prompt-area/prompt-area'
 import { ARROW_UP, Icon } from '@/registry/new-york/blocks/prompt-area/prompt-icon'
 import { useFileDrop } from '@/registry/new-york/blocks/prompt-area/use-file-drop'
@@ -19,7 +19,7 @@ const PLUS = 'M5 12h14M12 5v14'
  * `prefers-reduced-motion` switches the change instantly.
  */
 const MORPH_TIMING =
-  'duration-[240ms] ease-[cubic-bezier(0.33,1,0.68,1)] motion-reduce:transition-none'
+  '[transition-duration:240ms] [transition-timing-function:cubic-bezier(0.33,1,0.68,1)] motion-reduce:transition-none'
 
 /**
  * CompactPromptArea – A pill-shaped prompt input that sits on a single row
@@ -139,16 +139,17 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
       data-dragging={isDragging || undefined}
       data-test-id={dataTestId}
       data-expanded={isExpanded || undefined}
-      className={cn(
-        'compact-prompt-area relative isolate overflow-hidden',
-        'bg-background border-border border',
+      className={joinClasses(
+        'compact-prompt-area',
+        '[:where(&)]:relative [:where(&)]:isolate [:where(&)]:overflow-hidden',
+        '[:where(&)]:bg-background [:where(&)]:border',
         // Only border-radius / colour / shadow tween here — the box's height
         // is driven by the editor region below, so it eases along with it.
-        'transition-[border-radius,box-shadow,border-color]',
-        MORPH_TIMING,
-        isExpanded ? 'rounded-2xl shadow-sm' : 'rounded-3xl',
+        '[:where(&)]:transition-[border-radius,box-shadow,border-color]',
+        'motion-reduce:transition-none [:where(&)]:[transition-duration:240ms] [:where(&)]:[transition-timing-function:cubic-bezier(0.33,1,0.68,1)]',
+        isExpanded ? '[:where(&)]:rounded-2xl [:where(&)]:shadow-sm' : '[:where(&)]:rounded-3xl',
         // The overlay brings its own border.
-        isDragging && 'border-transparent',
+        isDragging ? '[:where(&)]:border-transparent' : '[:where(&)]:border-border',
         className,
       )}>
       {/* Editor region – the only in-flow child, so its height + padding drive
@@ -157,7 +158,7 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
           toolbar (expanded), giving a smooth, tween-able morph. */}
       <div
         onClick={() => promptRef.current?.focus()}
-        className={cn(
+        className={joinClasses(
           'min-w-0 cursor-text',
           'transition-[padding]',
           MORPH_TIMING,
@@ -166,7 +167,7 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
           // Expanded: roomy box with bottom space reserved for the toolbar.
           isExpanded
             ? 'pt-4 pr-5 pb-14 pl-5'
-            : cn('py-3 pl-[3.25rem]', beforeSubmitSlot ? 'pr-[5.5rem]' : 'pr-[3.25rem]'),
+            : joinClasses('py-3 pl-[3.25rem]', beforeSubmitSlot ? 'pr-[5.5rem]' : 'pr-[3.25rem]'),
         )}>
         <PromptArea
           ref={promptRef}
@@ -204,7 +205,7 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
         type="button"
         onClick={onPlusClick}
         disabled={disabled}
-        className={cn(
+        className={joinClasses(
           'prompt-area-button absolute bottom-1.5 left-1.5 z-10 flex size-9 shrink-0 items-center justify-center',
           'rounded-full transition-colors',
           'bg-muted text-muted-foreground',
@@ -217,7 +218,7 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
 
       {/* Right controls – pinned bottom-right in BOTH states (slot + submit). */}
       <div
-        className={cn(
+        className={joinClasses(
           'absolute right-1.5 bottom-1.5 z-10 flex items-center gap-1.5',
           // A running dictation is wider than the slot, and covers the placeholder.
           'has-[[role=timer]]:bg-inherit',
@@ -228,7 +229,7 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
             type="button"
             onClick={handleSubmit}
             disabled={disabled || isEmpty}
-            className={cn(
+            className={joinClasses(
               'prompt-area-button flex size-9 shrink-0 items-center justify-center rounded-full transition-colors',
               'bg-primary text-primary-foreground',
               'hover:bg-primary/90',

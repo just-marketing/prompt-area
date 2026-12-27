@@ -88,7 +88,8 @@ describe('ActionBar slot overrides', () => {
 
   it('preserves base slot classes when no slot classNames are provided', () => {
     render(<ActionBar left={<button>Left</button>} right={<button>Right</button>} />)
-    expect(leftWrapper()?.className).toContain('flex items-center gap-1')
-    expect(rightWrapper()?.className).toContain('ml-auto flex items-center gap-1')
+    const base = '[:where(&)]:flex [:where(&)]:items-center [:where(&)]:gap-1'
+    expect(leftWrapper()?.className).toBe(base)
+    expect(rightWrapper()?.className).toBe(`[:where(&)]:ml-auto ${base}`)
   })
 })

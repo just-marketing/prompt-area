@@ -87,7 +87,6 @@
     "node": ">=20"
   },
   "peerDependencies": {
-    "cn": ">=0.2",
     "react": ">=18",
     "react-dom": ">=18"
   },

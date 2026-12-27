@@ -1,6 +1,6 @@
 'use client'
 
-import { cn } from '@/lib/utils'
+import { joinClasses } from './join-classes'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type {
   Segment,
@@ -536,7 +536,7 @@ export function usePromptAreaCore(
           const triggerConfig = triggers.find((t) => t.char === seg.trigger)
           const chipStyle = triggerConfig?.chipStyle ?? 'pill'
           chip.dataset.chipStyle = chipStyle
-          chip.className = cn(
+          chip.className = joinClasses(
             'prompt-area-chip',
             chipStyle === 'inline' && 'prompt-area-chip--inline',
             triggerConfig?.chipClassName,

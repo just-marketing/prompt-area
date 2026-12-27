@@ -35,7 +35,7 @@ import { PromptArea } from 'prompt-area'
 import 'prompt-area/styles.css'
 ```
 
-The package ships a prebuilt, self-contained `styles.css` (no Tailwind required) plus an optional `prompt-area/tailwind.css` preset for token-level theming. The [`cn`](https://www.npmjs.com/package/cn) class-merging package is a peer dependency (zero bundled runtime deps) — npm/pnpm/bun install it automatically; on yarn run `yarn add prompt-area cn`. See [`packages/prompt-area/README.md`](packages/prompt-area/README.md) for the full guide.
+The package ships a prebuilt, self-contained `styles.css` (no Tailwind required) plus an optional `prompt-area/tailwind.css` preset for token-level theming. It needs only React. See [`packages/prompt-area/README.md`](packages/prompt-area/README.md) for the full guide.
 
 The full editor is 20.5 kB of JavaScript (brotli, without React). To download less, build one from only the features you use with `createPromptArea` from `prompt-area/core`, starting at 12.6 kB. See [Only the features you use](packages/prompt-area/README.md#only-the-features-you-use).
 
@@ -60,7 +60,7 @@ Install Prompt Area — a production-grade React chat/prompt input (@mentions, /
 2. Detect the project's package manager from its lockfile (npm, yarn, pnpm, or bun) and use it for every install and CLI command below. If prompt-area is already installed, update it to the latest version first.
 
 3. Choose how to install, and default to the npm package:
-   - npm package (default): add prompt-area@latest with the detected package manager (with yarn, add its peer dependency cn too), then import { PromptArea } from 'prompt-area' and import 'prompt-area/styles.css' once at the app root. No Tailwind required. If download size matters, build the editor with createPromptArea from 'prompt-area/core' and only the features you use.
+   - npm package (default): add prompt-area@latest with the detected package manager, then import { PromptArea } from 'prompt-area' and import 'prompt-area/styles.css' once at the app root. No Tailwind required. If download size matters, build the editor with createPromptArea from 'prompt-area/core' and only the features you use.
    - shadcn: only if this project already uses shadcn/ui (a components.json exists) AND I explicitly ask for it — run shadcn@latest add https://prompt-area.com/r/prompt-area.json with the detected package manager's runner (npx, pnpm dlx, yarn dlx, or bunx), then add the .prompt-area-* component classes from the docs to globals.css.
    If it is ambiguous, ask me which I want together with the question in step 4; otherwise use the npm package.
 

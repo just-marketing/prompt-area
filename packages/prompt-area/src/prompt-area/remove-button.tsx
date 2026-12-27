@@ -1,4 +1,4 @@
-import { cn } from '@/lib/utils'
+import { joinClasses } from './join-classes'
 
 type RemoveButtonProps = {
   onClick: () => void
@@ -14,7 +14,7 @@ export function RemoveButton({ onClick, label, className }: RemoveButtonProps) {
         e.stopPropagation()
         onClick()
       }}
-      className={cn(
+      className={joinClasses(
         'prompt-area-button absolute top-1 right-1 grid h-4.5 w-4.5 cursor-pointer place-items-center',
         // Takes clicks a little outside the circle too.
         'before:absolute before:-inset-1',

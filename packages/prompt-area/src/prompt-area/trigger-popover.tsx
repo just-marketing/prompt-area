@@ -1,7 +1,7 @@
 'use client'
 
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
-import { cn } from '@/lib/utils'
+import { joinClasses } from './join-classes'
 import type { TriggerSuggestion } from './types'
 
 type TriggerPopoverProps = {
@@ -144,7 +144,7 @@ export function TriggerPopover({
       type="button"
       role="option"
       aria-selected={index === selectedIndex}
-      className={cn(
+      className={joinClasses(
         'group/option prompt-area-button text-foreground flex w-full items-start gap-2 rounded-lg px-3 py-2 text-left text-sm',
         // Leaves room for the group heading when scrolled to with the arrow keys.
         suggestion.group && 'scroll-mt-9',
@@ -160,7 +160,7 @@ export function TriggerPopover({
         <div className="truncate font-medium">{suggestion.label}</div>
         {suggestion.description && (
           <div
-            className={cn(
+            className={joinClasses(
               'group-hover/option:text-foreground/60 truncate text-xs',
               // The usual gray is too faint on the gray of the selected row.
               index === selectedIndex ? 'text-foreground/60' : 'text-muted-foreground',
@@ -175,7 +175,7 @@ export function TriggerPopover({
   return (
     <div
       ref={attach}
-      className={cn(
+      className={joinClasses(
         // Undo the browser's own centering of popovers.
         'inset-auto m-0',
         'min-w-[200px] overflow-y-auto',

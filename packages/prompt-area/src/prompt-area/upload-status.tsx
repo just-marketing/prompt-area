@@ -1,4 +1,4 @@
-import { cn } from '@/lib/utils'
+import { joinClasses } from './join-classes'
 import type { UploadStatusProps } from './types'
 
 /**
@@ -12,7 +12,7 @@ export function UploadStatus({ kind, name, progress, error, children }: UploadSt
         {kind === 'file' && <div className="text-destructive truncate text-xs">{error}</div>}
         <div
           title={error}
-          className={cn(
+          className={joinClasses(
             // One pixel less than the card's `rounded-lg`, to fit inside its border.
             'border-destructive absolute inset-0 rounded-[calc(var(--radius)-1px)] border',
             kind === 'image' &&

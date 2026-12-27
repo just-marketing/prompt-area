@@ -1,12 +1,12 @@
 'use client'
 
 import { forwardRef } from 'react'
-import { cn } from '@/lib/utils'
+import { joinClasses } from '@/registry/new-york/blocks/prompt-area/join-classes'
 import type { ChatPromptLayoutProps } from './types'
 import { useScrollObserver } from './use-scroll-observer'
 
 const NAV_BUTTON_CLASS =
-  'prompt-area-button pointer-events-auto rounded-full border border-border bg-background p-2 shadow-sm text-muted-foreground hover:bg-accent hover:text-foreground transition-colors animate-in fade-in-0 zoom-in-95 duration-150'
+  'prompt-area-button pointer-events-auto rounded-full border border-border bg-background p-2 shadow-sm text-muted-foreground hover:bg-accent hover:text-foreground transition-colors animate-in fade-in-0 zoom-in-95'
 
 /** Icon in the lucide defaults (no dependency), drawn as a single path. */
 function Icon({ path }: { path: string }) {
@@ -68,7 +68,11 @@ export const ChatPromptLayout = /* @__PURE__ */ forwardRef<HTMLDivElement, ChatP
         role="region"
         aria-label={ariaLabel ?? 'Chat layout'}
         data-test-id={dataTestId}
-        className={cn('chat-prompt-layout', 'flex h-full flex-col', className)}>
+        className={joinClasses(
+          'chat-prompt-layout',
+          '[:where(&)]:flex [:where(&)]:h-full [:where(&)]:flex-col',
+          className,
+        )}>
         <div ref={scrollRef} className="relative flex-1 overflow-y-auto">
           {children}
 
