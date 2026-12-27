@@ -81,7 +81,7 @@ Q: How do I recall earlier prompts with the up arrow, as in a terminal?
 A: Use the `usePromptHistory()` hook with `usePromptAreaState()`. Pass its `onKeyDown` to `PromptArea` and call `add(segments)` on submit. ArrowUp in an empty input then brings back earlier prompts, chips included.
 
 Q: What is the best react-mentions alternative?
-A: Prompt Area is the modern alternative to react-mentions (last major update 2022). It keeps the @mentions you rely on and adds /slash commands, #hashtag tags, inline markdown, file and image attachments, undo/redo, IME/CJK support, and companion layout components — with zero extra dependencies.
+A: Prompt Area is the modern alternative to react-mentions (last released in June 2023). It keeps the @mentions you rely on and adds /slash commands, #hashtag tags, inline markdown, file and image attachments, undo/redo, IME/CJK support, and companion layout components — with zero extra dependencies.
 
 Q: How does Prompt Area compare to Tiptap and Lexical?
 A: Tiptap (ProseMirror, 3+ deps) and Lexical (plugin-based, 2+ deps) are general-purpose editor frameworks for full document editing. Prompt Area is purpose-built for prompt and chat inputs with zero dependencies and built-in mentions, commands, tags, and attachments. Choose Tiptap/Lexical for documents; choose Prompt Area for chat composers.
