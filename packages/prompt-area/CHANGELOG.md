@@ -7,7 +7,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 Everything under "Added" is off until your app uses it. An app that only upgrades keeps
 working as before, and doesn't download the code of the new parts. `styles.css` is one
-file for every app, so it includes their styles: it grows from 4.0 to 4.3 kB compressed.
+file for every app, so it includes their styles: it grows from 4.0 to 4.4 kB compressed.
 
 ### Added
 
@@ -26,7 +26,9 @@ file for every app, so it includes their styles: it grows from 4.0 to 4.3 kB com
   in view, and `SendButton` turns into a stop button. `CompactPromptArea` takes it as
   `submitButton`.
 - **Prompts with blanks.** `usePromptBlanks` turns `{{name}}` in a prompt into a blank
-  to fill in, with Tab to the next one.
+  to fill in. It works like an empty input: the active blank has a caret, typing fills it
+  in, erasing the words brings it back, and Tab goes to the next one. `active` is the name
+  of that blank, for a hint next to the input.
 - **Questions from the AI.** `usePromptQuestion` and `PromptQuestion` show a question
   above the input, answered with a number key, the arrow keys, a click or other text.
   With `onSkip`, people can close it with an X button or Escape.
@@ -43,8 +45,8 @@ file for every app, so it includes their styles: it grows from 4.0 to 4.3 kB com
 - `CompactPromptArea` has `onKeyDown`, so `usePromptHistory` works with it.
 - The ref has `replaceText()` and `getElement()`.
 
-If you installed with shadcn, add the three `::highlight` rules from the README to your
-`globals.css`.
+If you installed with shadcn, add the `prompt-area-blank` and `::highlight` rules
+from the README to your `globals.css`.
 
 ### Changed
 

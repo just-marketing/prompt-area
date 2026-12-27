@@ -127,6 +127,10 @@
           "type": "registry:component"
         },
         {
+          "path": "packages/prompt-area/src/prompt-area/blank-fields.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "packages/prompt-area/src/prompt-area/text-highlight.ts",
           "type": "registry:component"
         },

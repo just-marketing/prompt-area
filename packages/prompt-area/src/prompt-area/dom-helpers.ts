@@ -527,7 +527,7 @@ function unwrapToText(parent: HTMLElement, node: Node): void {
 }
 
 /** A `<span>` with a class and text, the building block of every decoration. */
-function createSpan(className: string, text = ''): HTMLSpanElement {
+export function createSpan(className: string, text = ''): HTMLSpanElement {
   const span = document.createElement('span')
   if (className) span.className = className
   span.textContent = text
@@ -535,7 +535,7 @@ function createSpan(className: string, text = ''): HTMLSpanElement {
 }
 
 /** {@link createSpan}, marked as a decoration that the next input cycle strips. */
-function createDecoration(className: string, text = ''): HTMLSpanElement {
+export function createDecoration(className: string, text = ''): HTMLSpanElement {
   const span = createSpan(className, text)
   span.dataset.md = 'true'
   return span

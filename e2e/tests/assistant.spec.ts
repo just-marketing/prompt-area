@@ -174,16 +174,71 @@ test.describe('blanks', () => {
     await expect.poll(() => selected(editor)).toBe('{{topic}}')
     await editor.press('Shift+Tab')
     await expect.poll(() => selected(editor)).toBe('{{name}}')
-    const middle = await editor.box.evaluate((box) => {
-      const range = document.createRange()
-      const node = document.createTreeWalker(box, NodeFilter.SHOW_TEXT).nextNode() as Text
-      const at = node.data.indexOf('topic') + 2
-      range.setStart(node, at)
-      range.setEnd(node, at + 1)
-      const { x, y, height } = range.getBoundingClientRect()
-      return { x, y: y + height / 2 }
+    await editor.box.getByText('topic').click()
+    await expect.poll(() => selected(editor)).toBe('{{topic}}')
+  })
+
+  test('look like empty inputs, one of them with a caret', async ({ ask, editor, page }) => {
+    await ask()
+    await page.evaluate((t) => window.harness.assistant?.setTemplate(t), template)
+    await expect.poll(() => selected(editor)).toBe('{{name}}')
+    const active = editor.box.locator('[data-active]')
+    await expect(active).toHaveText('{{name}}')
+    await expect(active.getByText('{{', { exact: true })).toHaveCSS('opacity', '0')
+    await editor.type('Ana')
+    await expect(active).toHaveCount(0)
+    await expect(editor.box.locator('.prompt-area-blank')).toHaveText(['{{topic}}'])
+    await editor.press('Tab')
+    await expect(active).toHaveText('{{topic}}')
+  })
+
+  test('come back when their words are erased', async ({ ask, editor, page }) => {
+    await ask()
+    await page.evaluate((t) => window.harness.assistant?.setTemplate(t), template)
+    await expect.poll(() => selected(editor)).toBe('{{name}}')
+    await editor.type('Al')
+    await editor.press('Backspace', 'Backspace')
+    await editor.expectText(template)
+    await expect.poll(() => selected(editor)).toBe('{{name}}')
+    await editor.type('Ana')
+    await editor.expectText('Write to Ana about {{topic}}.')
+    await editor.press('ControlOrMeta+z', 'ControlOrMeta+z', 'ControlOrMeta+z')
+    await editor.expectText(template)
+  })
+
+  test('are deleted whole', async ({ ask, editor, page }) => {
+    await ask()
+    await page.evaluate((t) => window.harness.assistant?.setTemplate(t), template)
+    await expect.poll(() => selected(editor)).toBe('{{name}}')
+    await editor.press('Backspace')
+    await editor.expectText('Write to  about {{topic}}.')
+    await page.evaluate(() => window.harness.handle?.setCursorPosition(25))
+    await editor.press('Backspace')
+    await editor.expectText('Write to  about .')
+  })
+
+  test('are filled in with an input method', async ({ ask, editor, page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'only Chromium can simulate one')
+    await ask()
+    await page.evaluate((t) => window.harness.assistant?.setTemplate(t), template)
+    await expect.poll(() => selected(editor)).toBe('{{name}}')
+    const ime = await page.context().newCDPSession(page)
+    await ime.send('Input.imeSetComposition', { text: 'に', selectionStart: 1, selectionEnd: 1 })
+    await ime.send('Input.imeSetComposition', { text: 'にほ', selectionStart: 2, selectionEnd: 2 })
+    // The words are not hidden like the braces they replace.
+    const opacity = await editor.box.evaluate((box) => {
+      const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT)
+      while (walker.nextNode()) {
+        const parent = walker.currentNode.parentElement
+        if (parent && walker.currentNode.textContent?.includes('にほ')) {
+          return getComputedStyle(parent).opacity
+        }
+      }
     })
-    await page.mouse.click(middle.x, middle.y)
+    expect(opacity).toBe('1')
+    await ime.send('Input.insertText', { text: '日本' })
+    await editor.expectText('Write to 日本 about {{topic}}.')
+    await editor.press('Tab')
     await expect.poll(() => selected(editor)).toBe('{{topic}}')
   })
 })

@@ -262,10 +262,12 @@ const send = () => {
       <DocsH2 id="use-prompt-blanks">usePromptBlanks()</DocsH2>
       <DocsP>
         For prompts with blanks to fill in, written as{' '}
-        <code className="font-mono">{'{{name}}'}</code>. Typing replaces the selected blank, Tab
-        goes to the next one and Shift+Tab back. After the last blank, Tab leaves the input as
-        usual. Braces that the person types or pastes stay plain text. Browsers without the CSS
-        Custom Highlight API show the braces.
+        <code className="font-mono">{'{{name}}'}</code>. A blank works like an empty input: the
+        active one has a caret, typing fills it in, and erasing the words brings it back. Tab goes
+        to the next blank and Shift+Tab back. After the last blank, Tab leaves the input as usual.
+        Braces that the person types or pastes stay plain text. Name a blank after what belongs
+        there, and show a hint with <code className="font-mono">active</code>, so that nobody has to
+        guess what to do.
       </DocsP>
       <CodeBlock
         code={`const blanks = usePromptBlanks(bind)
@@ -280,7 +282,8 @@ const send = () => {
     // Go to the next blank instead of sending an unfinished prompt.
     if (!blanks.selectNext()) send(segments)
   }}
-/>`}
+/>
+{blanks.active && <p>Type to fill in {blanks.active}, Tab for the next</p>}`}
       />
       <PropTable
         rows={[
@@ -301,9 +304,14 @@ const send = () => {
             description: 'The blanks that are still to be filled in, in order.',
           },
           {
+            name: 'active',
+            type: 'string | null',
+            description: 'The blank that typing fills in now. Null when the caret is elsewhere.',
+          },
+          {
             name: 'onKeyDown',
             type: '(e: KeyboardEvent) => void',
-            description: 'Pass to the prompt area. Handles Tab and Shift+Tab.',
+            description: 'Pass to the prompt area. Handles Tab, Shift+Tab, and deleting a blank.',
           },
         ]}
       />

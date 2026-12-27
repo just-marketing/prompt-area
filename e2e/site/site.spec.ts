@@ -159,7 +159,7 @@ test('the conversation on the home page loads when it comes near', async ({ page
   await demo.scrollIntoViewIfNeeded()
   await demo.getByRole('button', { name: 'Fill in for me' }).click()
   await demo.getByRole('button', { name: 'Send message' }).click()
-  await expect(demo.getByRole('log')).toContainText('The checkout page goes blank')
+  await expect(demo.getByRole('log')).toContainText('on the checkout page, it goes blank')
 })
 
 test.describe('skins', () => {

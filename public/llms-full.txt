@@ -192,12 +192,36 @@ The npm package ships these styles in `prompt-area/styles.css`, so if you instal
     margin: 0;
     font-weight: 700;
   }
-  ::highlight(prompt-area-blank) {
-    background-color: color-mix(in srgb, var(--foreground) 14%, transparent);
-    color: var(--foreground);
+  /* A blank of usePromptBlanks: a field with hidden braces around its name. */
+  .prompt-area-blank {
+    border-radius: 4px;
+    background-color: color-mix(in srgb, var(--foreground) 8%, transparent);
+    color: color-mix(in srgb, var(--foreground) 65%, transparent);
+    box-decoration-break: clone;
+    padding: 1px 0;
   }
-  ::highlight(prompt-area-blank-braces) {
-    color: transparent;
+  .prompt-area-blank-brace {
+    font-size: 0.6em;
+    opacity: 0;
+  }
+  /* The active one is selected, so that typing replaces it, but looks like an empty input. */
+  .prompt-area-blank[data-active] {
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--foreground) 50%, transparent);
+  }
+  .prompt-area-blank[data-active] ::selection {
+    background-color: transparent;
+    color: inherit;
+  }
+  .prompt-area-blank[data-active] .prompt-area-blank-name::before {
+    content: '';
+    margin-inline: -2px 1px;
+    border-inline-start: 1px solid var(--foreground);
+    animation: prompt-area-blink 1s step-end infinite;
+  }
+  @keyframes prompt-area-blink {
+    50% {
+      opacity: 0;
+    }
   }
   ::highlight(prompt-area-interim) {
     color: var(--muted-foreground);
@@ -660,7 +684,7 @@ const send = () => {
 
 ## usePromptBlanks Hook
 
-`usePromptBlanks()` fills in prompts with `{{blanks}}`. Tab goes to the next blank. Braces that the person types or pastes stay plain text:
+`usePromptBlanks()` fills in prompts with `{{blanks}}`. A blank works like an empty input: the active one has a caret, typing fills it in, and erasing the words brings it back. Tab goes to the next blank. Name a blank after what belongs there, such as `{{which page?}}`, and show a hint with `active`. Braces that the person types or pastes stay plain text:
 
 ```tsx
 import { usePromptBlanks } from '@/components/use-prompt-blanks'
@@ -675,9 +699,10 @@ const blanks = usePromptBlanks(bind)
     if (!blanks.selectNext()) send(segments) // go to the next blank, or send
   }}
 />
+{blanks.active && <p>Type to fill in {blanks.active}, Tab for the next</p>}
 ```
 
-It returns `{ names, setTemplate, selectNext, onKeyDown }`. `names` lists the blanks that are still to be filled in. After the last blank, Tab leaves the input. Browsers without the CSS Custom Highlight API show the braces.
+It returns `{ names, active, setTemplate, selectNext, onKeyDown }`. `names` lists the blanks that are still to be filled in. `active` is the name of the blank that typing fills in now, else `null`. After the last blank, Tab leaves the input. With shadcn, the `prompt-area-blank` rules above hide the braces.
 
 ## usePromptQuestion Hook
 

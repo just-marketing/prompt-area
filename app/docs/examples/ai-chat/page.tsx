@@ -74,7 +74,7 @@ export default function AiChatExamplesPage() {
       <DocsExample
         id="blanks"
         title="Prompts with blanks"
-        description="Give people a proven prompt and let them fill in only what changes. Typing replaces the selected blank, Tab goes to the next one, and Send stops at a blank that was missed."
+        description="Give people a proven prompt and let them fill in only what changes. A blank works like an empty input: click it and type. Tab goes to the next one, a hint says what to do, and Send stops at a blank that was missed."
         code={promptBlanksCode}>
         <PromptBlanksExample />
       </DocsExample>

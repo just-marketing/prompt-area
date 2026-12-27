@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from 'vitest'
+import { describe, it, expect, afterEach } from 'vitest'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useEffect } from 'react'
 import { PromptArea } from '../prompt-area'
@@ -108,21 +108,49 @@ describe('usePromptBlanks', () => {
     expect(container.querySelector('[data-chip-value="u"]')).toBeInTheDocument()
   })
 
-  it('highlights the blanks of each editor, also after a redraw', async () => {
-    const highlights = new Map<string, Set<Range>>()
-    vi.stubGlobal('Highlight', class extends Set<Range> {})
-    vi.stubGlobal('CSS', { highlights })
-    const shown = (name: string) => [...(highlights.get(name) ?? [])].map(String)
-    const first = render(<Host initialValue={[text('**x** {{a}}')]} markdown={false} />)
-    const second = render(<Host initialValue={[text('{{b}}')]} />)
-    expect(shown('prompt-area-blank')).toEqual(['{{a}}', '{{b}}'])
-    expect(shown('prompt-area-blank-braces')).toEqual(['{{', '}}', '{{', '}}'])
-    first.rerender(<Host markdown />)
-    await waitFor(() => expect(shown('prompt-area-blank').sort()).toEqual(['{{a}}', '{{b}}']))
-    second.unmount()
-    expect(shown('prompt-area-blank')).toEqual(['{{a}}'])
-    first.unmount()
-    expect(shown('prompt-area-blank')).toEqual([])
-    vi.unstubAllGlobals()
+  it('says which blank is active, and shows only that one with a caret', async () => {
+    const { container } = render(<Host />)
+    const active = () => container.querySelector('[data-active]')?.textContent
+    act(() => blanks.setTemplate('A {{tone}} email to {{name}}.'))
+    expect(blanks.active).toBe('tone')
+    expect(active()).toBe('{{tone}}')
+    act(() => void tab())
+    await waitFor(() => expect(blanks.active).toBe('name'))
+    expect(active()).toBe('{{name}}')
+    act(() => state.bind.ref.current?.blur())
+    expect(blanks.active).toBeNull()
+    expect(active()).toBeUndefined()
+  })
+
+  it('brings a blank back when its words are erased', () => {
+    render(<Host />)
+    const editor = screen.getByRole('textbox')
+    act(() => blanks.setTemplate('A {{tone}} email'))
+    const erase = () => {
+      editor.textContent = 'A  email'
+      state.bind.ref.current?.setCursorPosition(2)
+      fireEvent.input(editor, { inputType: 'deleteContentBackward' })
+    }
+    type(editor, 'A c email')
+    expect(blanks.active).toBeNull()
+    act(erase)
+    expect(state.plainText).toBe('A {{tone}} email')
+    expect(blanks.active).toBe('tone')
+    // Never filled in this time, so the person doesn't want it.
+    act(erase)
+    expect(state.plainText).toBe('A  email')
+  })
+
+  it('shows blanks as fields, also after a redraw', async () => {
+    const { container, rerender } = render(
+      <Host initialValue={[text('**x** {{a}} {{b*c*d}}')]} markdown={false} />,
+    )
+    const shown = () =>
+      Array.from(container.querySelectorAll('.prompt-area-blank'), (field) => field.textContent)
+    expect(shown()).toEqual(['{{a}}', '{{b*c*d}}'])
+    // Other styling splits the second one.
+    rerender(<Host markdown />)
+    await waitFor(() => expect(shown()).toEqual(['{{a}}']))
+    expect(state.plainText).toBe('**x** {{a}} {{b*c*d}}')
   })
 })
