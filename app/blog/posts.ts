@@ -347,7 +347,7 @@ await runChat({
       'migrate react-mentions',
     ],
     excerpt:
-      'react-mentions has powered @mentions in React for years, but it only does mentions and its last major release was in 2022. Here is a modern alternative and a step-by-step migration.',
+      'react-mentions has powered @mentions in React for years, but it only does mentions and its last release was in June 2023. Here is a modern alternative and a step-by-step migration.',
     blocks: [
       {
         type: 'p',
@@ -466,7 +466,7 @@ const mentioned = getChipsByTrigger(bind.value, '@').map((c) => c.value)`,
       {
         question: 'Why is react-mentions considered outdated?',
         answer:
-          'Its last major release was in 2022 and its scope is limited to @mentions. It has no slash commands, tags, markdown, attachments, or structured output that modern chat interfaces typically require.',
+          'Its last release was in June 2023 and its scope is limited to @mentions. It has no slash commands, tags, markdown, attachments, or structured output that modern chat interfaces typically require.',
       },
     ],
     related: [

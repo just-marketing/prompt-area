@@ -70,7 +70,7 @@ const FEATURES: ComparisonFeature[] = [
     values: {
       'react-mentions': 'none',
       tiptap: 'full',
-      lexical: 'none',
+      lexical: 'partial',
       plate: 'full',
       blocknote: 'full',
       blocksuite: 'full',
@@ -123,7 +123,7 @@ const FEATURES: ComparisonFeature[] = [
       'react-mentions': 'none',
       tiptap: 'partial',
       lexical: 'none',
-      plate: 'partial',
+      plate: 'full',
       blocknote: 'full',
       blocksuite: 'full',
       autosize: 'none',
@@ -224,13 +224,13 @@ const FEATURES: ComparisonFeature[] = [
     name: 'Extra Dependencies',
     promptArea: '0',
     values: {
-      'react-mentions': '0',
+      'react-mentions': '4',
       tiptap: '3+',
       lexical: '2+',
       plate: '5+',
       blocknote: '5+',
       blocksuite: '5+',
-      autosize: '0',
+      autosize: '3',
     },
   },
 ]

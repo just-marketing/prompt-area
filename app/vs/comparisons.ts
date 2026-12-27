@@ -62,7 +62,7 @@ export const COMPARISONS: Comparison[] = [
     heading: 'Prompt Area vs react-mentions',
     tldr: 'react-mentions handles @mentions in a textarea and little else. Prompt Area is a modern, zero-dependency alternative that keeps @mentions and adds /commands, #tags, inline markdown, file attachments, undo/redo, and companion layout components.',
     intro: [
-      'react-mentions has been the default way to add @mentions to a React textarea for years, and it is still downloaded hundreds of thousands of times a week. But its last major release was in 2022, and it was only ever designed to do one thing: render @mention suggestions over a plain textarea.',
+      'react-mentions has been the default way to add @mentions to a React textarea for years, and it is still downloaded hundreds of thousands of times a week. But its last release was in June 2023, and it was only ever designed to do one thing: render @mention suggestions over a plain textarea.',
       'Modern AI chat and prompt interfaces need more than mentions. They need slash commands, tags, file attachments, inline formatting, and a clean way to read structured data back out of the input. Prompt Area was built for exactly that — and it installs from npm, or through the shadcn registry if you want to own and customize the source.',
     ],
     competitorSummary:
@@ -77,7 +77,7 @@ export const COMPARISONS: Comparison[] = [
       { feature: 'Structured segment output', promptArea: 'full', competitor: 'partial' },
       { feature: 'Companion layout components', promptArea: 'full', competitor: 'none' },
       { feature: 'Actively maintained', promptArea: 'full', competitor: 'partial' },
-      { feature: 'Extra dependencies', promptArea: '0', competitor: '0' },
+      { feature: 'Extra dependencies', promptArea: '0', competitor: '4' },
       { feature: 'Distribution', promptArea: 'npm + shadcn registry', competitor: 'npm package' },
     ],
     promptAreaStrengths: [
@@ -124,7 +124,7 @@ export const COMPARISONS: Comparison[] = [
       {
         question: 'Why look for a react-mentions alternative?',
         answer:
-          'react-mentions only handles @mentions and its last major release was in 2022. Teams building AI chat interfaces typically also need slash commands, tags, file attachments, and structured output — which is what Prompt Area provides.',
+          'react-mentions only handles @mentions and its last release was in June 2023. Teams building AI chat interfaces typically also need slash commands, tags, file attachments, and structured output — which is what Prompt Area provides.',
       },
       {
         question: 'Does Prompt Area support custom triggers like react-mentions?',
@@ -225,7 +225,7 @@ export const COMPARISONS: Comparison[] = [
       { feature: '/Slash commands', promptArea: 'full', competitor: 'full' },
       { feature: '#Hashtag tags', promptArea: 'full', competitor: 'partial' },
       { feature: 'Inline markdown', promptArea: 'full', competitor: 'full' },
-      { feature: 'File & image attachments', promptArea: 'full', competitor: 'partial' },
+      { feature: 'File & image attachments', promptArea: 'full', competitor: 'full' },
       { feature: 'Block / document editing', promptArea: 'none', competitor: 'full' },
       { feature: 'shadcn registry install', promptArea: 'full', competitor: 'full' },
       { feature: 'Companion chat layout components', promptArea: 'full', competitor: 'none' },
