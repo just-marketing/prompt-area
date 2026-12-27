@@ -43,6 +43,10 @@ downloads. Raise their limits for a bug fix, never for a feature. Every app down
 all of `styles.css`, so give a feature the utility classes that are already in use where
 they look the same.
 
+A component's `className` prop has to win over its own classes. Write the classes of that
+element with `[:where(&)]:`, which takes away their specificity, and add `className` with
+`joinClasses`. An element with states such as `hover:` needs `cn` instead.
+
 To prove that a refactoring or a size reduction changes nothing for users, compare
 your build with a build of `main`:
 

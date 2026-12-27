@@ -7,7 +7,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 Everything under "Added" is off until your app uses it. An app that only upgrades keeps
 working as before, and doesn't download the code of the new parts. `styles.css` is one
-file for every app, so it includes their styles: it grows from 4.0 to 4.4 kB compressed.
+file for every app, so it includes their styles: it grows from 4.0 to 4.3 kB compressed.
 
 ### Added
 
@@ -45,6 +45,17 @@ file for every app, so it includes their styles: it grows from 4.0 to 4.4 kB com
 
 If you installed with shadcn, add the three `::highlight` rules from the README to your
 `globals.css`.
+
+### Changed
+
+- **The package needs only React.** The `cn` package is no longer a peer dependency. An app
+  that doesn't use `cn` itself downloads about 9 kB less JavaScript (compressed), and can
+  uninstall it.
+- A `className` on `PromptArea`, `CompactPromptArea`, `ActionBar`, `StatusBar` and
+  `ChatPromptLayout` wins over the component's own styles in more cases: when `styles.css`
+  is imported after your own CSS, and for utilities such as `ps-2` or `place-items-start`.
+  When you pass two classes that set the same thing, such as `mt-2 mt-4`, your CSS now
+  decides which one counts. The component no longer drops the first.
 
 ### Fixed
 

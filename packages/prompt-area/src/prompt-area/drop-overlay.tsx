@@ -1,4 +1,4 @@
-import { cn } from '@/lib/utils'
+import { joinClasses } from './join-classes'
 import { Icon } from './prompt-icon'
 
 type DropOverlayProps = {
@@ -11,10 +11,10 @@ export function DropOverlay({ label = 'Drop files to attach', className }: DropO
   return (
     <div
       aria-hidden="true"
-      className={cn(
+      className={joinClasses(
         'pointer-events-none absolute z-20 flex items-center justify-center gap-2 overflow-hidden px-3',
-        'border-primary/50 text-foreground border border-dashed text-sm font-medium [backdrop-filter:blur(4px)]',
-        'transition-opacity duration-150 motion-reduce:transition-none starting:opacity-0',
+        'border-primary/50 text-foreground border [border-style:dashed] text-sm font-medium [backdrop-filter:blur(4px)]',
+        'transition-opacity motion-reduce:transition-none starting:opacity-0',
         className,
       )}
       style={{

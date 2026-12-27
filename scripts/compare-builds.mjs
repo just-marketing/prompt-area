@@ -51,7 +51,7 @@ const builds = {
 
 /** Bundles `code` the way a consumer's production build would. */
 async function bundle(code, { external = [] } = {}) {
-  // Inside the repo, so that `react` and `cn` resolve.
+  // Inside the repo, so that `react` resolves, and `cn` for builds that still import it.
   const dir = mkdtempSync(join(ROOT, 'node_modules/.compare-builds-'))
   try {
     const entry = join(dir, 'entry.js')
@@ -90,7 +90,7 @@ const SIZE_ENTRIES = {
 }
 
 async function measureSizes(dist) {
-  const external = ['react', 'react-dom', 'react/jsx-runtime', 'cn']
+  const external = ['react', 'react-dom', 'react/jsx-runtime']
   const sizes = {}
   for (const [name, code] of Object.entries(SIZE_ENTRIES)) {
     sizes[name] = brotliCompressSync(await bundle(code(dist), { external })).length

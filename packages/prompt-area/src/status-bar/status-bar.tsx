@@ -1,7 +1,7 @@
 'use client'
 
 import { forwardRef } from 'react'
-import { cn } from '@/lib/utils'
+import { joinClasses, setsTextSize } from '@/registry/new-york/blocks/prompt-area/join-classes'
 import type { StatusBarProps } from './types'
 
 /**
@@ -41,10 +41,11 @@ export const StatusBar = /* @__PURE__ */ forwardRef<HTMLDivElement, StatusBarPro
         aria-label={ariaLabel ?? 'Status bar'}
         aria-disabled={disabled || undefined}
         data-test-id={dataTestId}
-        className={cn(
+        className={joinClasses(
           'status-bar',
-          'flex items-center justify-between gap-2 px-3 py-1.5 text-xs',
-          disabled && 'pointer-events-none opacity-50',
+          '[:where(&)]:flex [:where(&)]:items-center [:where(&)]:justify-between [:where(&)]:gap-2 [:where(&)]:px-3 [:where(&)]:py-1.5',
+          !setsTextSize(className) && '[:where(&)]:text-xs',
+          disabled && '[:where(&)]:pointer-events-none [:where(&)]:opacity-50',
           className,
         )}>
         {left && <div className="flex items-center gap-1.5">{left}</div>}

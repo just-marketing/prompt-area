@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { cn } from '@/lib/utils'
+import { joinClasses } from './join-classes'
 import { OpenButton } from './open-button'
 import { Icon } from './prompt-icon'
 import { RemoveButton } from './remove-button'
@@ -69,7 +69,10 @@ function FileCard({
   const ext = getExtensionLabel(file.name)
   const sizeStr = file.size != null ? formatFileSize(file.size) : null
   const meta = [ext, sizeStr].filter(Boolean).join(' · ')
-  const iconClass = cn('text-muted-foreground flex-shrink-0', compact ? 'h-4 w-4' : 'h-5 w-5')
+  const iconClass = joinClasses(
+    'text-muted-foreground flex-shrink-0',
+    compact ? 'h-4 w-4' : 'h-5 w-5',
+  )
   const details = !compact && meta && (
     <div className="text-muted-foreground truncate text-xs">{meta}</div>
   )
@@ -77,7 +80,7 @@ function FileCard({
   return (
     <div
       role="listitem"
-      className={cn(
+      className={joinClasses(
         'border-border relative box-border flex flex-shrink-0 items-center gap-2 overflow-hidden rounded-lg border transition-colors',
         'hover:bg-accent',
         compact ? 'h-10 w-40 px-2' : 'h-14 w-52 px-3',
@@ -87,7 +90,7 @@ function FileCard({
       onClick={() => onClick?.(file)}>
       {file.loading && !file.error ? (
         <div
-          className={cn(
+          className={joinClasses(
             iconClass,
             'box-border animate-spin rounded-full border-2 border-current border-t-transparent',
           )}
@@ -97,7 +100,7 @@ function FileCard({
       )}
       <div className="min-w-0 flex-1">
         <div
-          className={cn('truncate font-medium', compact ? 'text-xs' : 'text-sm')}
+          className={joinClasses('truncate font-medium', compact ? 'text-xs' : 'text-sm')}
           title={file.name}>
           {file.name}
         </div>
@@ -154,7 +157,7 @@ export function FileStrip({ files, onRemove, onClick, uploadStatus, className }:
     ))
 
   return (
-    <div className={cn('relative', className)}>
+    <div className={joinClasses('relative', className)}>
       <div className="flex flex-wrap gap-2" role="list" aria-label="Attached files">
         {renderCards(files.slice(0, COLLAPSE_THRESHOLD))}
         {collapsible && (

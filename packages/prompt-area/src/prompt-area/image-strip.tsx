@@ -1,6 +1,6 @@
 'use client'
 
-import { cn } from '@/lib/utils'
+import { joinClasses } from './join-classes'
 import { OpenButton } from './open-button'
 import { RemoveButton } from './remove-button'
 import type { PromptAreaImage, UploadStatusProps } from './types'
@@ -23,12 +23,15 @@ export function ImageStrip({
   if (images.length === 0) return null
 
   return (
-    <div className={cn('flex flex-wrap gap-2', className)} role="list" aria-label="Attached images">
+    <div
+      className={joinClasses('flex flex-wrap gap-2', className)}
+      role="list"
+      aria-label="Attached images">
       {images.map((image) => (
         <div
           key={image.id}
           role="listitem"
-          className={cn(
+          className={joinClasses(
             'border-border relative box-border h-16 w-16 flex-shrink-0 overflow-hidden rounded-lg border',
             onClick && 'cursor-pointer',
           )}
