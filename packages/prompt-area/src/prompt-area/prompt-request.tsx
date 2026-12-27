@@ -63,14 +63,14 @@ export type InputRequest = {
   multiple?: boolean
   /** Fewest files, or picked options with `multiple`. Defaults to 1. */
   min?: number
-  /** Most files, or picked options with `multiple`. */
+  /** Most files, or picked options with `multiple`. No limit when left out or 0. */
   max?: number
   /**
    * Allowed files, written as for `<input accept>`. Defaults to every file of the
    * type, such as `'image/*'`.
    */
   accept?: string
-  /** Largest allowed size of one file, in bytes. */
+  /** Largest allowed size of one file, in bytes. No limit when left out or 0. */
   maxSize?: number
   /** Can't be skipped, and words alone don't answer a request for files or a choice. */
   required?: boolean
@@ -175,7 +175,7 @@ function defaultMessage(problem: RequestProblem, request: InputRequest): string 
   const count = (n?: number) => (n === 1 ? (kind?.one ?? 'one option') : `${n} ${many}`)
   switch (problem) {
     case 'accept':
-      return `Only ${accept?.replace(/\s*,\s*/g, ', ') ?? many} can be added here.`
+      return `Only ${accept?.replace(/\s*,\s*/g, ', ') || many} can be added here.`
     case 'maxSize':
       return `Files can be up to ${formatSize(maxSize)}.`
     case 'max':
@@ -195,7 +195,7 @@ function defaultMessage(problem: RequestProblem, request: InputRequest): string 
 function parseUrl(text: string): string | null {
   const hasScheme = /^https?:\/\//i.test(text)
   // Numbers, plain words and email addresses would pass as well.
-  if (!hasScheme && !/^[^/?#@]+\.[^/?#@]+([/?#]|$)/.test(text)) return null
+  if (!hasScheme && !/^(?=[^/?#@]+([/?#]|$))[^/?#@]+\.[^/?#@]/.test(text)) return null
   try {
     return new URL(hasScheme ? text : `https://${text}`).href
   } catch {
@@ -228,12 +228,13 @@ export function usePromptRequest<Request extends InputRequest = InputRequest>(
 
   const text = segmentsToPlainText(bind.value).trim()
   const kind = request ? FILE_KINDS[request.type] : undefined
-  const accept = request?.accept ?? kind?.accept
+  const accept = request?.accept || kind?.accept
   const options = request?.options ?? NO_OPTIONS
   // Without options there is nothing to pick, so words answer it.
   const isChoice = request?.type === 'choice' && options.length > 0
   const isMultiple = isChoice && request.multiple === true
-  const max = kind || isMultiple ? request?.max : undefined
+  // Models often fill in what they don't need with null, 0 or ''.
+  const max = ((kind || isMultiple) && request?.max) || undefined
   // The model may ask for more than it allows or offers.
   const most = Math.min(max ?? Infinity, isChoice ? options.length : Infinity)
   const min = Math.max(1, Math.min(request?.min ?? 1, most))
@@ -286,7 +287,7 @@ export function usePromptRequest<Request extends InputRequest = InputRequest>(
 
   const addFiles = (files: File[]) => {
     if (!kind) return onFilesAdd?.(files)
-    const limits: FileLimits = { accept, maxSize: request?.maxSize, maxFiles: max }
+    const limits: FileLimits = { accept, maxSize: request?.maxSize || undefined, maxFiles: max }
     const { accepted, rejected } = checkFiles(files, limits, attachments.length)
     const reason = rejected[0]?.reason
     setState((prev) => ({ ...prev, rejected: reason === 'maxFiles' ? 'max' : reason }))

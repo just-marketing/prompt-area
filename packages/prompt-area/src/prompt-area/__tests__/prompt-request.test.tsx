@@ -269,6 +269,20 @@ describe('usePromptRequest', () => {
     expect(onAnswer).toHaveBeenCalledOnce()
   })
 
+  it.each([
+    { min: null, max: null, maxSize: null, accept: null, options: null },
+    { min: 0, max: 0, maxSize: 0, accept: '', options: [] },
+  ])('takes limits that the model filled in with nothing as left out: %o', (empty) => {
+    const request = { type: 'image', ...empty } as unknown as Partial<InputRequest>
+    const { pick, onFilesAdd } = setup(request)
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Add images' }).disabled).toBe(
+      false,
+    )
+    pick([png, pdf])
+    expect(onFilesAdd).toHaveBeenCalledWith([png])
+    expect(alertText()).toBe('Only images can be added here.')
+  })
+
   it('takes words or an option in place of files, unless the files are required', () => {
     const request = { type: 'video' as const, options: [{ value: 'none', label: 'No video' }] }
     const { press, write, update, onAnswer } = setup(request)

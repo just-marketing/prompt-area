@@ -153,6 +153,9 @@ describe('PromptQueue and SendButton', () => {
 
     press('Stop answering')
     expect(screen.getByText('Paused')).toBeTruthy()
+    // The second click of a double click.
+    fireEvent.click(screen.getByRole('button', { name: 'Send now' }), { detail: 2 })
+    expect(screen.getAllByRole('listitem')).toHaveLength(2)
     press('Send now')
     expect(screen.getAllByRole('listitem')).toHaveLength(1)
     press('Remove from queue: message 1')
