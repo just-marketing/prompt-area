@@ -47,7 +47,7 @@ export const POSTS: Post[] = [
     title: 'Prompt Area 0.9: Drafts, Message Queue, and Requests From the AI',
     description:
       'What is new in Prompt Area 0.9 for React chat inputs: saved drafts, a message queue with a stop button, prompts with blanks, requests from the AI, dictation, and upload progress.',
-    date: '2026-12-26',
+    date: '2026-12-27',
     readingMinutes: 5,
     keywords: [
       'prompt area 0.9',
@@ -137,7 +137,8 @@ const send = () => {
       {
         type: 'ul',
         items: [
-          'The full editor is 20.5 kB of JavaScript (brotli, without React), 0.7 kB more than in 0.8.1. Most of that is fixes. The stylesheet grows from 4.0 to 4.4 kB.',
+          'The package needs only React now, not the cn package. If your app imports cn without listing it as a dependency, add it.',
+          'The full editor is 20.6 kB of JavaScript (brotli, without React). In an app that does not use cn itself, that is 8 kB less than 0.8.1. Other apps get up to 1 kB more. The stylesheet grows from 4.0 to 4.3 kB.',
           'If you installed with shadcn, add the three ::highlight rules from the README to your globals.css.',
           'With maxLength, text typed past the limit is refused. Before, it could remove a chip.',
         ],

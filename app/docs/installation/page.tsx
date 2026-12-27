@@ -92,7 +92,7 @@ import 'prompt-area/styles.css'`}
       <DocsH2 id="features">Download only the features you use</DocsH2>
       <DocsP>
         <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">PromptArea</code> comes
-        with every feature, in 20.5 kB of JavaScript (brotli, without React). To download less,
+        with every feature, in 20.6 kB of JavaScript (brotli, without React). To download less,
         build your own, starting at 12.6 kB, from{' '}
         <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">prompt-area/core</code>{' '}
         with the features your app needs, once and outside of any component:
