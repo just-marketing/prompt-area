@@ -10,6 +10,7 @@ import { track } from '@/lib/analytics'
 import { cn } from '@/lib/utils'
 import { Reveal, RevealGroup, RevealItem } from '@/components/reveal'
 import { RotatingTitle } from '@/components/rotating-title'
+import { ConversationSection } from './sections/conversation-section'
 import { FeaturesGrid } from './sections/features-grid'
 import { ComponentsCascade } from './sections/components-cascade'
 import { SkinsCarousel } from './sections/skins-carousel'
@@ -391,6 +392,13 @@ export default function HomeContent() {
               </div>
             )}
           </div>
+        </div>
+      </section>
+
+      {/* The whole conversation */}
+      <section className="border-t">
+        <div className="mx-auto w-full max-w-6xl px-4 py-16">
+          <ConversationSection />
         </div>
       </section>
 
