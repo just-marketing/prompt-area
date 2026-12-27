@@ -9,7 +9,7 @@
  * the package in a git worktree of main.
  *
  *   - size:     brotli bytes after a consumer's bundler has minified the build,
- *               React and `cn` excluded, plus the prebuilt stylesheet
+ *               React excluded, plus the prebuilt stylesheet
  *   - behavior: the same editing sessions run in Chromium against both builds;
  *               the editor's DOM, the emitted value and the selection must
  *               match after every step
