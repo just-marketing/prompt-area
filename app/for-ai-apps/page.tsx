@@ -1,6 +1,21 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ArrowUpRight, Bot, Boxes, Code2, Plug, ShieldCheck, Zap } from 'lucide-react'
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Bot,
+  Boxes,
+  Code2,
+  Hand,
+  ListPlus,
+  Mic,
+  Paperclip,
+  Plug,
+  Save,
+  ShieldCheck,
+  TextCursorInput,
+  Zap,
+} from 'lucide-react'
 import { CodeBlock } from '@/components/code-block'
 import { InstallMethodTabs } from '@/components/install-method-tabs'
 import { SITE_URL } from '@/lib/site'
@@ -10,7 +25,7 @@ import { FaqSection } from '@/components/faq-section'
 export const metadata: Metadata = {
   title: 'React Input for AI Chatbots & LLM Apps — Prompt Area',
   description:
-    'Prompt Area is a React chat input built for AI and LLM apps: @mentions, /commands, file attachments, and structured output that drops into any OpenAI, Anthropic, or Vercel AI SDK chatbot.',
+    'Prompt Area is a React chat input built for AI and LLM apps: @mentions, /commands, attachments, a message queue, and requests from the AI. It drops into any OpenAI, Anthropic, or Vercel AI SDK chatbot.',
   keywords: [
     'react input for AI chatbot',
     'chat textarea for LLM apps',
@@ -18,6 +33,8 @@ export const metadata: Metadata = {
     'OpenAI chat UI component',
     'AI UI component react',
     'vercel ai sdk chat input',
+    'human in the loop chat input',
+    'react chat message queue',
   ],
   alternates: { canonical: `${SITE_URL}/for-ai-apps` },
   openGraph: {
@@ -62,6 +79,46 @@ const FEATURES = [
   },
 ]
 
+// Off until an app uses them. The conversation on the home page shows most of them at work.
+const CONVERSATION_PARTS = [
+  {
+    icon: Hand,
+    title: 'Requests from the AI',
+    text: 'Your model asks for a choice, text, a link, images, videos, audio, or other files, and the request takes the place of the input until it is answered.',
+    href: '/docs/examples/ai-chat#requests',
+  },
+  {
+    icon: ListPlus,
+    title: 'Message queue and stop button',
+    text: 'People send the next message while the AI still answers. Messages go out one at a time, and Send turns into Stop.',
+    href: '/docs/examples/ai-chat#queue',
+  },
+  {
+    icon: TextCursorInput,
+    title: 'Prompts with blanks',
+    text: 'Turn {{name}} in a template into a blank to fill in. Tab goes to the next one.',
+    href: '/docs/examples/ai-chat#blanks',
+  },
+  {
+    icon: Save,
+    title: 'Saved drafts',
+    text: 'An unsent prompt survives a reload, chips included, with one draft per chat.',
+    href: '/docs/api/hooks#use-prompt-draft',
+  },
+  {
+    icon: Mic,
+    title: 'Dictation',
+    text: 'Speech is typed at the caret, with the speech recognition of the browser or your own engine.',
+    href: '/docs/examples/ai-chat#dictation',
+  },
+  {
+    icon: Paperclip,
+    title: 'Upload progress and limits',
+    text: 'Show progress and errors on each file, check type, size, and count, and attach a very long paste as a file.',
+    href: '/docs/examples/attachments#files',
+  },
+]
+
 const FAQ = [
   {
     question: 'What is the best React input component for an AI chatbot?',
@@ -82,6 +139,21 @@ const FAQ = [
     question: 'Can users drop files into the chat input?',
     answer:
       'Yes. Set the onFilesAdd prop to receive every dropped or pasted file, images included. The input shows a label while files are dragged over it, and your app checks and uploads the files.',
+  },
+  {
+    question: 'Can the AI ask the user for input, such as a choice or a file?',
+    answer:
+      'Yes. Pass a request to PromptRequestInput, and it takes the place of the input until the person answers or skips it. A request is plain JSON, so your model can create one with a tool call, and the answer becomes the output of that call. This suits human-in-the-loop steps in agents.',
+  },
+  {
+    question: 'Can users send a message while the AI is still answering?',
+    answer:
+      'Yes. The usePromptQueue hook lines up messages and sends them one at a time when the AI is done. PromptQueue shows what is waiting, and SendButton turns into a stop button.',
+  },
+  {
+    question: 'Does Prompt Area support voice input?',
+    answer:
+      'Yes. usePromptDictation and DictationControls type speech at the caret. By default they use the speech recognition of the browser, which some browsers do not have and which may send the audio to the browser vendor. You can pass your own engine instead.',
   },
   {
     question: 'How do I send mentions and commands to my LLM?',
@@ -121,14 +193,15 @@ export default function ForAiAppsPage() {
         </h1>
         <p className="text-muted-foreground text-base leading-relaxed">
           Prompt Area is a zero-dependency React composer for LLM chatbots and AI products. It
-          brings @mentions, /commands, #tags, and file attachments to your input, and hands your
-          model clean structured data — no editor framework, no lock-in.
+          brings @mentions, /commands, #tags, and file attachments to your input, lets your model
+          ask for what it needs, and hands it clean structured data — no editor framework, no
+          lock-in.
         </p>
         <div className="flex flex-wrap gap-3">
           <Link
-            href="/"
+            href="/#conversation"
             className="bg-foreground text-background inline-flex items-center gap-1.5 rounded-md px-4 py-2 text-sm font-medium transition-opacity hover:opacity-90">
-            View the demo
+            Try a conversation
           </Link>
           <a
             href="https://github.com/just-marketing/prompt-area"
@@ -149,6 +222,49 @@ export default function ForAiAppsPage() {
             <p className="text-muted-foreground text-sm leading-relaxed">{f.text}</p>
           </div>
         ))}
+      </section>
+
+      <section className="flex flex-col gap-5">
+        <div className="flex flex-col gap-2">
+          <h2 className="text-xl font-semibold">Everything around the answer</h2>
+          <p className="text-muted-foreground leading-relaxed">
+            In an AI chat, the input does more than take text. These parts are opt-in, and your app
+            only downloads the ones it imports.
+          </p>
+        </div>
+        <ul className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
+          {CONVERSATION_PARTS.map((part) => (
+            <li key={part.title} className="flex items-start gap-3">
+              <div className="bg-muted shrink-0 rounded-md p-2">
+                <part.icon className="size-4" />
+              </div>
+              <div className="flex flex-col gap-1">
+                <h3 className="text-sm font-semibold">
+                  <Link href={part.href} className="underline-offset-4 hover:underline">
+                    {part.title}
+                  </Link>
+                </h3>
+                <p className="text-muted-foreground text-sm leading-relaxed">{part.text}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <CodeBlock
+          code={`// The AI asks by calling a tool. Your chat passes the call on as a request.
+<PromptRequestInput
+  request={{ id: call.id, type: 'image', question: 'Can you show me the screen?' }}
+  files={files}
+  onFilesAdd={addFiles}
+  onAnswer={({ text }) => reply(call.id, { text, files })}>
+  <PromptArea {...bind} onSubmit={send} />
+</PromptRequestInput>`}
+        />
+        <Link
+          href="/docs/examples/ai-chat"
+          className="hover:bg-accent inline-flex items-center gap-1.5 self-start rounded-md border px-4 py-2 text-sm font-medium transition-colors">
+          See the full example
+          <ArrowRight className="size-4" />
+        </Link>
       </section>
 
       <section className="flex flex-col gap-4">

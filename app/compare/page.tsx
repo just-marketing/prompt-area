@@ -53,7 +53,12 @@ export default function ComparePage() {
         <h2 className="text-xl font-semibold">Feature matrix</h2>
         <p className="text-muted-foreground text-sm leading-relaxed">
           How Prompt Area stacks up against every alternative across the features that matter for a
-          chat or prompt input.
+          chat or prompt input. The others are editors and text fields, so they leave the chat parts
+          to you. For a full chat kit that has them too, see{' '}
+          <Link href="/vs/assistant-ui" className="text-foreground underline underline-offset-4">
+            Prompt Area vs assistant-ui
+          </Link>
+          .
         </p>
         <ComparisonSection />
       </section>

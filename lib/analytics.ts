@@ -111,7 +111,7 @@ export type AnalyticsEventMap = {
   }
   /** The visitor engaged with a live, interactive demo (focused it or typed). */
   demo_interacted: {
-    /** Which demo, e.g. 'hero'. */
+    /** Which demo: 'hero' or 'conversation'. */
     location: string
   }
   /** A chip (@mention, /command, #tag) in a live demo was clicked. */

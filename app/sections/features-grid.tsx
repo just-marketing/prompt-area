@@ -11,6 +11,8 @@ import {
   Puzzle,
   History,
   Feather,
+  Save,
+  CloudUpload,
 } from 'lucide-react'
 import { Reveal } from '@/components/reveal'
 
@@ -48,6 +50,18 @@ const FEATURES = [
     title: 'Recall Earlier Prompts',
     description:
       'Press the up arrow in an empty input to bring back what you sent before, chips included.',
+  },
+  {
+    icon: Save,
+    title: 'Saved Drafts',
+    description:
+      'Add one hook, and an unsent prompt is still there after a reload, chips included. Keep one draft per chat.',
+  },
+  {
+    icon: CloudUpload,
+    title: 'Upload Progress & Limits',
+    description:
+      'Show progress and errors on each file, turn away files that are too large or the wrong type, and attach a very long paste as a file. All opt-in.',
   },
   {
     icon: Feather,

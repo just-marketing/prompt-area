@@ -152,6 +152,16 @@ test('the example on the home page takes text', async ({ page }) => {
   await expect(editor).toContainText('Hello')
 })
 
+test('the conversation on the home page loads when it comes near', async ({ page }) => {
+  await page.goto('/')
+  const demo = page.locator('#conversation')
+  await expect(demo.getByRole('textbox')).toHaveCount(0)
+  await demo.scrollIntoViewIfNeeded()
+  await demo.getByRole('button', { name: 'Fill in for me' }).click()
+  await demo.getByRole('button', { name: 'Send message' }).click()
+  await expect(demo.getByRole('log')).toContainText('The checkout page goes blank')
+})
+
 test.describe('skins', () => {
   const long = 'This prompt is long enough to need a second line, on a phone and on a wide screen. '
 
