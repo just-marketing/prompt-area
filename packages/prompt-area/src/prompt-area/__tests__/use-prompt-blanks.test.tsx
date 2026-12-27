@@ -141,6 +141,31 @@ describe('usePromptBlanks', () => {
     expect(state.plainText).toBe('A  email')
   })
 
+  it('works in an editor that is mounted later', async () => {
+    function LateHost({ show }: { show: boolean }) {
+      const current = usePromptAreaState({ initialValue: [text('A {{tone}} email')] })
+      const currentBlanks = usePromptBlanks(current.bind)
+      useEffect(() => {
+        state = current
+        blanks = currentBlanks
+      })
+      return show ? <PromptArea {...current.bind} /> : null
+    }
+    const { rerender } = render(<LateHost show={false} />)
+    rerender(<LateHost show />)
+    const editor = screen.getByRole('textbox')
+    expect(editor.querySelector('.prompt-area-blank')).toHaveTextContent('{{tone}}')
+    act(() => void blanks.selectNext())
+    await waitFor(() => expect(blanks.active).toBe('tone'))
+    type(editor, 'A c email')
+    act(() => {
+      editor.textContent = 'A  email'
+      state.bind.ref.current?.setCursorPosition(2)
+      fireEvent.input(editor, { inputType: 'deleteContentBackward' })
+    })
+    expect(state.plainText).toBe('A {{tone}} email')
+  })
+
   it('shows blanks as fields, also after a redraw', async () => {
     const { container, rerender } = render(
       <Host initialValue={[text('**x** {{a}} {{b*c*d}}')]} markdown={false} />,

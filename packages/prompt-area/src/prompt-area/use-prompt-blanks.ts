@@ -125,17 +125,19 @@ export function usePromptBlanks({ ref, value }: PromptAreaBind): PromptBlanks {
     [ref, blanks],
   )
 
+  // Looks after each render, since an app can mount the editor later, or again.
+  const [editor, setEditor] = useState<HTMLElement | null>(null)
+  useIsomorphicLayoutEffect(() => setEditor(ref.current?.getElement() ?? null))
+
   // The editor has drawn the value by now: its layout effects run first.
   useIsomorphicLayoutEffect(() => {
-    const editor = ref.current?.getElement()
     if (editor && known.length > 0) {
       return showBlankFields(editor, blanks, active?.start ?? null, isComposing)
     }
-  }, [blanks, value, known, active, ref])
+  }, [editor, blanks, value, known, active])
 
   useIsomorphicLayoutEffect(() => {
-    if (blanks.length === 0) return
-    const editor = ref.current?.getElement()
+    if (!editor || blanks.length === 0) return
     // A caret inside a blank selects it, ready to be typed over. A click on selected
     // text moves the caret only after the event, so wait for that.
     let timer: ReturnType<typeof setTimeout>
@@ -147,14 +149,14 @@ export function usePromptBlanks({ ref, value }: PromptAreaBind): PromptBlanks {
         select(blanks.find(({ start, end }) => start < selection.start && selection.end < end))
       })
     }
-    editor?.addEventListener('click', onMove)
-    editor?.addEventListener('keyup', onMove)
+    editor.addEventListener('click', onMove)
+    editor.addEventListener('keyup', onMove)
     return () => {
       clearTimeout(timer)
-      editor?.removeEventListener('click', onMove)
-      editor?.removeEventListener('keyup', onMove)
+      editor.removeEventListener('click', onMove)
+      editor.removeEventListener('keyup', onMove)
     }
-  }, [blanks, ref, select])
+  }, [editor, blanks, ref, select])
 
   useIsomorphicLayoutEffect(() => {
     const from = selectFrom.current
@@ -164,7 +166,6 @@ export function usePromptBlanks({ ref, value }: PromptAreaBind): PromptBlanks {
 
   // Follows the selection from blank to blank.
   useIsomorphicLayoutEffect(() => {
-    const editor = ref.current?.getElement()
     if (!editor || blanks.length === 0) return setActiveStart(null)
     const update = () => {
       const selection = document.activeElement === editor && ref.current?.getSelection()
@@ -190,20 +191,25 @@ export function usePromptBlanks({ ref, value }: PromptAreaBind): PromptBlanks {
       editor.removeEventListener('focus', update)
       editor.removeEventListener('blur', update)
     }
-  }, [blanks, value, ref])
+  }, [editor, blanks, value, ref])
 
   useIsomorphicLayoutEffect(() => {
-    const editor = ref.current?.getElement()
+    if (!editor) return
     const onEdit = (e: Event) => {
-      const { type, inputType } = e as InputEvent
+      const { type, inputType, data } = e as InputEvent
       isComposing.current =
         type === 'compositionstart' || (type === 'input' && (e as InputEvent).isComposing)
-      isDeleting.current = !isComposing.current && !!inputType?.startsWith('delete')
+      // An input method erases words by ending with none.
+      isDeleting.current =
+        type === 'compositionend'
+          ? !data
+          : !isComposing.current && !!inputType?.startsWith('delete')
     }
-    const types = ['compositionstart', 'compositionend', 'input']
-    types.forEach((type) => editor?.addEventListener(type, onEdit))
-    return () => types.forEach((type) => editor?.removeEventListener(type, onEdit))
-  }, [ref])
+    // A browser may leave out compositionend when the focus is gone.
+    const types = ['compositionstart', 'compositionend', 'input', 'blur']
+    types.forEach((type) => editor.addEventListener(type, onEdit))
+    return () => types.forEach((type) => editor.removeEventListener(type, onEdit))
+  }, [editor])
 
   // Brings a blank back once its words are erased. Undo and a new prompt don't
   // count as erasing, and neither does deleting a blank that was never filled in.
@@ -219,6 +225,8 @@ export function usePromptBlanks({ ref, value }: PromptAreaBind): PromptBlanks {
       field.current.isFilled = true
       return
     }
+    // Wait for the end of the composition: a change now would break it off.
+    if (isComposing.current && plainText === before + after) return
     field.current = null
     if (!isFilled || !wasDeleting || plainText !== before + after) return
     selectFrom.current = before.length
@@ -243,6 +251,8 @@ export function usePromptBlanks({ ref, value }: PromptAreaBind): PromptBlanks {
       if (e.defaultPrevented || e.nativeEvent.isComposing) return
       const isBackspace = e.key === 'Backspace'
       if (isBackspace || e.key === 'Delete') {
+        // Cmd deletes the whole line.
+        if (e.metaKey) return
         // Takes away the whole blank, not one of its hidden braces.
         const { start, end } = ref.current?.getSelection() ?? {}
         if (start !== end) return

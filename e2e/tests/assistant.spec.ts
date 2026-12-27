@@ -241,6 +241,23 @@ test.describe('blanks', () => {
     await editor.press('Tab')
     await expect.poll(() => selected(editor)).toBe('{{topic}}')
   })
+
+  test('come back when an input method erases the words', async ({
+    ask,
+    editor,
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'only Chromium can simulate one')
+    await ask()
+    await page.evaluate((t) => window.harness.assistant?.setTemplate(t), template)
+    await expect.poll(() => selected(editor)).toBe('{{name}}')
+    const ime = await page.context().newCDPSession(page)
+    await ime.send('Input.imeSetComposition', { text: 'に', selectionStart: 1, selectionEnd: 1 })
+    await ime.send('Input.imeSetComposition', { text: '', selectionStart: 0, selectionEnd: 0 })
+    await editor.expectText(template)
+    await expect.poll(() => selected(editor)).toBe('{{name}}')
+  })
 })
 
 test.describe('a question', () => {
