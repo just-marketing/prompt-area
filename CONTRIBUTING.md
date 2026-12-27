@@ -45,7 +45,8 @@ they look the same.
 
 A component's `className` prop has to win over its own classes. Write the classes of that
 element with `[:where(&)]:`, which takes away their specificity, and add `className` with
-`joinClasses`. An element with states such as `hover:` needs `cn` instead.
+`joinClasses`. Do this in everything that `PromptArea` loads. The optional parts may use
+`cn` instead, and need it when that element has states such as `hover:`.
 
 To prove that a refactoring or a size reduction changes nothing for users, compare
 your build with a build of `main`:

@@ -6,8 +6,12 @@ import { cn } from '../cn'
 const COMPONENTS = {
   SendButton:
     'prompt-area-button flex size-9 shrink-0 items-center justify-center rounded-full transition-colors disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90',
+  'SendButton as a stop button':
+    'prompt-area-button flex size-9 shrink-0 items-center justify-center rounded-full transition-colors disabled:pointer-events-none disabled:opacity-50 bg-muted text-foreground hover:bg-accent',
+  DictationControls:
+    'prompt-area-button text-muted-foreground hover:bg-accent hover:text-foreground flex size-9 shrink-0 items-center justify-center rounded-full transition-colors disabled:pointer-events-none disabled:opacity-50',
   RequestPicker:
-    'prompt-area-button border-border hover:bg-accent flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 transition-colors',
+    'prompt-area-button border-border hover:bg-accent flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 transition-colors disabled:pointer-events-none disabled:opacity-50',
   PromptRequestInput:
     'prompt-request-input border-border bg-background relative rounded-2xl border p-2 shadow-xs',
   PromptRequest:
