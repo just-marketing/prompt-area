@@ -111,7 +111,7 @@ const send = () => {
       { type: 'h2', text: 'Offer prompts with blanks' },
       {
         type: 'p',
-        text: 'With usePromptBlanks, a template such as "Write a {{tone}} email to {{name}}." becomes a prompt with blanks to fill in, and Tab goes to the next one.',
+        text: 'With usePromptBlanks, a template such as "Write a {{tone}} email to {{name}}." becomes a prompt with blanks to fill in. Each blank works like an empty input: click it or press Tab, and type. Erase the words, and the blank is back. The hook also names the active blank, so you can show a hint next to the input.',
       },
       { type: 'h2', text: 'Type by voice' },
       {
@@ -138,8 +138,8 @@ const send = () => {
         type: 'ul',
         items: [
           'The package needs only React now, not the cn package. If your app imports cn without listing it as a dependency, add it.',
-          'The full editor is 20.6 kB of JavaScript (brotli, without React). In an app that does not use cn itself, that is 8 kB less than 0.8.1. Other apps get up to 1 kB more. The stylesheet grows from 4.0 to 4.3 kB.',
-          'If you installed with shadcn, add the three ::highlight rules from the README to your globals.css.',
+          'The full editor is 20.6 kB of JavaScript (brotli, without React). In an app that does not use cn itself, that is 8 kB less than 0.8.1. Other apps get up to 1 kB more. The stylesheet grows from 4.0 to 4.4 kB.',
+          'If you installed with shadcn, add the prompt-area-blank and ::highlight rules from the README to your globals.css.',
           'With maxLength, text typed past the limit is refused. Before, it could remove a chip.',
         ],
       },

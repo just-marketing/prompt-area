@@ -10,6 +10,7 @@ import {
   usePromptAreaState,
   usePromptBlanks,
 } from 'prompt-area'
+import { BlanksHint } from './blanks-hint'
 
 const TEMPLATES = [
   {
@@ -25,7 +26,6 @@ export function PromptBlanksExample() {
   })
   const blanks = usePromptBlanks(bind)
   const [sent, setSent] = useState<string | null>(null)
-  const left = blanks.names.length
 
   const send = () => {
     // Go to the next blank instead of sending an unfinished prompt.
@@ -47,7 +47,7 @@ export function PromptBlanksExample() {
           </button>
         ))}
       </div>
-      <div className="rounded-lg border p-4">
+      <div className="group/composer rounded-lg border p-4">
         <PromptArea
           {...bind}
           onKeyDown={blanks.onKeyDown}
@@ -56,14 +56,7 @@ export function PromptBlanksExample() {
           minHeight={48}
         />
         <ActionBar
-          left={
-            left > 0 && (
-              <span className="text-muted-foreground text-xs">
-                {left} {left === 1 ? 'blank' : 'blanks'} left
-                <span className="pointer-coarse:hidden">, Tab for the next</span>
-              </span>
-            )
-          }
+          left={<BlanksHint blanks={blanks} />}
           right={<SendButton empty={isEmpty} onSend={send} />}
         />
       </div>
@@ -98,6 +91,12 @@ function Composer() {
           clear()
         }}
       />
+      {/* Say what to do next, so that nobody has to guess. */}
+      {blanks.active ? (
+        <p>Type to fill in {blanks.active}, Tab for the next</p>
+      ) : (
+        blanks.names.length > 0 && <p>Click a blank and type</p>
+      )}
     </>
   )
 }`

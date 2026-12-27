@@ -120,12 +120,36 @@ Install Prompt Area — a production-grade React chat/prompt input (@mentions, /
     margin: 0;
     font-weight: 700;
   }
-  ::highlight(prompt-area-blank) {
-    background-color: color-mix(in srgb, var(--foreground) 14%, transparent);
-    color: var(--foreground);
+  /* A blank of usePromptBlanks: a field with hidden braces around its name. */
+  .prompt-area-blank {
+    border-radius: 4px;
+    background-color: color-mix(in srgb, var(--foreground) 8%, transparent);
+    color: color-mix(in srgb, var(--foreground) 65%, transparent);
+    box-decoration-break: clone;
+    padding: 1px 0;
   }
-  ::highlight(prompt-area-blank-braces) {
-    color: transparent;
+  .prompt-area-blank-brace {
+    font-size: 0.6em;
+    opacity: 0;
+  }
+  /* The active one is selected, so that typing replaces it, but looks like an empty input. */
+  .prompt-area-blank[data-active] {
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--foreground) 50%, transparent);
+  }
+  .prompt-area-blank[data-active] ::selection {
+    background-color: transparent;
+    color: inherit;
+  }
+  .prompt-area-blank[data-active] .prompt-area-blank-name::before {
+    content: '';
+    margin-inline: -2px 1px;
+    border-inline-start: 1px solid var(--foreground);
+    animation: prompt-area-blink 1s step-end infinite;
+  }
+  @keyframes prompt-area-blink {
+    50% {
+      opacity: 0;
+    }
   }
   ::highlight(prompt-area-interim) {
     color: var(--muted-foreground);
@@ -449,7 +473,7 @@ const send = () => {
 <SendButton busy={busy} empty={isEmpty} onSend={send} onStop={queue.stop} />
 ```
 
-`usePromptBlanks()` fills in prompts with `{{blanks}}`. Tab goes to the next blank. Braces that the person types or pastes stay plain text:
+`usePromptBlanks()` fills in prompts with `{{blanks}}`. A blank works like an empty input: the active one has a caret, typing fills it in, and erasing the words brings it back. Tab goes to the next blank. Name a blank after what belongs there, such as `{{which page?}}`, and show a hint with `active`. Braces that the person types or pastes stay plain text:
 
 ```tsx
 import { usePromptBlanks } from '@/components/use-prompt-blanks'
@@ -464,6 +488,7 @@ const blanks = usePromptBlanks(bind)
     if (!blanks.selectNext()) send(segments) // go to the next blank, or send
   }}
 />
+{blanks.active && <p>Type to fill in {blanks.active}, Tab for the next</p>}
 ```
 
 `usePromptQuestion()` and `<PromptQuestion>` show a question from the AI above the input, answered with a number key, the arrow keys and Enter, or the person's own words:

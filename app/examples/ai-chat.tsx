@@ -18,10 +18,11 @@ import {
 } from 'prompt-area'
 import { cn } from '@/lib/utils'
 import { AttachmentViewer } from './attachment-viewer'
+import { BlanksHint } from './blanks-hint'
 import { isImage, openAttachment, toAttachment, type Attachment } from './prompt-request'
 
-const TEMPLATE = 'The {{page}} page {{what happens}} when I {{what you do}}.'
-const FILLED_IN = 'The checkout page goes blank when I apply a coupon.'
+const TEMPLATE = 'When I {{do what?}} on the {{which?}} page, {{what happens?}}'
+const FILLED_IN = 'When I apply a coupon on the checkout page, it goes blank'
 const FOLLOW_UP = 'Also check the cart page.'
 
 /** What the scripted AI asks for before it writes its report. */
@@ -206,7 +207,7 @@ function Conversation({ onRestart }: { onRestart: () => void }) {
     if (isEmpty || blanks.names.length > 0) {
       return {
         title: '1. Write the prompt',
-        hint: 'Type over the blanks. Send goes to the next one.',
+        hint: 'Fill in the blanks with your own words.',
         action: { label: 'Fill in for me', run: () => bind.ref.current?.setText(FILLED_IN) },
       }
     }
@@ -281,7 +282,7 @@ function Conversation({ onRestart }: { onRestart: () => void }) {
           onAnswer={({ text, values }) => reply([...values, text].filter(Boolean).join(', '))}
           onSkip={() => reply('Skipped')}>
           <PromptQueue queue={queue} />
-          <div className="rounded-2xl border p-4">
+          <div className="group/composer rounded-2xl border p-4">
             <PromptArea
               {...bind}
               onKeyDown={blanks.onKeyDown}
@@ -292,6 +293,7 @@ function Conversation({ onRestart }: { onRestart: () => void }) {
               maxHeight={120}
             />
             <ActionBar
+              left={<BlanksHint blanks={blanks} />}
               right={
                 <>
                   <DictationControls dictation={dictation} />
@@ -357,7 +359,7 @@ function Composer() {
 
   return (
     <>
-      <button onClick={() => blanks.setTemplate('The {{page}} page {{what happens}}.')}>
+      <button onClick={() => blanks.setTemplate('When I {{do what?}}, {{what happens?}}')}>
         Report a bug
       </button>
       <PromptRequestInput
@@ -376,6 +378,7 @@ function Composer() {
             onEscape={queue.stop}
           />
           <ActionBar
+            left={blanks.active && <span>Type to fill in {blanks.active}, Tab for the next</span>}
             right={
               <>
                 <DictationControls dictation={dictation} />

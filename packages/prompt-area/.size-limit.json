@@ -4,14 +4,14 @@
     "path": "dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom", "react/jsx-runtime"],
-    "limit": "30.8 KB"
+    "limit": "31.5 KB"
   },
   {
     "name": "prompt-area (component)",
     "path": "dist/prompt-area/index.js",
     "import": "*",
     "ignore": ["react", "react-dom", "react/jsx-runtime"],
-    "limit": "29.4 KB"
+    "limit": "30.1 KB"
   },
   {
     "name": "existing app: PromptArea",
@@ -45,6 +45,6 @@
     "name": "styles.css (every app)",
     "path": "dist/styles.css",
     "rolldown": false,
-    "limit": "4.3 KB"
+    "limit": "4.5 KB"
   }
 ]
