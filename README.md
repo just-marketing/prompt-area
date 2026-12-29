@@ -123,8 +123,8 @@ Install Prompt Area — a production-grade React chat/prompt input (@mentions, /
   /* A blank of usePromptBlanks: a field with hidden braces around its name. */
   .prompt-area-blank {
     border-radius: 4px;
-    background-color: color-mix(in srgb, var(--foreground) 8%, transparent);
-    color: color-mix(in srgb, var(--foreground) 65%, transparent);
+    background-color: var(--muted);
+    color: var(--muted-foreground);
     box-decoration-break: clone;
     padding: 1px 0;
   }
@@ -134,7 +134,17 @@ Install Prompt Area — a production-grade React chat/prompt input (@mentions, /
   }
   /* The active one is selected, so that typing replaces it, but looks like an empty input. */
   .prompt-area-blank[data-active] {
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--foreground) 50%, transparent);
+    box-shadow: 0 0 0 1px var(--muted-foreground);
+  }
+  /* Browsers without color-mix keep the plain colors above. */
+  @supports (color: color-mix(in lab, red, red)) {
+    .prompt-area-blank {
+      background-color: color-mix(in srgb, var(--foreground) 8%, transparent);
+      color: color-mix(in srgb, var(--foreground) 65%, transparent);
+    }
+    .prompt-area-blank[data-active] {
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--foreground) 50%, transparent);
+    }
   }
   .prompt-area-blank[data-active] ::selection {
     background-color: transparent;
