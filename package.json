@@ -88,7 +88,7 @@
       "dompurify": ">=3.5.0 <4",
       "brace-expansion@1": "^1.1.21",
       "brace-expansion@>=4": "^5.0.12",
-      "minimatch@10": ">=11.0.10 <12",
+      "minimatch@10": ">=11.0.25 <12",
       "picomatch@<3": "^2.3.2",
       "picomatch@>=4": "^4.0.4",
       "ip-address@10": ">=10.7.4",
@@ -99,7 +99,7 @@
       "cross-spawn@7": ">=7.1.1 <8",
       "semver@7": ">=7.8.6 <8",
       "semver@6": ">=6.3.2 <7",
-      "minimatch@11": ">=11.0.10 <12"
+      "minimatch@11": ">=11.0.25 <12"
     },
     "onlyBuiltDependencies": [
       "esbuild",
