@@ -53,4 +53,15 @@ test.describe('on a phone', () => {
     ])
     expect(content).toBeLessThanOrEqual(screen)
   })
+
+  test('a tap in the middle of an image opens it, and does not remove it', async ({
+    editor,
+    page,
+  }) => {
+    const url = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
+    await editor.open({ props: { images: [{ id: '1', url, alt: 'A cat' }] } })
+    await page.getByRole('button', { name: 'Open A cat' }).tap()
+    await editor.expectCalls('imageClick', ['A cat'])
+    await expect(page.getByRole('img', { name: 'A cat' })).toBeVisible()
+  })
 })

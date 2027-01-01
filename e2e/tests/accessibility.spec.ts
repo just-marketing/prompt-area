@@ -18,6 +18,40 @@ const states: Record<string, { config: HarnessConfig; act?: (editor: Editor) => 
   files: {
     config: { props: { files: [1, 2, 3, 4].map((i) => ({ id: `${i}`, name: `f${i}.pdf` })) } },
   },
+  'a queue and a question': {
+    config: {
+      component: 'assistant',
+      assistant: {
+        busy: true,
+        question: {
+          text: 'Which tone?',
+          options: ['Warm', 'Plain'].map((label) => ({ value: label, label, description: 'text' })),
+          canSkip: true,
+        },
+      },
+    },
+    act: async (editor) => {
+      await editor.focusAtEnd()
+      for (const message of ['one', 'two']) {
+        await editor.type(message)
+        await editor.press('Enter')
+      }
+      await editor.press('ArrowDown')
+      await expect(editor.page.getByRole('listitem')).toHaveCount(2)
+    },
+  },
+  'a refused answer to a request': {
+    config: {
+      component: 'assistant',
+      assistant: { requests: [{ id: '1', type: 'image', question: 'Show it to me', max: 2 }] },
+    },
+    act: async (editor) => {
+      await editor.focusAtEnd()
+      await editor.page.getByRole('button', { name: 'Dictate' }).click()
+      await editor.press('Enter')
+      await expect(editor.page.getByRole('alert')).toBeVisible()
+    },
+  },
   compact: { config: { component: 'compact', value: [text('hello')] } },
   disabled: { config: { value: [text('hello')], props: { disabled: true } } },
 }
@@ -34,11 +68,10 @@ for (const theme of ['light', 'dark']) {
         )
         await act?.(editor)
         // Wait for fades: half-transparent text has too little contrast.
-        await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)))
-        const axe = new AxeBuilder({ page })
-        // Gray on the gray of the selected row has a contrast of 4.3, and 4.5 is asked for.
-        axe.exclude('[aria-selected=true] .text-muted-foreground')
-        const { violations } = await axe.analyze()
+        await page.evaluate(() =>
+          Promise.allSettled(document.getAnimations().map((a) => a.finished)),
+        )
+        const { violations } = await new AxeBuilder({ page }).analyze()
         expect(
           violations.map(({ id, nodes }) => ({ id, where: nodes.map((n) => n.target.join(' ')) })),
         ).toEqual([])

@@ -9,6 +9,11 @@ test.describe('CompactPromptArea', () => {
     expect(await colorOf('.compact-prompt-area')).toBe(await colorOf('#frame'))
   })
 
+  test('names its text field', async ({ editor, page }) => {
+    await editor.open({ component: 'compact', props: { 'aria-label': 'Your question' } })
+    await expect(page.getByRole('textbox', { name: 'Your question' })).toBeVisible()
+  })
+
   test('opens on focus, closes when left empty', async ({ editor, page }) => {
     await editor.open({ component: 'compact' })
     const box = page.locator('.compact-prompt-area')
@@ -90,4 +95,38 @@ test.describe('placeholder', () => {
     await expect(page.getByText('First idea')).toBeVisible()
     await expect(page.getByText('Second idea')).toBeVisible({ timeout: 6_000 })
   })
+})
+
+test.describe('className', () => {
+  // Utilities of an app, in the same layer as the library's and before them.
+  const APP_STYLES = `
+    @layer theme, base, components, utilities;
+    @layer utilities {
+      .app-text { font-size: 20px; line-height: 40px }
+      .app-static { position: static }
+      .app-square { border-radius: 0; background-color: rgb(1, 2, 3) }
+    }`
+
+  for (const [component, root, className] of [
+    ['full', '.prompt-area-container', 'app-text app-static'],
+    ['compact', '.compact-prompt-area', 'app-square app-static'],
+  ] as const) {
+    test(`wins over the styles of ${root}`, async ({ editor, page }) => {
+      await editor.open({ component, props: { className } })
+      await page.evaluate((css) => {
+        const style = document.createElement('style')
+        style.textContent = css
+        document.head.prepend(style)
+      }, APP_STYLES)
+      const box = page.locator(root)
+      await expect(box).toHaveCSS('position', 'static')
+      if (component === 'full') {
+        await expect(box).toHaveCSS('font-size', '20px')
+        await expect(box).toHaveCSS('line-height', '40px')
+      } else {
+        await expect(box).toHaveCSS('border-top-left-radius', '0px')
+        await expect(box).toHaveCSS('background-color', 'rgb(1, 2, 3)')
+      }
+    })
+  }
 })

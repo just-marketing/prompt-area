@@ -1,10 +1,11 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useNearViewport } from '@/hooks/use-near-viewport'
 import { track } from '@/lib/analytics'
 import { SkinLogo, type SkinLogoId } from '@/components/skin-logo'
 
@@ -86,28 +87,7 @@ export function SkinsCarousel() {
   // so don't mount — or even fetch — any of them until the visitor scrolls
   // near the section. Keeps their chunks off the critical path and their
   // markup out of the initial HTML, which matters a lot on mobile.
-  const viewportRef = useRef<HTMLDivElement>(null)
-  const [ready, setReady] = useState(false)
-  useEffect(() => {
-    const el = viewportRef.current
-    if (!el || typeof IntersectionObserver === 'undefined') {
-      setReady(true)
-      return
-    }
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          setReady(true)
-          io.disconnect()
-        }
-      },
-      // Start loading well before the section is on screen so the active
-      // composer is usually interactive by the time it's visible.
-      { rootMargin: '600px 0px' },
-    )
-    io.observe(el)
-    return () => io.disconnect()
-  }, [])
+  const [viewportRef, ready] = useNearViewport<HTMLDivElement>()
 
   // Record which skin the visitor chose to preview (skipping no-op re-selects),
   // tagged by how they got there — a provider logo tile or the prev/next arrows.

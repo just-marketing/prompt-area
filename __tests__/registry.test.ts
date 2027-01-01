@@ -17,7 +17,7 @@ describe('registry installability', () => {
     const json = JSON.parse(readFileSync(registryJsonPath, 'utf-8'))
     expect(json.name).toBe('prompt-area')
     expect(json.type).toBe('registry:component')
-    expect(json.files).toHaveLength(25)
+    expect(json.files).toHaveLength(45)
     // Main component file contains PromptArea
     const mainFile = json.files.find((f: { path: string }) => f.path.endsWith('prompt-area.tsx'))
     expect(mainFile).toBeDefined()
@@ -31,8 +31,9 @@ describe('registry installability', () => {
 
     // Has named export
     expect(source).toContain('export function PromptArea')
-    // Uses cn utility
-    expect(source).toContain('@/lib/utils')
+    // Joins classes with a file of the same item
+    expect(source).toContain("from './join-classes'")
+    expect(json.files.some((f: { path: string }) => f.path.endsWith('join-classes.ts'))).toBe(true)
   })
 
   it('registry JSON conforms to shadcn schema', () => {

@@ -10,10 +10,10 @@ import {
   chipNodeToSegment,
   getChipDisplay,
   getChipTrigger,
+  isBRElement,
   isChipElement,
-  isHTMLElement,
 } from './dom-helpers'
-import { mergeAdjacentTextSegments, segmentText } from './prompt-area-engine'
+import { spliceSegments } from './prompt-area-engine'
 import { getCursorOffset } from './cursor-helpers'
 
 /**
@@ -43,7 +43,7 @@ function walkFragmentNodes(fragment: DocumentFragment, visitor: FragmentVisitor)
       visitor.onText(node.textContent ?? '')
     } else if (isChipElement(node)) {
       visitor.onChip(node)
-    } else if (isHTMLElement(node) && node.tagName === 'BR') {
+    } else if (isBRElement(node)) {
       visitor.onBreak()
     } else {
       node.childNodes.forEach(walk)
@@ -174,32 +174,5 @@ export function insertSegmentsAtCursor(
 ): Segment[] {
   const cursorOffset = getCursorOffset(editor)
   if (cursorOffset === null) return [...currentSegments, ...pastedSegments]
-
-  const result: Segment[] = []
-  let offset = 0
-  let inserted = false
-
-  const insertOnce = (): void => {
-    if (!inserted) for (const seg of pastedSegments) result.push(seg)
-    inserted = true
-  }
-
-  for (const seg of currentSegments) {
-    const splitAt = cursorOffset - offset
-    const { length } = segmentText(seg)
-    offset += length
-
-    if (splitAt <= 0) insertOnce()
-    if (seg.type === 'text' && splitAt > 0 && splitAt < length) {
-      // Cursor falls inside this text segment — split it.
-      result.push({ type: 'text', text: seg.text.slice(0, splitAt) })
-      insertOnce()
-      result.push({ type: 'text', text: seg.text.slice(splitAt) })
-    } else {
-      result.push(seg)
-    }
-  }
-
-  insertOnce()
-  return mergeAdjacentTextSegments(result)
+  return spliceSegments(currentSegments, cursorOffset, cursorOffset, pastedSegments, true)
 }

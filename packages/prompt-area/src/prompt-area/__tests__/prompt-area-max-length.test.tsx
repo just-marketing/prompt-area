@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { PromptArea } from '../prompt-area'
 import { truncateSegmentsToLength, segmentsToPlainText } from '../prompt-area-engine'
 import { getCursorOffset } from '../cursor-helpers'
-import { placeCursor } from './test-helpers'
+import { placeCursor, placeCursorAtEnd } from './test-helpers'
 import type { Segment } from '../types'
 
 const chip = (trigger: string, displayText: string): Segment => ({
@@ -58,10 +58,10 @@ describe('truncateSegmentsToLength', () => {
 })
 
 describe('PromptArea maxLength prop', () => {
-  function renderWithCap(maxLength: number) {
+  function renderWithCap(maxLength: number, initial: Segment[] = []) {
     const onChangeSpy = vi.fn()
     function Wrap() {
-      const [value, setValue] = useState<Segment[]>([])
+      const [value, setValue] = useState(initial)
       return (
         <PromptArea
           value={value}
@@ -147,4 +147,37 @@ describe('PromptArea maxLength prop', () => {
     fireEvent.compositionEnd(editor)
     expect(editor.textContent).toBe('abcd')
   })
+
+  for (const [how, finish] of [
+    ['ends', (editor: HTMLElement) => fireEvent.compositionEnd(editor)],
+    [
+      'ends after the focus left',
+      (editor: HTMLElement) => {
+        fireEvent.blur(editor)
+        fireEvent.compositionEnd(editor)
+      },
+    ],
+  ] as const) {
+    it(`never emits a value without a chip that is past the cap when a composition ${how}`, () => {
+      const { editor, onChangeSpy } = renderWithCap(3, [
+        { type: 'text', text: 'hi ' },
+        chip('@', 'alice'),
+        { type: 'text', text: ' ' },
+      ])
+      act(() => editor.focus())
+      fireEvent.compositionStart(editor)
+      for (const text of [' k', ' ka']) {
+        act(() => {
+          editor.lastChild!.textContent = text
+          placeCursorAtEnd(editor)
+          fireEvent.input(editor)
+        })
+      }
+      act(() => finish(editor))
+
+      const emitted = onChangeSpy.mock.calls.map(([s]) => segmentsToPlainText(s as Segment[]))
+      expect(new Set(emitted)).toEqual(new Set(['hi @alice ']))
+      expect(editor.textContent).toBe('hi @alice ')
+    })
+  }
 })

@@ -219,13 +219,19 @@ describe('findDOMPosition', () => {
     expect(pos).toEqual({ node: editor, offset: 2 })
   })
 
-  it('positions after a BR when offset falls on it', () => {
+  it('positions in the text after a BR when offset falls on it', () => {
     const editor = makeEditor()
-    editor.appendChild(document.createTextNode('a'))
-    editor.appendChild(document.createElement('br'))
-    editor.appendChild(document.createTextNode('b'))
+    const after = document.createTextNode('b')
+    editor.append('a', document.createElement('br'), after)
     const pos = findDOMPosition(editor, 2) // after the br
-    expect(pos).toEqual({ node: editor, offset: 2 })
+    expect(pos.node).toBe(after)
+    expect(pos.offset).toBe(0)
+  })
+
+  it('positions after a BR that no text follows', () => {
+    const editor = makeEditor()
+    editor.append('a', document.createElement('br'), document.createElement('br'))
+    expect(findDOMPosition(editor, 2)).toEqual({ node: editor, offset: 2 })
   })
 
   it('skips sentinel BRs', () => {

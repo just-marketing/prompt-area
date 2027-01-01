@@ -1,7 +1,7 @@
 'use client'
 
 import { forwardRef } from 'react'
-import { cn } from '@/lib/utils'
+import { joinClasses } from '@/registry/new-york/blocks/prompt-area/join-classes'
 import type { ActionBarProps } from './types'
 
 /**
@@ -53,15 +53,29 @@ export const ActionBar = /* @__PURE__ */ forwardRef<HTMLDivElement, ActionBarPro
         aria-label={ariaLabel ?? 'Action bar'}
         aria-disabled={disabled || undefined}
         data-test-id={dataTestId}
-        className={cn(
+        className={joinClasses(
           'action-bar',
-          'flex items-center justify-between gap-2 pt-2',
-          disabled && 'pointer-events-none opacity-50',
+          '[:where(&)]:flex [:where(&)]:items-center [:where(&)]:justify-between [:where(&)]:gap-2 [:where(&)]:pt-2',
+          disabled && '[:where(&)]:pointer-events-none [:where(&)]:opacity-50',
           className,
         )}>
-        {left && <div className={cn('flex items-center gap-1', leftClassName)}>{left}</div>}
+        {left && (
+          <div
+            className={joinClasses(
+              '[:where(&)]:flex [:where(&)]:items-center [:where(&)]:gap-1',
+              leftClassName,
+            )}>
+            {left}
+          </div>
+        )}
         {right && (
-          <div className={cn('ml-auto flex items-center gap-1', rightClassName)}>{right}</div>
+          <div
+            className={joinClasses(
+              '[:where(&)]:ml-auto [:where(&)]:flex [:where(&)]:items-center [:where(&)]:gap-1',
+              rightClassName,
+            )}>
+            {right}
+          </div>
         )}
       </div>
     )

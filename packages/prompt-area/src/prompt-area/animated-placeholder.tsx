@@ -34,7 +34,7 @@ export function AnimatedPlaceholder({ texts, interval = 3000 }: AnimatedPlacehol
       aria-hidden="true">
       <div
         key={index}
-        className="animate-in fade-in-0 slide-in-from-top-4 duration-300 ease-in-out">
+        className="animate-in fade-in-0 slide-in-from-top-4 [animation-duration:300ms] [animation-timing-function:var(--ease-in-out)]">
         {texts[index]}
       </div>
     </div>

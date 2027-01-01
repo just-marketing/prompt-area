@@ -130,6 +130,32 @@ const FEATURES: ComparisonFeature[] = [
     },
   },
   {
+    name: 'Message Queue & Stop Button',
+    promptArea: 'full',
+    values: {
+      'react-mentions': 'none',
+      tiptap: 'none',
+      lexical: 'none',
+      plate: 'none',
+      blocknote: 'none',
+      blocksuite: 'none',
+      autosize: 'none',
+    },
+  },
+  {
+    name: 'Requests From the AI',
+    promptArea: 'full',
+    values: {
+      'react-mentions': 'none',
+      tiptap: 'none',
+      lexical: 'none',
+      plate: 'none',
+      blocknote: 'none',
+      blocksuite: 'none',
+      autosize: 'none',
+    },
+  },
+  {
     name: 'Dark Mode',
     promptArea: 'full',
     values: {
@@ -284,11 +310,11 @@ const COMPARISONS = [
   },
   {
     name: 'Prompt Area vs react-mentions',
-    text: 'react-mentions handles @mentions only. Prompt Area adds /commands, #tags, inline markdown, file attachments, undo/redo, and four companion components (Action Bar, Status Bar, Compact Prompt Area, Chat Prompt Layout). Choose react-mentions if you only need basic mentions. Choose Prompt Area for a complete prompt input.',
+    text: 'react-mentions handles @mentions only. Prompt Area adds /commands, #tags, inline markdown, file attachments, undo/redo, a message queue, requests from the AI, and four companion components (Action Bar, Status Bar, Compact Prompt Area, Chat Prompt Layout). Choose react-mentions if you only need basic mentions. Choose Prompt Area for a complete prompt input.',
   },
   {
     name: 'Prompt Area vs Plate.js',
-    text: 'Plate.js is a Slate-based editor framework with 5+ dependencies. Prompt Area has zero dependencies and is focused on prompt inputs rather than document editing. Choose Plate.js for full-featured rich-text editors. Choose Prompt Area for AI chat and prompt UIs.',
+    text: 'Plate.js is a Slate-based editor framework with 5+ dependencies. Prompt Area has zero dependencies and is focused on prompt inputs rather than document editing. Choose Plate.js for full-featured rich-text editors. Choose Prompt Area for AI chat and prompt UIs, with a message queue and requests from the AI as opt-in parts.',
   },
   {
     name: 'Prompt Area vs BlockNote',
@@ -304,7 +330,7 @@ const WHEN_TO_USE = [
   {
     tool: 'Prompt Area',
     guidance:
-      'when you need a rich prompt input for AI or chat interfaces with mentions, commands, and tags in a single zero-dependency component.',
+      'when you need a rich prompt input for AI or chat interfaces with mentions, commands, and tags in a single zero-dependency component, and opt-in parts for the conversation around it.',
   },
   {
     tool: 'Tiptap',

@@ -9,6 +9,9 @@ const examples = path.join(root, 'app/examples')
 /** What a sample leaves to the app that copies it. */
 const FROM_THE_APP = [
   'sendMessage',
+  'showError',
+  'uploadFile',
+  'useUploads',
   // dx-helpers
   'searchAgents',
   'searchCommands',

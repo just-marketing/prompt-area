@@ -75,6 +75,23 @@ describe('placement of the suggestion list', () => {
     expect(parseInt(before) - parseInt(listTop())).toBe(50)
   })
 
+  it.each([
+    ['above', 40, 200],
+    ['below', 900, 380],
+  ])('stays at the edge when the trigger is scrolled out %s the editor', (_, y, edge) => {
+    const editor = typeTrigger()
+    editor.getBoundingClientRect = () => new DOMRect(100, 200, 400, 200)
+    top = edge
+    fireEvent.scroll(editor)
+    const atEdge = listTop()
+    top = y
+    fireEvent.scroll(editor)
+    expect(listTop()).toBe(atEdge)
+    top = 300
+    fireEvent.scroll(editor)
+    expect(listTop()).not.toBe(atEdge)
+  })
+
   it('measures nothing when the list or an unrelated element scrolls', () => {
     typeTrigger()
     measure.mockClear()

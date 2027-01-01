@@ -71,6 +71,14 @@
           "type": "registry:component"
         },
         {
+          "path": "packages/prompt-area/src/prompt-area/open-button.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "packages/prompt-area/src/prompt-area/upload-status.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "packages/prompt-area/src/prompt-area/remove-button.tsx",
           "type": "registry:component"
         },
@@ -95,6 +103,74 @@
           "type": "registry:component"
         },
         {
+          "path": "packages/prompt-area/src/prompt-area/use-prompt-draft.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "packages/prompt-area/src/prompt-area/use-prompt-queue.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "packages/prompt-area/src/prompt-area/prompt-queue.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "packages/prompt-area/src/prompt-area/send-button.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "packages/prompt-area/src/prompt-area/prompt-icon.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "packages/prompt-area/src/prompt-area/use-prompt-blanks.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "packages/prompt-area/src/prompt-area/blank-fields.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "packages/prompt-area/src/prompt-area/text-highlight.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "packages/prompt-area/src/prompt-area/prompt-question.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "packages/prompt-area/src/prompt-area/prompt-request.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "packages/prompt-area/src/prompt-area/prompt-request-input.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "packages/prompt-area/src/prompt-area/use-prompt-dictation.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "packages/prompt-area/src/prompt-area/browser-dictation.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "packages/prompt-area/src/prompt-area/dictation-controls.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "packages/prompt-area/src/prompt-area/use-isomorphic-layout-effect.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "packages/prompt-area/src/prompt-area/long-paste.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "packages/prompt-area/src/prompt-area/file-limits.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "packages/prompt-area/src/prompt-area/use-file-drop.ts",
           "type": "registry:component"
         },
@@ -108,6 +184,10 @@
         },
         {
           "path": "packages/prompt-area/src/prompt-area/features.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "packages/prompt-area/src/prompt-area/join-classes.ts",
           "type": "registry:component"
         }
       ]
@@ -126,6 +206,10 @@
         {
           "path": "packages/prompt-area/src/action-bar/types.ts",
           "type": "registry:component"
+        },
+        {
+          "path": "packages/prompt-area/src/prompt-area/join-classes.ts",
+          "type": "registry:component"
         }
       ]
     },
@@ -142,6 +226,10 @@
         },
         {
           "path": "packages/prompt-area/src/status-bar/types.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "packages/prompt-area/src/prompt-area/join-classes.ts",
           "type": "registry:component"
         }
       ]
@@ -180,6 +268,10 @@
         },
         {
           "path": "packages/prompt-area/src/chat-prompt-layout/types.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "packages/prompt-area/src/prompt-area/join-classes.ts",
           "type": "registry:component"
         }
       ]

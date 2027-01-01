@@ -28,6 +28,18 @@ test.describe('chips', () => {
     await editor.expectTypingLandsAt('hi @annaX')
   })
 
+  test('Home goes to the start of a line that ends with a chip', async ({ editor }) => {
+    await editor.start({ value: [text('one\nhi '), chip('anna')] })
+    await editor.press('Home')
+    await editor.expectTypingLandsAt('one\nXhi @anna')
+  })
+
+  test('Shift+Home selects a line that ends with chips', async ({ editor }) => {
+    await editor.start({ value: [text('hi '), chip('anna'), chip('boris')] })
+    await editor.press('Shift+Home')
+    await editor.expectTypingLandsAt('X')
+  })
+
   test('Backspace removes a whole chip', async ({ editor }) => {
     await editor.start({ value: [text('hi '), chip('anna')] })
     await editor.press('Backspace')
@@ -50,11 +62,21 @@ test.describe('chips', () => {
     await editor.expectText('\n@anna\nX')
   })
 
-  test('ArrowUp reaches a line that holds only a chip', async ({ editor, browserName }) => {
-    test.fail(browserName === 'webkit', 'WebKit keeps the caret on the lower line')
-    await editor.start({ value: [chip('anna'), text('\nb')] })
+  test('ArrowUp and ArrowDown reach lines that hold only chips', async ({ editor }) => {
+    await editor.start({
+      value: [text('ab\n'), chip('anna'), text('\n'), chip('bob'), text('\nab')],
+    })
+    // On "@bob", on "@anna", on "ab", and back down.
     await editor.press('ArrowUp')
-    expect(await editor.caret()).toBeLessThanOrEqual(5)
+    await expect.poll(() => editor.caret()).toBe(13)
+    await editor.press('ArrowUp')
+    await expect.poll(() => editor.caret()).toBe(8)
+    await editor.press('ArrowUp')
+    await expect.poll(() => editor.caret()).toBeLessThanOrEqual(2)
+    await editor.press('ArrowDown')
+    await expect.poll(() => editor.caret()).toBe(8)
+    await editor.press('ArrowDown')
+    await expect.poll(() => editor.caret()).toBe(13)
   })
 
   test('selects a chip as one unit with the keyboard', async ({ editor }) => {

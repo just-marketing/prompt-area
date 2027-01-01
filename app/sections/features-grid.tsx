@@ -11,6 +11,8 @@ import {
   Puzzle,
   History,
   Feather,
+  Save,
+  CloudUpload,
 } from 'lucide-react'
 import { Reveal } from '@/components/reveal'
 
@@ -50,10 +52,22 @@ const FEATURES = [
       'Press the up arrow in an empty input to bring back what you sent before, chips included.',
   },
   {
+    icon: Save,
+    title: 'Saved Drafts',
+    description:
+      'Add one hook, and an unsent prompt is still there after a reload, chips included. Keep one draft per chat.',
+  },
+  {
+    icon: CloudUpload,
+    title: 'Upload Progress & Limits',
+    description:
+      'Show progress and errors on each file, turn away files that are too large or the wrong type, and attach a very long paste as a file. All opt-in.',
+  },
+  {
     icon: Feather,
     title: 'Only the Features You Use',
     description:
-      'The full editor is 19.8 kB. Build your own from the parts you need, starting at 12.1 kB (brotli, without React).',
+      'The full editor is 20.6 kB. Build your own from the parts you need, starting at 12.6 kB (brotli, without React).',
   },
   {
     icon: PanelBottom,

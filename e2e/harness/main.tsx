@@ -5,15 +5,20 @@ import {
   ChatPromptLayout,
   CompactPromptArea,
   PromptArea,
+  PromptRequestInput,
   StatusBar,
+  UploadStatus,
   segmentsToPlainText,
   usePromptAreaState,
   usePromptHistory,
+  type InputRequest,
   type PromptAreaFile,
+  type PromptAreaImage,
   type PromptAreaProps,
 } from 'prompt-area'
 import { createPromptArea } from 'prompt-area/core'
 import 'prompt-area/styles.css'
+import { Assistant } from './assistant'
 import { createTriggers } from './triggers'
 import type { Harness, HarnessConfig } from './types'
 
@@ -30,6 +35,7 @@ function Composer() {
   const history = usePromptHistory(bind)
   const [props, setProps] = useState(config.props ?? {})
   const [files, setFiles] = useState<PromptAreaFile[]>(config.props?.files ?? [])
+  const [requests, setRequests] = useState<InputRequest[]>([])
   const [images, setImages] = useState(config.props?.images ?? [])
 
   const shared = {
@@ -52,6 +58,7 @@ function Composer() {
     files,
     onFileRemove: (file) => setFiles((all) => all.filter((f) => f.id !== file.id)),
     images,
+    uploadStatus: UploadStatus,
     onImageRemove: (image) => setImages((all) => all.filter((i) => i.id !== image.id)),
     ...(config.takesFiles && {
       onFilesAdd: (added, source) => {
@@ -69,6 +76,8 @@ function Composer() {
     }),
   } satisfies PromptAreaProps
 
+  const ask = (next: InputRequest[]) => setRequests(next)
+
   // After every render, so tests see the latest value.
   useLayoutEffect(() => {
     window.harness = {
@@ -81,6 +90,7 @@ function Composer() {
         return bind.ref.current
       },
       setValue: bind.onChange,
+      ask,
       setProps: (next) => setProps((all) => ({ ...all, ...next })),
     }
   })
@@ -94,6 +104,7 @@ function Composer() {
     onUndo: () => record('undo'),
     onRedo: () => record('redo'),
     onFileClick: (file: PromptAreaFile) => record('fileClick', file.name),
+    onImageClick: (image: PromptAreaImage) => record('imageClick', image.alt),
     onKeyDown: config.history ? history.onKeyDown : undefined,
   }
   if (config.component === 'core') {
@@ -128,6 +139,35 @@ function Composer() {
           <p key={i}>Message {i + 1}</p>
         ))}
       </ChatPromptLayout>
+    )
+  }
+  if (config.takesRequests) {
+    const next = () => {
+      setFiles([])
+      setRequests((all) => all.slice(1))
+    }
+    return (
+      <PromptRequestInput
+        request={requests[0]}
+        files={files}
+        onFilesAdd={(added) =>
+          setFiles((all) => [
+            ...all,
+            ...added.map(({ name, type }, i) => ({ id: `${all.length + i}`, name, type })),
+          ])
+        }
+        onFileRemove={shared.onFileRemove}
+        onFileClick={editorProps.onFileClick}
+        onAnswer={({ text, values }, { id }) => {
+          record('answer', { id, text, values, files: files.map(({ name }) => name) })
+          next()
+        }}
+        onSkip={({ id }) => {
+          record('skip', id)
+          next()
+        }}>
+        <PromptArea {...editorProps} files={[]} />
+      </PromptRequestInput>
     )
   }
   return <PromptArea {...editorProps} />
@@ -183,7 +223,11 @@ function App() {
     <>
       <h1>Test page</h1>
       <Surroundings>
-        <Composer />
+        {config.component === 'assistant' ? (
+          <Assistant config={config} record={record} log={log} triggers={triggers} />
+        ) : (
+          <Composer />
+        )}
       </Surroundings>
       {config.second && <SecondEditor />}
       <p>Text below</p>

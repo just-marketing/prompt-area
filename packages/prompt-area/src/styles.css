@@ -24,3 +24,14 @@
  * from comments and tests (`container`, `table`, `fixed`) as utilities.
  */
 @source '../dist/**/*.js';
+@source not inline('{fixed,hidden,inline,line-through,resize,table}');
+
+/*
+ * The editor sets a line height, and the parts inside it, such as file cards, have
+ * their own. This replaces Tailwind's registration of the property (trim-styles.mjs).
+ */
+@layer base {
+  .prompt-area-container > * {
+    --tw-leading: initial;
+  }
+}

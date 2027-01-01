@@ -73,6 +73,8 @@ export const COMPARISONS: Comparison[] = [
       { feature: '#Hashtag tags', promptArea: 'full', competitor: 'partial' },
       { feature: 'Inline markdown', promptArea: 'full', competitor: 'none' },
       { feature: 'File & image attachments', promptArea: 'full', competitor: 'none' },
+      { feature: 'Message queue with a stop button', promptArea: 'full', competitor: 'none' },
+      { feature: 'Requests for input from the AI', promptArea: 'full', competitor: 'none' },
       { feature: 'Undo / redo history', promptArea: 'full', competitor: 'none' },
       { feature: 'Structured segment output', promptArea: 'full', competitor: 'partial' },
       { feature: 'Companion layout components', promptArea: 'full', competitor: 'none' },
@@ -82,6 +84,7 @@ export const COMPARISONS: Comparison[] = [
     ],
     promptAreaStrengths: [
       'One component covers mentions, commands, tags, markdown, and attachments',
+      'Opt-in parts for AI chats: a message queue, requests from the AI, saved drafts, and dictation',
       'Structured output: read typed chips with getChipsByTrigger() instead of parsing strings',
       'Ships Action Bar, Status Bar, Compact, and Chat Prompt Layout companions',
       'On npm, or through the shadcn registry with the source in your repo, fully editable',
@@ -95,6 +98,7 @@ export const COMPARISONS: Comparison[] = [
     ],
     choosePromptAreaWhen: [
       'You are building an AI chat or prompt composer, not just a comment box',
+      'You want the AI to ask for choices or files, or people to send messages while it answers',
       'You need /commands, #tags, markdown, or file attachments alongside mentions',
       'You want structured data out of the input, not just a rendered string',
       'You want a component you can restyle and extend as your own source',
@@ -155,6 +159,8 @@ export const COMPARISONS: Comparison[] = [
       { feature: '#Hashtag tags', promptArea: 'full', competitor: 'partial' },
       { feature: 'Inline markdown', promptArea: 'full', competitor: 'full' },
       { feature: 'File & image attachments', promptArea: 'full', competitor: 'partial' },
+      { feature: 'Message queue with a stop button', promptArea: 'full', competitor: 'none' },
+      { feature: 'Requests for input from the AI', promptArea: 'full', competitor: 'none' },
       { feature: 'Block / document editing', promptArea: 'none', competitor: 'full' },
       { feature: 'Collaborative editing', promptArea: 'none', competitor: 'full' },
       { feature: 'Companion chat layout components', promptArea: 'full', competitor: 'none' },
@@ -163,6 +169,7 @@ export const COMPARISONS: Comparison[] = [
     ],
     promptAreaStrengths: [
       'Zero dependencies — no ProseMirror schema to learn or maintain',
+      'Opt-in parts for AI chats: a message queue, requests from the AI, saved drafts, and dictation',
       'Mentions, commands, tags, markdown, and attachments built in',
       'Purpose-built chat companions (Action Bar, Status Bar, Chat Prompt Layout)',
       'An npm package, or shadcn registry source you own and restyle',
@@ -176,6 +183,7 @@ export const COMPARISONS: Comparison[] = [
     ],
     choosePromptAreaWhen: [
       'You are building a chat or prompt input, not a document editor',
+      'You want the AI to ask for choices or files, or people to send messages while it answers',
       'You want zero dependencies and a small footprint',
       'You need mentions, commands, tags, and attachments without assembling extensions',
       'You want ready-made chat layout components',
@@ -226,6 +234,8 @@ export const COMPARISONS: Comparison[] = [
       { feature: '#Hashtag tags', promptArea: 'full', competitor: 'partial' },
       { feature: 'Inline markdown', promptArea: 'full', competitor: 'full' },
       { feature: 'File & image attachments', promptArea: 'full', competitor: 'full' },
+      { feature: 'Message queue with a stop button', promptArea: 'full', competitor: 'none' },
+      { feature: 'Requests for input from the AI', promptArea: 'full', competitor: 'none' },
       { feature: 'Block / document editing', promptArea: 'none', competitor: 'full' },
       { feature: 'shadcn registry install', promptArea: 'full', competitor: 'full' },
       { feature: 'Companion chat layout components', promptArea: 'full', competitor: 'none' },
@@ -233,6 +243,7 @@ export const COMPARISONS: Comparison[] = [
     ],
     promptAreaStrengths: [
       'Zero dependencies — no Slate plugin chain to wire up or upgrade',
+      'Opt-in parts for AI chats: a message queue, requests from the AI, saved drafts, and dictation',
       'Single component focused on prompt and chat input',
       'Built-in chat companions (Action Bar, Status Bar, Chat Prompt Layout)',
       'Simpler mental model and API for the chat use case',
@@ -245,6 +256,7 @@ export const COMPARISONS: Comparison[] = [
     ],
     choosePromptAreaWhen: [
       'You need a chat or prompt input, not a document editor',
+      'You want the AI to ask for choices or files, or people to send messages while it answers',
       'You want zero dependencies and a minimal API',
       'You want chat layout components included',
       'You prefer not to manage a Slate plugin dependency chain',
@@ -289,6 +301,8 @@ export const COMPARISONS: Comparison[] = [
       { feature: '#Hashtag tags', promptArea: 'full', competitor: 'partial' },
       { feature: 'Inline markdown', promptArea: 'full', competitor: 'full' },
       { feature: 'File & image attachments', promptArea: 'full', competitor: 'none' },
+      { feature: 'Message queue with a stop button', promptArea: 'full', competitor: 'none' },
+      { feature: 'Requests for input from the AI', promptArea: 'full', competitor: 'none' },
       { feature: 'Works out of the box', promptArea: 'full', competitor: 'partial' },
       { feature: 'Companion chat layout components', promptArea: 'full', competitor: 'none' },
       { feature: 'Extensible plugin architecture', promptArea: 'partial', competitor: 'full' },
@@ -296,6 +310,7 @@ export const COMPARISONS: Comparison[] = [
     ],
     promptAreaStrengths: [
       'Mentions, commands, tags, markdown, and attachments work out of the box',
+      'Opt-in parts for AI chats: a message queue, requests from the AI, saved drafts, and dictation',
       'Zero dependencies and no plugin assembly required',
       'Chat companions included (Action Bar, Status Bar, Chat Prompt Layout)',
       'Fastest path to a working chat composer',
@@ -308,6 +323,7 @@ export const COMPARISONS: Comparison[] = [
     ],
     choosePromptAreaWhen: [
       'You want a finished chat input, not an editor framework',
+      'You want the AI to ask for choices or files, or people to send messages while it answers',
       'You need mentions, commands, tags, and attachments without writing plugins',
       'You want zero dependencies and a quick integration',
     ],
@@ -352,6 +368,10 @@ export const COMPARISONS: Comparison[] = [
       { feature: '#Hashtag tags', promptArea: 'full', competitor: 'partial' },
       { feature: 'Inline markdown in input', promptArea: 'full', competitor: 'partial' },
       { feature: 'File & image attachments', promptArea: 'full', competitor: 'full' },
+      { feature: 'Message queue with a stop button', promptArea: 'full', competitor: 'full' },
+      { feature: 'Requests for input from the AI', promptArea: 'full', competitor: 'full' },
+      { feature: 'Dictation', promptArea: 'full', competitor: 'full' },
+      { feature: 'Saved drafts', promptArea: 'full', competitor: 'partial' },
       { feature: 'Message thread / runtime', promptArea: 'none', competitor: 'full' },
       { feature: 'No architectural lock-in', promptArea: 'full', competitor: 'partial' },
       { feature: 'Works inside any chat stack', promptArea: 'full', competitor: 'partial' },
@@ -361,12 +381,14 @@ export const COMPARISONS: Comparison[] = [
       'Just the input — no message thread or runtime to adopt',
       'No lock-in: bring your own state, transport, and LLM provider',
       'Zero dependencies, from npm or as shadcn registry source you own',
+      'Opt-in message queue, saved drafts, prompts with blanks, and dictation that work with any runtime',
       'Can be used as the composer inside an assistant-ui app',
     ],
     competitorStrengths: [
       'A complete chat experience out of the box, not just the input',
       'Built-in runtime/state and message thread rendering',
       'Adapters for the Vercel AI SDK, LangChain, and more',
+      'Ready-made elements for queued messages, question flows, and dictation',
       'Fastest path to a full ChatGPT-style UI when you want the whole kit',
     ],
     choosePromptAreaWhen: [
@@ -381,6 +403,11 @@ export const COMPARISONS: Comparison[] = [
       'You are starting from scratch and want the fastest full-chat path',
     ],
     faq: [
+      {
+        question: 'Do both support message queues and questions from the AI?',
+        answer:
+          'Yes. assistant-ui has elements for queued messages, option lists, and question flows as part of its chat kit. In Prompt Area they are opt-in hooks and components for the input, which you connect to your own chat state. Its requests can also ask for images, videos, audio, and other files.',
+      },
       {
         question: 'Can I use Prompt Area with assistant-ui?',
         answer:

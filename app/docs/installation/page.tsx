@@ -87,25 +87,13 @@ import 'prompt-area/styles.css'`}
         </code>{' '}
         instead for token-level theming.
       </DocsP>
-      <DocsP>
-        The package bundles zero runtime dependencies: the class-merging helper{' '}
-        <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">cn</code> (shadcn&apos;s
-        drop-in replacement for{' '}
-        <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">clsx</code> +{' '}
-        <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">tailwind-merge</code>) is a
-        peer dependency so it dedupes with the copy most projects already have. npm, pnpm and bun
-        install it automatically; with yarn (or if your setup skips peers), add it yourself:{' '}
-        <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">
-          yarn add prompt-area cn
-        </code>
-        .
-      </DocsP>
+      <DocsP>The package needs only React. It has no other dependencies.</DocsP>
 
       <DocsH2 id="features">Download only the features you use</DocsH2>
       <DocsP>
         <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">PromptArea</code> comes
-        with every feature, in 19.8 kB of JavaScript (brotli, without React). To download less,
-        build your own, starting at 12.1 kB, from{' '}
+        with every feature, in 20.6 kB of JavaScript (brotli, without React). To download less,
+        build your own, starting at 12.6 kB, from{' '}
         <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">prompt-area/core</code>{' '}
         with the features your app needs, once and outside of any component:
       </DocsP>

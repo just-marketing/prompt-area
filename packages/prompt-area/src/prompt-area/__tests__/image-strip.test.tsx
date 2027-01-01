@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ImageStrip } from '../image-strip'
+import { UploadStatus } from '../upload-status'
 import type { PromptAreaImage } from '../types'
 
 const sampleImages: PromptAreaImage[] = [
@@ -107,5 +108,35 @@ describe('ImageStrip', () => {
   it('applies custom className', () => {
     const { container } = render(<ImageStrip images={sampleImages} className="custom-class" />)
     expect(container.firstElementChild).toHaveClass('custom-class')
+  })
+
+  it('shows progress, or an error instead', () => {
+    const image = { id: '1', url: 'a.png', alt: 'Chart', loading: true, progress: 0.5 }
+    const { rerender } = render(<ImageStrip images={[image]} uploadStatus={UploadStatus} />)
+    expect(screen.getByRole('progressbar', { name: 'Uploading Chart' })).toBeInTheDocument()
+    rerender(
+      <ImageStrip images={[{ ...image, error: 'Upload failed' }]} uploadStatus={UploadStatus} />,
+    )
+    expect(screen.getByText('Upload failed')).toBeInTheDocument()
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+    expect(document.querySelector('.animate-spin')).not.toBeInTheDocument()
+  })
+
+  it('shows neither without UploadStatus', () => {
+    render(<ImageStrip images={[{ id: '1', url: 'a.png', progress: 0.5, error: 'Failed' }]} />)
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+    expect(screen.queryByText('Failed')).not.toBeInTheDocument()
+  })
+
+  it('opens an image from the keyboard, once, and only with onClick', async () => {
+    const user = userEvent.setup()
+    const onClick = vi.fn()
+    const { rerender } = render(<ImageStrip images={sampleImages} onClick={onClick} />)
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'Open First image' })).toHaveFocus()
+    await user.keyboard('{Enter}')
+    expect(onClick).toHaveBeenCalledExactlyOnceWith(sampleImages[0])
+    rerender(<ImageStrip images={sampleImages} />)
+    expect(screen.queryByRole('button')).toBeNull()
   })
 })

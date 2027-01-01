@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import { chip, expect, test, text, type Editor } from './editor'
 
 test.describe('typing', () => {
@@ -112,6 +113,12 @@ test.describe('deleting', () => {
     })
   }
 
+  test('Control+Delete deletes the word behind a new line break', async ({ editor }) => {
+    await editor.start({ value: [text('one\ntwo\nsix')] })
+    await editor.press('ArrowUp', 'Home', 'Shift+Enter', 'Control+Delete')
+    await editor.expectText('one\n\n\nsix')
+  })
+
   test('selecting all and deleting brings the placeholder back', async ({ editor, page }) => {
     await editor.start({ value: [text('one\n**two** '), chip('anna')] })
     await expect(page.getByText('Ask anything')).toBeHidden()
@@ -181,19 +188,19 @@ test.describe('moving the caret', () => {
     await editor.expectTypingLandsAt('some X here')
   })
 
-  test('the caret is where it was after leaving and coming back', async ({
-    editor,
-    page,
-    browserName,
-  }) => {
-    test.fail(browserName === 'webkit', 'WebKit puts it at the start')
-    await editor.start({ value: [text('abc def')] })
-    await editor.press('ArrowLeft', 'ArrowLeft')
-    await page.evaluate(() => window.harness.handle?.blur())
-    await expect(editor.box).not.toBeFocused()
-    await page.evaluate(() => window.harness.handle?.focus())
-    await editor.expectTypingLandsAt('abc dXef')
-  })
+  for (const [how, leave] of Object.entries({
+    'after blur()': (page: Page) => page.evaluate(() => window.harness.handle?.blur()),
+    'after a click elsewhere': (page: Page) => page.getByLabel('Other field').click(),
+  })) {
+    test(`focus() brings the caret back to where it was ${how}`, async ({ editor, page }) => {
+      await editor.start({ value: [text('abc def')] })
+      await editor.press('ArrowLeft', 'ArrowLeft')
+      await leave(page)
+      await expect(editor.box).not.toBeFocused()
+      await page.evaluate(() => window.harness.handle?.focus())
+      await editor.expectTypingLandsAt('abc dXef')
+    })
+  }
 
   test('Tab leaves the editor', async ({ editor, page }) => {
     await editor.start({ value: [text('plain')] })
@@ -236,6 +243,19 @@ test.describe('limits and states', () => {
     await editor.expectText('12345')
     await editor.press('ArrowLeft', 'ArrowLeft', 'Backspace')
     await editor.expectTypingLandsAt('12X45')
+  })
+
+  test('maxLength keeps a chip that is past it', async ({ editor }) => {
+    const value = [text('1234 '), chip('anna'), text(' ')]
+    await editor.start({ value, props: { maxLength: 6 } })
+    await editor.type('z')
+    await editor.expectText('1234 @anna ')
+    await editor.press('Backspace')
+    await editor.expectText('1234 @anna')
+    await editor.press('Backspace', 'Backspace')
+    await editor.expectText('1234')
+    await editor.type('5678')
+    await editor.expectText('123456')
   })
 
   test('maxLength does not cut an emoji in half', async ({ editor, page }) => {

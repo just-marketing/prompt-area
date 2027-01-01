@@ -68,6 +68,23 @@ describe('caret keys next to a chip', () => {
     expect(caretAt()).toEqual([editor, 1])
   })
 
+  it('goes to a line of chips that the browser did not reach', () => {
+    vi.useFakeTimers()
+    const editor = renderEditor([text('a\n'), chip('b'), text('\nc')])
+    const [, , chipNode, , last] = editor.childNodes
+    place(last, 1)
+    expect(press(editor, 'ArrowUp')).toBe(true)
+    vi.runAllTimers()
+    expect(caretAt()).toEqual([editor, 3])
+    expect(editor.childNodes[2]).toBe(chipNode)
+
+    // The line above holds text, so a caret that stays put is left alone.
+    press(editor, 'ArrowUp')
+    vi.runAllTimers()
+    expect(caretAt()).toEqual([editor, 3])
+    vi.useRealTimers()
+  })
+
   it('swaps the arrows in a right-to-left editor', () => {
     const editor = renderEditor([chip('a')])
     editor.style.direction = 'rtl'

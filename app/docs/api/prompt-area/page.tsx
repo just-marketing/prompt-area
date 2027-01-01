@@ -94,7 +94,7 @@ export default function PromptAreaApiPage() {
             name: 'maxLength',
             type: 'number',
             description:
-              'Maximum number of characters when typing. Longer text is cut back to this length. Chips count as their trigger plus display text. Pasted text, setText() and appendText() are not capped.',
+              'Maximum number of characters when typing. Longer text is cut back to this length. Chips count as their trigger plus display text. Picked suggestions, pasted text, setText() and appendText() are not capped. While a chip is past the limit, nothing more can be typed.',
           },
           {
             name: 'autoGrow',
@@ -174,7 +174,7 @@ export default function PromptAreaApiPage() {
             name: 'onRawPaste',
             type: '(e: React.ClipboardEvent<HTMLDivElement>) => void',
             description:
-              'A paste is starting, before the clipboard is read. Call preventDefault() to handle the paste yourself.',
+              'A paste is starting, before the clipboard is read. Call preventDefault() to handle the paste yourself. pasteLongTextAsFile() returns a handler that attaches long texts as a file.',
           },
           {
             name: 'onUndo / onRedo',
@@ -190,7 +190,8 @@ export default function PromptAreaApiPage() {
           {
             name: 'images',
             type: 'PromptAreaImage[]',
-            description: 'Image attachments to display.',
+            description:
+              'Image attachments to display. Set progress (0 to 1) while it uploads, or error with a reason when it fails. uploadStatus shows both.',
           },
           {
             name: 'imagePosition',
@@ -208,7 +209,7 @@ export default function PromptAreaApiPage() {
             name: 'onFilesAdd',
             type: "(files: File[], source: 'drop' | 'paste') => void",
             description:
-              'Files were dropped or pasted, images included. Setting it makes the prompt area a drop target. Nothing is filtered, so check type, size and count here.',
+              'Files were dropped or pasted, images included. Setting it makes the prompt area a drop target. Nothing is filtered, so check type, size and count here, for example with checkFiles().',
           },
           {
             name: 'dropLabel',
@@ -216,7 +217,18 @@ export default function PromptAreaApiPage() {
             default: "'Drop files to attach'",
             description: 'Text shown over the prompt area while files are dragged over it.',
           },
-          { name: 'files', type: 'PromptAreaFile[]', description: 'File attachments to display.' },
+          {
+            name: 'files',
+            type: 'PromptAreaFile[]',
+            description:
+              'File attachments to display. Set progress (0 to 1) while it uploads, or error with a reason when it fails. uploadStatus shows both.',
+          },
+          {
+            name: 'uploadStatus',
+            type: 'ComponentType<UploadStatusProps>',
+            description:
+              'Pass UploadStatus to show the progress and the error of files and images. Without it, neither is shown and your app does not download it.',
+          },
           {
             name: 'filePosition',
             type: "'above' | 'below'",
@@ -231,7 +243,7 @@ export default function PromptAreaApiPage() {
           {
             name: 'onImageClick / onFileClick',
             type: '(item) => void',
-            description: 'An attachment was clicked.',
+            description: 'An attachment was clicked, or opened with the keyboard.',
           },
         ]}
       />
@@ -356,6 +368,18 @@ export default function PromptAreaApiPage() {
             type: '(text: string) => void',
             description:
               'Add plain text at the end and keep the chips. The caret moves to the end, and undo works.',
+          },
+          {
+            name: 'replaceText()',
+            type: '(start: number, end: number, text: string) => void',
+            description:
+              'Replace the text between two plain-text positions. A caret in the editor moves behind the new text, and undo works.',
+          },
+          {
+            name: 'getElement()',
+            type: '() => HTMLElement | null',
+            description:
+              'The editable element, to read or measure. Its content belongs to PromptArea, so do not change it.',
           },
           {
             name: 'getCursorPosition()',

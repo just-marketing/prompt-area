@@ -1,10 +1,11 @@
 'use client'
 
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
-import { cn } from '@/lib/utils'
+import { joinClasses, setsTextSize } from './join-classes'
 import type { PromptAreaProps, PromptAreaHandle } from './types'
 import { allFeatures, type PromptAreaFeatures } from './features'
-import { useIsomorphicLayoutEffect, usePromptAreaCore } from './use-prompt-area'
+import { useIsomorphicLayoutEffect } from './use-isomorphic-layout-effect'
+import { usePromptAreaCore } from './use-prompt-area'
 import { afterFocusLeaves } from './use-prompt-area-events'
 
 /**
@@ -81,6 +82,7 @@ export function PromptAreaCore({
   filePosition = 'above',
   onFileRemove,
   onFileClick,
+  uploadStatus,
   onKeyDown,
   onBlur,
   spellCheck,
@@ -291,6 +293,7 @@ export function PromptAreaCore({
         images={images}
         onRemove={onImageRemove}
         onClick={onImageClick}
+        uploadStatus={uploadStatus}
         className={imagePosition === 'above' ? 'pb-2' : 'pt-2'}
       />
     ) : null
@@ -301,6 +304,7 @@ export function PromptAreaCore({
         files={files}
         onRemove={onFileRemove}
         onClick={onFileClick}
+        uploadStatus={uploadStatus}
         className={filePosition === 'above' ? 'pb-2' : 'pt-2'}
       />
     ) : null
@@ -326,7 +330,7 @@ export function PromptAreaCore({
           aria-describedby={ariaDescribedBy}
           data-test-id={dataTestId}
           spellCheck={spellCheck}
-          className={cn(
+          className={joinClasses(
             'prompt-area-editor',
             'w-full min-w-0 break-words whitespace-pre-wrap outline-none',
             disabled && 'cursor-not-allowed opacity-50',
@@ -346,16 +350,13 @@ export function PromptAreaCore({
           <div
             aria-hidden="true"
             className="pointer-events-auto absolute right-0 bottom-0 left-0 cursor-pointer"
-            style={{ height: 32 }}
-            onClick={() => editorRef.current?.focus()}>
-            <div
-              className="h-full w-full"
-              style={{
-                background:
-                  'linear-gradient(to bottom, transparent, color-mix(in srgb, var(--prompt-area-surface, var(--background)) 80%, transparent), var(--prompt-area-surface, var(--background)))',
-              }}
-            />
-          </div>
+            style={{
+              height: 32,
+              background:
+                'linear-gradient(transparent, color-mix(in srgb, var(--prompt-area-surface, var(--background)) 80%, transparent), var(--prompt-area-surface, var(--background)))',
+            }}
+            onClick={() => editorRef.current?.focus()}
+          />
         )}
 
         {/* Placeholder overlay */}
@@ -398,7 +399,11 @@ export function PromptAreaCore({
     </>
   )
 
-  const containerClass = cn('prompt-area-container relative text-sm leading-relaxed', className)
+  const containerClass = joinClasses(
+    'prompt-area-container [:where(&)]:relative',
+    !setsTextSize(className) && '[:where(&)]:text-sm [:where(&)]:leading-relaxed',
+    className,
+  )
   return attachments ? (
     <attachments.DropArea
       onFilesAdd={onFilesAdd}

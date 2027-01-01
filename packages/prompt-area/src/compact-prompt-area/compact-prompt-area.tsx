@@ -1,36 +1,16 @@
 'use client'
 
 import { forwardRef, useCallback, useImperativeHandle, useRef, useState } from 'react'
-import { cn } from '@/lib/utils'
+import { joinClasses } from '@/registry/new-york/blocks/prompt-area/join-classes'
 import { PromptArea } from '@/registry/new-york/blocks/prompt-area/prompt-area'
+import { ARROW_UP, Icon } from '@/registry/new-york/blocks/prompt-area/prompt-icon'
 import { useFileDrop } from '@/registry/new-york/blocks/prompt-area/use-file-drop'
 import { DropOverlay } from '@/registry/new-york/blocks/prompt-area/drop-overlay'
 import { BLUR_DELAY_MS } from '@/registry/new-york/blocks/prompt-area/use-prompt-area-events'
 import type { PromptAreaHandle } from '@/registry/new-york/blocks/prompt-area/types'
 import type { CompactPromptAreaProps } from './types'
 
-/** Icon in the lucide defaults (no dependency), drawn as a single path. */
-function Icon({ path }: { path: string }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className="size-4">
-      <path d={path} />
-    </svg>
-  )
-}
-
 const PLUS = 'M5 12h14M12 5v14'
-const ARROW_UP = 'm5 12 7-7 7 7M12 19V5'
 
 /**
  * Shared timing for the collapse/expand morph. The same duration + easing is
@@ -39,7 +19,7 @@ const ARROW_UP = 'm5 12 7-7 7 7M12 19V5'
  * `prefers-reduced-motion` switches the change instantly.
  */
 const MORPH_TIMING =
-  'duration-[240ms] ease-[cubic-bezier(0.33,1,0.68,1)] motion-reduce:transition-none'
+  '[transition-duration:240ms] [transition-timing-function:cubic-bezier(0.33,1,0.68,1)] motion-reduce:transition-none'
 
 /**
  * CompactPromptArea – A pill-shaped prompt input that sits on a single row
@@ -83,6 +63,8 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
     images,
     onImagePaste,
     onFilesAdd,
+    onRawPaste,
+    onKeyDown,
     dropLabel,
     onImageRemove,
     files,
@@ -90,7 +72,9 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
     plusButtonIcon,
     onPlusClick,
     submitButtonIcon,
+    submitButton,
     beforeSubmitSlot,
+    uploadStatus,
     maxHeight = 320,
     className,
     'aria-label': ariaLabel,
@@ -105,24 +89,18 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
   // Forward a stable, null-safe handle that proxies to the inner PromptArea.
   // Reading `promptRef.current` lazily on each call avoids both a non-null
   // assertion and capturing a stale snapshot at mount time.
-  useImperativeHandle(
-    ref,
-    () => ({
-      focus: () => promptRef.current?.focus(),
-      blur: () => promptRef.current?.blur(),
-      insertChip: (chip) => promptRef.current?.insertChip(chip),
+  useImperativeHandle(ref, () => {
+    // Calls the current method each time, so a stored handle doesn't go stale.
+    type Methods = Record<string, (...args: unknown[]) => unknown>
+    const handle = { ...promptRef.current } as Methods
+    for (const name in handle) {
+      handle[name] = (...args) => (promptRef.current as Methods | null)?.[name](...args) ?? null
+    }
+    return {
+      ...(handle as unknown as PromptAreaHandle),
       getPlainText: () => promptRef.current?.getPlainText() ?? '',
-      clear: () => promptRef.current?.clear(),
-      setText: (text) => promptRef.current?.setText(text),
-      appendText: (text) => promptRef.current?.appendText(text),
-      getCursorPosition: () => promptRef.current?.getCursorPosition() ?? null,
-      setCursorPosition: (offset) => promptRef.current?.setCursorPosition(offset),
-      setCursorToEnd: () => promptRef.current?.setCursorToEnd(),
-      getSelection: () => promptRef.current?.getSelection() ?? null,
-      setSelection: (start, end) => promptRef.current?.setSelection(start, end),
-    }),
-    [],
-  )
+    }
+  }, [])
 
   const isEmpty =
     value.length === 0 || (value.length === 1 && value[0].type === 'text' && value[0].text === '')
@@ -159,19 +137,19 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
       onBlur={handleContainerBlur}
       {...dropProps}
       data-dragging={isDragging || undefined}
-      aria-label={ariaLabel}
       data-test-id={dataTestId}
       data-expanded={isExpanded || undefined}
-      className={cn(
-        'compact-prompt-area relative isolate overflow-hidden',
-        'bg-background border-border border',
+      className={joinClasses(
+        'compact-prompt-area',
+        '[:where(&)]:relative [:where(&)]:isolate [:where(&)]:overflow-hidden',
+        '[:where(&)]:bg-background [:where(&)]:border',
         // Only border-radius / colour / shadow tween here — the box's height
         // is driven by the editor region below, so it eases along with it.
-        'transition-[border-radius,box-shadow,border-color]',
-        MORPH_TIMING,
-        isExpanded ? 'rounded-2xl shadow-sm' : 'rounded-3xl',
+        '[:where(&)]:transition-[border-radius,box-shadow,border-color]',
+        'motion-reduce:transition-none [:where(&)]:[transition-duration:240ms] [:where(&)]:[transition-timing-function:cubic-bezier(0.33,1,0.68,1)]',
+        isExpanded ? '[:where(&)]:rounded-2xl [:where(&)]:shadow-sm' : '[:where(&)]:rounded-3xl',
         // The overlay brings its own border.
-        isDragging && 'border-transparent',
+        isDragging ? '[:where(&)]:border-transparent' : '[:where(&)]:border-border',
         className,
       )}>
       {/* Editor region – the only in-flow child, so its height + padding drive
@@ -180,7 +158,7 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
           toolbar (expanded), giving a smooth, tween-able morph. */}
       <div
         onClick={() => promptRef.current?.focus()}
-        className={cn(
+        className={joinClasses(
           'min-w-0 cursor-text',
           'transition-[padding]',
           MORPH_TIMING,
@@ -189,7 +167,7 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
           // Expanded: roomy box with bottom space reserved for the toolbar.
           isExpanded
             ? 'pt-4 pr-5 pb-14 pl-5'
-            : cn('py-3 pl-[3.25rem]', beforeSubmitSlot ? 'pr-[5.5rem]' : 'pr-[3.25rem]'),
+            : joinClasses('py-3 pl-[3.25rem]', beforeSubmitSlot ? 'pr-[5.5rem]' : 'pr-[3.25rem]'),
         )}>
         <PromptArea
           ref={promptRef}
@@ -208,12 +186,16 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
           images={images}
           onImagePaste={onImagePaste}
           onFilesAdd={onFilesAdd}
+          onRawPaste={onRawPaste}
+          onKeyDown={onKeyDown}
           onImageRemove={onImageRemove}
           files={files}
           onFileRemove={onFileRemove}
+          uploadStatus={uploadStatus}
           autoGrow
           minHeight={isExpanded ? 48 : 24}
           maxHeight={maxHeight}
+          aria-label={ariaLabel}
         />
       </div>
 
@@ -223,7 +205,7 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
         type="button"
         onClick={onPlusClick}
         disabled={disabled}
-        className={cn(
+        className={joinClasses(
           'prompt-area-button absolute bottom-1.5 left-1.5 z-10 flex size-9 shrink-0 items-center justify-center',
           'rounded-full transition-colors',
           'bg-muted text-muted-foreground',
@@ -235,21 +217,28 @@ export const CompactPromptArea = /* @__PURE__ */ forwardRef<
       </button>
 
       {/* Right controls – pinned bottom-right in BOTH states (slot + submit). */}
-      <div className="absolute right-1.5 bottom-1.5 z-10 flex items-center gap-1.5">
+      <div
+        className={joinClasses(
+          'absolute right-1.5 bottom-1.5 z-10 flex items-center gap-1.5',
+          // A running dictation is wider than the slot, and covers the placeholder.
+          'has-[[role=timer]]:bg-inherit',
+        )}>
         {beforeSubmitSlot}
-        <button
-          type="button"
-          onClick={handleSubmit}
-          disabled={disabled || isEmpty}
-          className={cn(
-            'prompt-area-button flex size-9 shrink-0 items-center justify-center rounded-full transition-colors',
-            'bg-primary text-primary-foreground',
-            'hover:bg-primary/90',
-            'disabled:pointer-events-none disabled:opacity-50',
-          )}
-          aria-label="Send message">
-          {submitButtonIcon ?? <Icon path={ARROW_UP} />}
-        </button>
+        {submitButton ?? (
+          <button
+            type="button"
+            onClick={handleSubmit}
+            disabled={disabled || isEmpty}
+            className={joinClasses(
+              'prompt-area-button flex size-9 shrink-0 items-center justify-center rounded-full transition-colors',
+              'bg-primary text-primary-foreground',
+              'hover:bg-primary/90',
+              'disabled:pointer-events-none disabled:opacity-50',
+            )}
+            aria-label="Send message">
+            {submitButtonIcon ?? <Icon path={ARROW_UP} />}
+          </button>
+        )}
       </div>
 
       {isDragging && <DropOverlay label={dropLabel} className="inset-0 rounded-[inherit]" />}
